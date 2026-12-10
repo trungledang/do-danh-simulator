@@ -23,7 +23,8 @@ function isOverloaded(err: unknown): boolean {
 }
 
 export function createGeminiLlm(apiKey: string, model: string, fallback = FALLBACK_MODEL): Llm {
-  const ai = new GoogleGenAI({ apiKey })
+  // v1beta: SDK 3.9 mặc định v1, nơi systemInstruction không chạy với 2.5-flash-lite (lỗi 400)
+  const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' })
   return {
     async generateJson(req) {
       try {

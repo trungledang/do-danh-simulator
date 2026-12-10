@@ -36,6 +36,7 @@ describe('POST /api/turn', () => {
     // 24 × hệ số tiếp nhận 0.8 (điểm 30..69) = 19.2 → 19
     expect(res.body).toMatchObject({ reply: 'Hừ, được rồi', delta: 19, score: 69, emotion: 'sulky', status: 'playing' })
     expect(res.body.reasons).toContain('✓ Nhận lỗi cụ thể')
+    expect(res.body.secretWish).toBeUndefined() // đang chơi thì KHÔNG lộ
 
     const req = calls[0]
     expect(req.message).toBe(valid.message)
@@ -56,6 +57,7 @@ describe('POST /api/turn', () => {
     const { llm } = fakeLlm(judge(PERFECT, 'Mẹ tha'))
     const res = await post(llm, { ...valid, score: 90 })
     expect(res.body).toMatchObject({ score: 100, status: 'won', emotion: 'happy' })
+    expect(res.body.secretWish).toMatch(/\S/) // hết ván thì tiết lộ điều thầm mong
   })
 
   it('thua ở lượt thứ 10 nếu chưa đủ 100', async () => {

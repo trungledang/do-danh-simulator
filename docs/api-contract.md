@@ -26,6 +26,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 - `history`: mảng có tối đa 20 phần tử; `role` thuộc `user|partner`.
 - Output của AI: `{ signals, reply }`. Server bỏ qua mọi `delta`/`emotion` AI tự ghi; điểm do `computeDelta(signals)` tính, `emotion` do `emotionFromScore` tính. Signal sai kiểu → 0/false; `reply` rỗng → 502.
 - `reasons` (thêm 2026-12-10, optional): mảng chuỗi ngắn bắt đầu bằng `✓` (cộng), `~` (trung tính), `✗` (trừ) hoặc `💡` (chạm điều thầm mong). FE hiển thị thành chip.
+- `secretWish` (optional): **chỉ** có khi `status` là `won` hoặc `lost`, để màn kết quả tiết lộ điều thầm mong.
 - "Điều thầm mong" của nhân vật chỉ nằm ở `server/personas.ts`, không bao giờ có trong `/api/scenarios` hay prompt Quân sư (có test).
 
 ## Lượt có hợp lệ không

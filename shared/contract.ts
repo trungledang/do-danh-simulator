@@ -39,6 +39,8 @@ export interface TurnResponse extends AiTurn {
   status: GameStatus
   // Vì sao được/mất điểm, vd ["✓ Nhận lỗi cụ thể", "✗ Viện cớ, đổ lỗi"]. Thêm 2026-12-10 (không phá FE cũ).
   reasons?: string[]
+  // Chỉ có khi status != 'playing': tiết lộ "điều thầm mong" ở màn kết quả. Thêm 2026-12-10.
+  secretWish?: string
 }
 
 export interface ApiError {

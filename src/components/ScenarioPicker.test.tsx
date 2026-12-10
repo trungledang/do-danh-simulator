@@ -16,7 +16,7 @@ const mk = (i: number): Scenario => ({
   partnerName: `Nhân vật ${i}`,
   persona: 'bí mật',
   situation: `Bối cảnh ${i}`,
-  opening: 'Hừ.',
+  opening: `Hừ, về rồi đấy à ${i}`,
 })
 const three = [mk(1), mk(2), mk(3)]
 
@@ -36,7 +36,10 @@ describe('ScenarioPicker', () => {
     render(<ScenarioPicker onSelect={() => {}} />)
     expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
     expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
-    expect(screen.getByText('Bối cảnh 2')).toBeInTheDocument()
+    // issue #3: câu opening làm "tin nhắn chưa đọc", situation chuyển sang màn chat
+    expect(screen.getByText('Hừ, về rồi đấy à 2')).toBeInTheDocument()
+    expect(screen.getAllByText(/chưa đọc/i)).toHaveLength(3)
+    expect(screen.queryByText('Bối cảnh 2')).not.toBeInTheDocument()
     expect(screen.queryByText('bí mật')).not.toBeInTheDocument()
   })
 

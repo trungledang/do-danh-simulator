@@ -4,6 +4,7 @@ import { GAME } from '../shared/contract'
 import { applyTurn, buildReasons, computeDelta, emotionFromScore, getStatus, parseHint, parseJudgeTurn } from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import type { Llm } from './llm'
+import { getPersona } from './personas'
 import {
   buildHintSystemPrompt,
   buildTurnSystemPrompt,
@@ -74,6 +75,8 @@ export function createApp(deps: AppDeps) {
       status: getStatus(newScore, turnsUsed + 1),
       reasons: buildReasons(judged.signals),
     }
+    // Hết ván mới tiết lộ bí mật (để màn kết quả có "à hoá ra là thế", người chơi muốn chơi lại).
+    if (response.status !== 'playing') response.secretWish = getPersona(scenario.id)?.secretWish
     res.json(response)
   })
 

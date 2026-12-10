@@ -49,12 +49,3 @@ export const EMOTIONS: Record<Emotion, EmotionStyle> = {
     text: 'text-emotion-happy',
   },
 }
-
-/** Chỉ để chọn màu thanh điểm theo điểm (hiển thị), không phải luật game. */
-export function emotionForScore(score: number): Emotion {
-  if (score >= 80) return 'happy'
-  if (score >= 60) return 'softening'
-  if (score >= 40) return 'sulky'
-  if (score >= 20) return 'angry'
-  return 'furious'
-}

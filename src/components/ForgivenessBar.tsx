@@ -1,0 +1,60 @@
+import type { Emotion } from '../../shared/contract'
+import { EMOTIONS } from '../lib/emotion'
+
+interface Props {
+  score: number
+  /** emotion LẤY TỪ RESPONSE (backend tính), không tự chia ngưỡng ở FE */
+  emotion: Emotion
+  /** delta của lượt vừa rồi; undefined thì không hiện badge */
+  delta?: number
+  /** đổi key mỗi lượt để animation delta chạy lại */
+  deltaKey?: number
+}
+
+export default function ForgivenessBar({ score, emotion, delta, deltaKey }: Props) {
+  const style = EMOTIONS[emotion]
+  const width = Math.max(0, Math.min(100, score))
+
+  return (
+    <div className="rounded-card bg-card px-4 pt-3 pb-4 shadow-card">
+      <div className="flex items-baseline justify-between">
+        <span id="forgiveness-label" className="text-base font-bold text-ink">
+          Điểm tha thứ
+        </span>
+        <span className="text-3xl font-extrabold text-ink">
+          {score}
+          <span className="text-base font-semibold text-ink-muted">/100</span>
+        </span>
+      </div>
+      <div className="relative mt-2">
+        {delta !== undefined && (
+          <span
+            key={deltaKey}
+            aria-live="polite"
+            className={`absolute -top-8 rounded-chip px-3 py-0.5 text-sm font-bold text-card motion-safe:animate-delta-float ${
+              delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'
+            }`}
+            style={{ left: `clamp(0px, calc(${width}% - 1.5rem), calc(100% - 3.5rem))` }}
+          >
+            {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
+          </span>
+        )}
+        <div
+          role="progressbar"
+          aria-labelledby="forgiveness-label"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={score}
+          aria-valuetext={`${score}/100, ${style.label}`}
+          className="h-4 overflow-hidden rounded-chip bg-track"
+        >
+          <div
+            data-testid="bar-fill"
+            className={`h-full rounded-chip ${style.bg} motion-safe:transition-all motion-safe:duration-400`}
+            style={{ width: `${width}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

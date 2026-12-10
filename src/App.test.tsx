@@ -25,6 +25,6 @@ it('chọn kịch bản thì sang màn chat, bấm quay lại thì về màn ch�
   render(<App />)
   await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
   expect(screen.getByRole('heading', { name: /mẹ/i })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /chọn kịch bản khác/i }))
+  await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
   expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
 })

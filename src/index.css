@@ -1,6 +1,97 @@
 @import 'tailwindcss';
 
-/* Design tokens: A1 thay bằng token từ .stitch/DESIGN.md */
+/* Design tokens: nguồn ở .stitch/DESIGN.md (Stitch "Do Danh Simulator"). Component chỉ dùng class sinh từ đây. */
 @theme {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+
+  /* Nền & chữ */
+  --color-surface: #fdf9f3;
+  --color-surface-low: #f7f3ed;
+  --color-surface-high: #ebe8e2;
+  --color-card: #ffffff;
+  --color-track: #e6e2dc;
+  --color-ink: #1c1c18;
+  --color-ink-muted: #574048;
+  --color-outline: #debec8;
+  --color-primary: #b10e6b;
+  --color-primary-soft: #ffd9e4;
+  --color-danger: #ba1a1a;
+
+  /* Màn thua (nền tối) */
+  --color-night: #1a1615;
+  --color-night-card: #31302d;
+  --color-night-ink: #f4f0ea;
+  --color-night-muted: #b8aea8;
+  --color-night-accent: #f87171;
+
+  /* 5 cảm xúc: đậm (đạt AA với chữ trắng) + soft (nền chip/avatar) */
+  --color-emotion-furious: #b91c1c;
+  --color-emotion-furious-soft: #fee2e2;
+  --color-emotion-angry: #c2410c;
+  --color-emotion-angry-soft: #ffedd5;
+  --color-emotion-sulky: #5b4f6b;
+  --color-emotion-sulky-soft: #ece8f1;
+  --color-emotion-softening: #be185d;
+  --color-emotion-softening-soft: #fce7f3;
+  --color-emotion-happy: #15803d;
+  --color-emotion-happy-soft: #dcfce7;
+
+  /* Thang chữ 14/16/20/28/40 */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 3rem;
+
+  /* Bo góc */
+  --radius-chip: 9999px;
+  --radius-input: 1.25rem;
+  --radius-bubble: 1.25rem;
+  --radius-bubble-tail: 0.375rem;
+  --radius-card: 1.5rem;
+
+  /* Đổ bóng ấm */
+  --shadow-card: 0 4px 16px rgb(43 33 24 / 0.08);
+  --shadow-press: 0 4px 0 rgb(43 33 24 / 0.12);
+
+  /* Chuyển động (dùng kèm motion-safe:) */
+  --animate-delta-float: delta-float 600ms ease-out forwards;
+  --animate-confetti: confetti-fall 1800ms ease-in forwards;
+
+  @keyframes delta-float {
+    0% {
+      opacity: 0;
+      transform: translateY(4px) scale(0.9);
+    }
+    20% {
+      opacity: 1;
+      transform: translateY(0) scale(1.05);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-24px) scale(1);
+    }
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      opacity: 1;
+      transform: translateY(-10vh) rotate(0deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(100vh) rotate(540deg);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-sans text-base text-ink antialiased;
+  }
 }

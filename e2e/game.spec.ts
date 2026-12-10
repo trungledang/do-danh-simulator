@@ -48,8 +48,7 @@ test('tin rỗng thì không gửi được', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^gửi$/i })).toBeDisabled()
 })
 
-// Bật khi PR nối HintPanel vào ChatScreen merge (issue #4).
-test.fixme('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async ({ page }) => {
+test('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async ({ page }) => {
   await pickScenario(page, /cô phượng|chủ trọ/i)
   await page.getByRole('button', { name: /hỏi quân sư/i }).click()
   await page.getByRole('button', { name: /dùng câu này/i }).click()

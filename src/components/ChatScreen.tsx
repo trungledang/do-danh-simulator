@@ -62,6 +62,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     const history: ChatMessage[] = lines.map(({ role, text }) => ({ role, text }))
     setError(null)
     setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
+    setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
     const request = postTurn({ scenarioId: scenario.id, history, message, score })
     request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
@@ -76,7 +77,8 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
       res = await request
     } catch {
       if (!alive.current) return
-      setLines((prev) => prev.slice(0, -1)) // không trừ lượt, giữ tin trong ô nhập
+      setLines((prev) => prev.slice(0, -1)) // không trừ lượt, trả tin về ô nhập
+      setInput((cur) => cur || message)
       setError(ERROR_TOAST)
       setPhase('idle')
       return
@@ -90,7 +92,6 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     setEmotion(res.emotion)
     setLastDelta(res.delta)
     setTurnsUsed(used)
-    setInput('')
     setPhase('idle')
     if (res.status !== 'playing') {
       onFinish({

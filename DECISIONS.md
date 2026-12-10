@@ -16,3 +16,5 @@
 | 2026-12-10 | 5 nhân vật, giọng viết cùng Antigravity (agy), có "điều thầm mong" bí mật | Bản 2024 chỉ là "xin lỗi đủ nhiều"; thêm yếu tố khám phá + văn hoá Việt (Zalo, xưng hô đổi theo cơn giận) |
 | 2026-12-10 | Quân sư không được biết điều thầm mong | Chơi thật: dù prompt cấm, Quân sư vẫn lộ đáp án ("bế mèo xuống trình diện"); bỏ hẳn bí mật khỏi prompt + test chặn |
 | 2026-12-10 | secretWish chỉ tính lần đầu | Chơi thật: nhắc lại điều thầm mong được +12 hai lần; sửa prompt, kiểm lại thì lần 2 bị đánh "lặp ý" |
+| 2026-12-10 | Chuyển sang Groq, chuỗi dự phòng qwen3.8-27b → Gemini 3.5-flash-lite → gpt-oss-120b → gpt-oss-20b | Đo bằng prompt thật: qwen (reasoning none) tiếng Việt tự nhiên nhất, chấm signals đúng, ~0.7–1.8s, ~1.9k token/lượt; gpt-oss nhanh nhưng sai xưng hô ("Ừ, con hiểu mà" từ miệng mẹ), chấm lệch, 20b có lần gọi tool không tồn tại. Free tier ~8k token/phút MỖI model -> chuỗi nhiều model để cộng quota |
+| 2026-12-10 | Chuỗi chuyển model khi gặp BẤT KỲ lỗi nào (không chỉ 429/503) | Chơi thật: qwen thỉnh thoảng 400 json_validate_failed; model sau vẫn trả lời được |

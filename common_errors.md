@@ -13,3 +13,15 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## 429 "You exceeded your current quota" sau vài lượt test
 - Nguyên nhân: key miễn phí bị giới hạn theo phút/ngày; dùng chung 1 key cho dev + test là hết nhanh.
 - Cách sửa: mỗi người 1 key; dev UI dùng `LLM_MODE=mock`; giữ 1 key riêng cho demo. API trả 502 thân thiện, FE không trừ lượt.
+
+## Groq qwen trả 400 `json_validate_failed` khi bật suy luận
+- Nguyên nhân: qwen3.8-27b ở chế độ reasoning mặc định sinh JSON sai schema.
+- Cách sửa: `reasoning_effort: 'none'` cho `qwen/*` (gpt-oss thì `'low'`); chuỗi dự phòng lo phần lỗi lẻ tẻ còn lại.
+
+## Groq strict JSON schema bị từ chối
+- Nguyên nhân: strict mode cần `additionalProperties: false` ở mọi object và mọi field nằm trong `required`.
+- Cách sửa: xem `TURN_JSON_SCHEMA`, `HINT_JSON_SCHEMA` trong `server/prompt.ts`.
+
+## Groq 429 "Rate limit reached ... tokens per minute (TPM): Limit 8000"
+- Nguyên nhân: free tier 8k token/phút cho mỗi model; 1 lượt ~1.9k token -> ~4 lượt/phút/model.
+- Cách sửa: chuỗi nhiều model (`createLlmFromEnv`), thêm `GEMINI_API_KEY`; test/dev UI dùng `LLM_MODE=mock`.

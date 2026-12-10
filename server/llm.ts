@@ -78,10 +78,98 @@ export function createMockLlm(): Llm {
   }
 }
 
-export function createLlmFromEnv(env = process.env): Llm {
-  if (env.LLM_MODE === 'mock' || !env.GEMINI_API_KEY) {
-    if (env.LLM_MODE !== 'mock') console.warn('[llm] GEMINI_API_KEY trống -> dùng mock LLM')
+// ───────────── Groq (OpenAI-compatible) ─────────────
+// Đo 2026-12-10 với prompt thật (xem DECISIONS.md):
+// - qwen/qwen3.8-27b (reasoning none): tiếng Việt tự nhiên nhất, chấm signals đúng, ~1-1.8s, ~1.9k token/lượt
+// - openai/gpt-oss-120b: nhanh nhưng tiếng Việt kém (sai xưng hô), chấm lệch; gpt-oss-20b kém hơn nữa
+// Free tier giới hạn ~8k token/PHÚT cho MỖI model -> xếp chuỗi nhiều model để cộng dồn quota.
+export const GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+
+// qwen bật suy luận thì trả JSON hỏng (json_validate_failed); gpt-oss bắt buộc có suy luận -> 'low'.
+function reasoningEffort(model: string): string | undefined {
+  if (model.startsWith('qwen/')) return 'none'
+  if (model.startsWith('openai/gpt-oss')) return 'low'
+  return undefined
+}
+
+export function createGroqLlm(apiKey: string, model: string, fetchImpl: typeof fetch = fetch): Llm {
+  return { generateJson: (req) => callGroq(fetchImpl, apiKey, model, req) }
+}
+
+// Thử lần lượt; lỗi bất kỳ (quota 429, quá tải 503, JSON hỏng 400, timeout) -> model tiếp theo.
+export function createFallbackLlm(chain: { name: string; llm: Llm }[]): Llm {
+  return {
+    async generateJson(req) {
+      let lastErr: unknown
+      for (const { name, llm } of chain) {
+        try {
+          return await llm.generateJson(req)
+        } catch (err) {
+          lastErr = err
+          console.warn(`[llm] ${name} lỗi (${(err as { status?: number }).status ?? (err as Error).message}) -> thử model sau`)
+        }
+      }
+      throw lastErr
+    },
+  }
+}
+
+async function callGroq(
+  fetchImpl: typeof fetch,
+  apiKey: string,
+  model: string,
+  { system, history, message, jsonSchema }: LlmRequest,
+): Promise<string> {
+  const res = await fetchImpl(GROQ_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0.9,
+      reasoning_effort: reasoningEffort(model),
+      messages: [
+        { role: 'system', content: system },
+        ...history.map((m) => ({ role: m.role === 'model' ? 'assistant' : 'user', content: m.text })),
+        { role: 'user', content: message },
+      ],
+      response_format: jsonSchema
+        ? { type: 'json_schema', json_schema: { name: 'output', strict: true, schema: jsonSchema } }
+        : { type: 'json_object' },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 200)
+    throw Object.assign(new Error(`groq ${res.status}: ${detail}`), { status: res.status })
+  }
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
+  return data.choices?.[0]?.message?.content ?? ''
+}
+
+// Chuỗi model theo key có sẵn: model Groq đầu tiên → Gemini → các model Groq còn lại.
+// GROQ_MODELS (phân tách dấu phẩy) để đổi danh sách Groq.
+// LLM_PROVIDER=groq|gemini để chỉ dùng một bên. Không có key -> mock.
+export function createLlmFromEnv(env: Record<string, string | undefined> = process.env): Llm {
+  if (env.LLM_MODE === 'mock') return createMockLlm()
+  const only = env.LLM_PROVIDER
+  const chain: { name: string; llm: Llm }[] = []
+  const groq =
+    env.GROQ_API_KEY && only !== 'gemini'
+      ? (env.GROQ_MODELS ? env.GROQ_MODELS.split(',').map((m) => m.trim()) : GROQ_MODELS).map((m) => ({
+          name: m,
+          llm: createGroqLlm(env.GROQ_API_KEY!, m),
+        }))
+      : []
+  const geminiModel = env.GEMINI_MODEL || DEFAULT_MODEL
+  const gemini =
+    env.GEMINI_API_KEY && only !== 'groq' ? [{ name: geminiModel, llm: createGeminiLlm(env.GEMINI_API_KEY, geminiModel) }] : []
+  // Thứ tự theo chất lượng tiếng Việt đo được: qwen > Gemini > gpt-oss (chỉ để chữa cháy).
+  chain.push(...groq.slice(0, 1), ...gemini, ...groq.slice(1))
+  if (chain.length === 0) {
+    console.warn('[llm] không có API key -> dùng mock LLM')
     return createMockLlm()
   }
-  return createGeminiLlm(env.GEMINI_API_KEY, env.GEMINI_MODEL ?? DEFAULT_MODEL)
+  console.log(`[llm] chuỗi model: ${chain.map((c) => c.name).join(' → ')}`)
+  return createFallbackLlm(chain)
 }

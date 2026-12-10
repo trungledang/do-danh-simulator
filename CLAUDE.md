@@ -4,10 +4,10 @@ Game web: người chơi có 10 lượt chat để dỗ một nhân vật AI đa
 Đọc theo thứ tự: `PRD.md` → `docs/api-contract.md` → `TASKS.md` (task của bạn) → `common_errors.md`.
 
 ## Stack
-React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + `@google/genai` (`server/`) · types và luật dùng chung (`shared/`) · Vitest + Testing Library + Supertest · Playwright e2e · GitHub Actions CI. Node ≥ 22.
+React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và Gemini qua chuỗi dự phòng `createFallbackLlm` (`server/`) · types và luật dùng chung (`shared/`) · Vitest + Testing Library + Supertest · Playwright e2e · GitHub Actions CI. Node ≥ 22.
 
 ## Lệnh
-- `npm run dev`: chạy web :5173 và api :3001. Chưa có `GEMINI_API_KEY` thì tự dùng mock LLM.
+- `npm run dev`: chạy web :5173 và api :3001. Chưa có `GROQ_API_KEY` lẫn `GEMINI_API_KEY` thì tự dùng mock LLM.
 - `npm run check`: lint, typecheck, unit test. **Phải xanh trước mỗi commit.**
 - `npm run e2e`: Playwright, luôn chạy với `LLM_MODE=mock`.
 
@@ -21,7 +21,7 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + `@google/genai` (`server/
 ## Luật code
 - **Hợp đồng:** `shared/contract.ts` là nguồn sự thật duy nhất cho dữ liệu FE↔BE. Sửa nó phải sửa kèm `docs/api-contract.md` trong cùng PR, và báo người còn lại.
 - **Luật game** chỉ nằm trong `shared/game.ts`, gồm các hàm thuần. UI và server chỉ gọi lại, không tự tính điểm.
-- **LLM** chỉ đi qua interface `Llm` (`server/llm.ts`). Route nhận `Llm` qua `createApp({ llm })` để test có thể tiêm mock. Không gọi Gemini ở frontend, không để key trong code.
+- **LLM** chỉ đi qua interface `Llm` (`server/llm.ts`). Route nhận `Llm` qua `createApp({ llm })` để test có thể tiêm mock. Không gọi AI ở frontend, không để key trong code. Đổi hay thêm model thì sửa chuỗi trong `createLlmFromEnv` và ghi số đo vào `DECISIONS.md`.
 - Output của AI là dữ liệu chưa tin cậy: parse rồi validate, kẹp `delta`, nếu hỏng thì trả 502. Không bao giờ để crash.
 - Test **không** gọi Gemini thật. Test prompt bằng tay qua `npm run dev` với key thật.
 - UI: chỉ dùng token trong `@theme` (`src/index.css`), không hard-code mã màu. Mỗi component một file trong `src/components/`, kèm `*.test.tsx`. Văn bản hiển thị bằng tiếng Việt.

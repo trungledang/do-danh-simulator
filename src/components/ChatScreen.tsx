@@ -5,6 +5,7 @@ import { postTurn } from '../lib/api'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
 import ChatBubble from './ChatBubble'
+import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
 
 export interface GameResult {
@@ -13,6 +14,8 @@ export interface GameResult {
   turnsUsed: number
   lastReply: string
   secretWish?: string
+  /** reasons của mọi lượt, để màn kết quả tổng kết */
+  reasons: string[]
 }
 
 interface Props {
@@ -40,6 +43,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -99,6 +103,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
         turnsUsed: used,
         lastReply: res.reply,
         secretWish: res.secretWish,
+        reasons: [...lines.flatMap((l) => l.reasons ?? []), ...(res.reasons ?? [])],
       })
     }
   }
@@ -166,13 +171,24 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+      <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+        <HintPanel
+          scenarioId={scenario.id}
+          history={lines.map(({ role, text }) => ({ role, text }))}
+          score={score}
+          disabled={pending}
+          onUse={(suggestion) => {
+            setInput(suggestion.slice(0, GAME.MAX_MESSAGE_LENGTH))
+            inputRef.current?.focus()
+          }}
+        />
         <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
           <label htmlFor="chat-input" className="sr-only">
             Tin nhắn của bạn
           </label>
           <input
             id="chat-input"
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={GAME.MAX_MESSAGE_LENGTH}

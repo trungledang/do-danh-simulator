@@ -25,3 +25,8 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## Groq 429 "Rate limit reached ... tokens per minute (TPM): Limit 8000"
 - Nguyên nhân: free tier 8k token/phút cho mỗi model; 1 lượt ~1.9k token -> ~4 lượt/phút/model.
 - Cách sửa: chuỗi nhiều model (`createLlmFromEnv`), thêm `GEMINI_API_KEY`; test/dev UI dùng `LLM_MODE=mock`.
+
+## `npm run dev` báo lỗi `vite:command-lock`, hoặc e2e chạy nhầm server cũ (Windows)
+- Triệu chứng: `npm run dev` lỗi `vite:command-lock`, hoặc `localhost:3001` vẫn trả `[mock]` dù đã bỏ `LLM_MODE`. E2e có thể hỏng khó hiểu vì Playwright `reuseExistingServer` dùng lại server cũ (code cũ, có khi là AI thật).
+- Nguyên nhân: tắt `npm run dev` (concurrently + `tsx watch`) bằng cách kill tiến trình cha thì tiến trình con `vite` / `tsx` vẫn sống và giữ cổng 5173 / 3001.
+- Cách sửa: `netstat -ano | findstr LISTENING | findstr ":5173 :3001"` rồi `taskkill /F /T /PID <pid>`. PID của Vite cũng có trong `node_modules/.vite/lock/*.json`. Trước khi chạy `npm run e2e`, đảm bảo 2 cổng này đang trống.

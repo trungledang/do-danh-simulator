@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Scenario } from '../../shared/contract'
+import { DIFFICULTY } from '../../shared/game'
 import { getScenarios } from '../lib/api'
+
+const DIFFICULTY_CHIP = {
+  easy: 'bg-emotion-happy-soft text-emotion-happy',
+  medium: 'bg-emotion-angry-soft text-emotion-angry',
+  hard: 'bg-emotion-furious-soft text-emotion-furious',
+} as const
 
 interface Props {
   onSelect: (scenario: Scenario) => void
@@ -91,6 +98,11 @@ export default function ScenarioPicker({ onSelect }: Props) {
                     {/* issue #3: câu mở đầu là "tin nhắn chưa đọc", gây tò mò hơn bối cảnh (bối cảnh nằm ở đầu màn chat) */}
                     <span className="line-clamp-2 text-sm font-semibold text-ink">
                       <span className="text-primary">{s.partnerName}:</span> {s.opening}
+                    </span>
+                    <span
+                      className={`mt-1 self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[s.difficulty ?? 'medium']}`}
+                    >
+                      {DIFFICULTY[s.difficulty ?? 'medium'].label}
                     </span>
                     <span className="sr-only">1 tin nhắn chưa đọc</span>
                   </span>

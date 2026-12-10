@@ -14,6 +14,7 @@ describe('personas', () => {
     expect(p!.softensWhen.length).toBeGreaterThanOrEqual(3)
     expect(p!.angersWhen.length).toBeGreaterThanOrEqual(3)
     expect(p!.secretWish.trim()).not.toBe('')
+    expect(p!.playerAddress.trim()).not.toBe('')
     for (const line of Object.values(p!.sampleLines)) expect(line.trim()).not.toBe('')
   })
 
@@ -33,5 +34,14 @@ describe('Quân sư không biết bí mật (chặn lộ đáp án từ gốc)',
   it.each(SCENARIOS.map((s) => [s.id]))('%s', (id) => {
     const s = SCENARIOS.find((x) => x.id === id)!
     expect(buildHintSystemPrompt(s, 80)).not.toContain(getPersona(id)!.secretWish)
+  })
+})
+
+describe('#30: Quân sư và bộ chấm biết người chơi nên xưng hô thế nào', () => {
+  it.each(SCENARIOS.map((s) => [s.id]))('%s', (id) => {
+    const s = SCENARIOS.find((x) => x.id === id)!
+    const addr = getPersona(id)!.playerAddress
+    expect(buildHintSystemPrompt(s, 40)).toContain(addr)
+    expect(buildTurnSystemPrompt(s, 40, 10)).toContain(addr)
   })
 })

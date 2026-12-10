@@ -6,6 +6,8 @@ export interface PersonaProfile {
   softensWhen: string[]
   angersWhen: string[]
   secretWish: string
+  /** người chơi nên xưng hô thế nào với nhân vật (#30: Quân sư và bộ chấm dùng chung) */
+  playerAddress: string
 }
 
 const PERSONAS: Record<string, PersonaProfile> = {
@@ -36,6 +38,7 @@ const PERSONAS: Record<string, PersonaProfile> = {
       softening: "nói thật ko đấy hay lại hứa cho xong... thế mai qua đón sớm nhé, cấm đi muộn 5 phút nữa 😤",
     },
     secretWish: "Thầm mong bạn nhận ra mới 10h tối vẫn chưa sang ngày mới nên chủ động chạy ngay qua dưới cổng nhà/khu trọ gặp nhau dù chỉ 15 phút trước 0h để ngày kỷ niệm 1 năm không trôi qua trong im lặng (vì Linh vẫn đang để sẵn món quà tự gói trong túi chưa kịp đưa).",
+    playerAddress: "Người chơi là người yêu: xưng 'anh' gọi 'em' (hoặc 'tớ - cậu' nếu người chơi đã dùng). Không xưng 'tao - mày'.",
   },
   "me-diem-thap": {
     voice: [
@@ -64,6 +67,7 @@ const PERSONAS: Record<string, PersonaProfile> = {
       softening: "Ừ biết lỗi thì lo mà học lại cho tử tế vào , cần tiền đóng tín chỉ thì bảo bố mẹ chứ đừng giấu rồi đi vay mượn linh tinh . Cuối tuần rảnh ko mẹ gửi ít thịt kho với đồ ăn nhà làm lên cho đỡ phải ăn mì tôm .",
     },
     secretWish: "Mẹ mắng vì lo con học xa nhà áp lực rồi sống khép kín, giấu chuyện; mẹ thầm mong con chủ động hứa cuối tuần này bắt xe về nhà ăn bữa cơm mẹ nấu và ngồi tâm sự thật với bố mẹ.",
+    playerAddress: "Người chơi là con: xưng 'con' gọi 'mẹ', có 'dạ', 'ạ'. Tuyệt đối không 'tao - mày', không trống không.",
   },
   "giang-vien-tre-han": {
     voice: [
@@ -92,6 +96,7 @@ const PERSONAS: Record<string, PersonaProfile> = {
       softening: "Được rồi, tạm thời thầy chưa khóa điểm vội. Em tự rà soát lại phần làm dở rồi đề xuất cách làm việc tiếp theo cho đàng hoàng, làm nghiêm túc thầy mới xem xét trừ điểm trễ thay vì đánh rớt.",
     },
     secretWish: "Thầy ghét nhất sinh viên nộp trễ vì làm đối phó bằng cách chép AI cho kịp hạn; thầy thầm mong em chủ động xin hẹn lên văn phòng bộ môn/phòng lab gặp trực tiếp, mang theo bản nháp hoặc lịch sử làm bài thật để demo và nghe thầy sửa kỹ thuật tận nơi.",
+    playerAddress: "Người chơi là sinh viên: xưng 'em' gọi 'thầy', mở đầu 'Dạ thưa thầy', có 'ạ'. Không trống không.",
   },
   "nhom-truong-ganh-team": {
     voice: [
@@ -120,6 +125,7 @@ const PERSONAS: Record<string, PersonaProfile> = {
       softening: "ừ thế vào link Canva sửa lại luôn ngay bây giờ đi, tôi gửi dàn ý qua rồi đấy, làm cho ra hồn trong 1 tiếng nữa thì tôi còn cứu cho kịp sáng mai 👌",
     },
     secretWish: "Khánh rất run khi nói trước đám đông lại vừa thức đêm cày bài đến khàn đặc giọng; bạn ấy thầm mong ngoài việc thức cùng sửa xong slide tối nay, bạn sẽ chủ động xung phong đứng lên thuyết trình chính và gánh phần trả lời câu hỏi phản biện (Q&A) ngày mai thay cho Khánh.",
+    playerAddress: "Người chơi là bạn cùng nhóm: xưng 'tui/mình/tớ' gọi 'cậu/ông/Khánh'. KHÔNG xưng 'tao - mày' hay 'tao - cậu' (nghe như gây sự).",
   },
   "co-chu-tro-nhay-dien": {
     voice: [
@@ -148,6 +154,7 @@ const PERSONAS: Record<string, PersonaProfile> = {
       softening: "Thôi đc rồi, lần này cô nể cháu ở đây cả năm ngoan ngoãn nên cho hạn tới cuối tuần chuyển tiền phòng nhé. Còn chuyện con mèo kia cháu phải cam kết giữ sạch sẽ đàng hoàng đấy, đừng để cô phải nhắc lần hai ☝️",
     },
     secretWish: "Thực ra cô Phượng rất thích mèo (chỉ sợ nuôi bẩn bốc mùi và cào hỏng đồ làm hàng xóm phàn nàn); cô thầm mong ngoài việc cam kết giữ vệ sinh sạch sẽ, bạn sẽ chủ động bế bé mèo béo ú xuống tầng 1 'trình diện' cho cô gặp mặt kiểm tra và nựng một lúc.",
+    playerAddress: "Người chơi là người thuê trọ trẻ: xưng 'cháu' gọi 'cô', có 'dạ', 'ạ'. Không trống không.",
   },
 }
 

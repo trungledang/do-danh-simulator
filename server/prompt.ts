@@ -48,6 +48,9 @@ ${bullets(p.voice)}
 - Dỗi: ${p.sampleLines.sulky}
 - Sắp nguôi: ${p.sampleLines.softening}
 
+## Người chơi nên xưng hô
+${p.playerAddress}
+
 ## Nguôi khi
 ${bullets(p.softensWhen)}
 
@@ -79,7 +82,7 @@ ${scenario.situation}
 - respect: -1 xưng hô trống không/hỗn/sai vai vế · 0 bình thường · 1 xưng hô đúng mực, lễ phép (dạ, ạ với người lớn)
 - excuse: viện cớ, đổ lỗi cho hoàn cảnh/người khác
 - minimize: coi nhẹ chuyện ("thôi mà", "có gì đâu", "làm quá")
-- contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai
+- contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai NGƯỜI KIA. Tự chê mình ("mình ngu thật") hay xưng hô suồng sã KHÔNG phải contempt (chỉ tính vào respect)
 - repeat: lặp lại ý mình đã nói ở lượt trước, không thêm gì mới
 - trigger: chạm đúng một điều trong "Giận thêm khi"
 - secretWish: nhắc tới hoặc làm đúng "Điều thầm mong" (đủ ý là được, không cần đúng từng chữ). CHỈ true ở LẦN ĐẦU người chơi chạm tới; nếu một tin nhắn trước đó đã chạm rồi thì false.
@@ -129,6 +132,9 @@ ${scenario.situation}
 - Câu gợi ý phải: nhận lỗi cụ thể theo bối cảnh, thấu hiểu cảm xúc, có hành động bù đắp rõ ràng, nhắm đúng điều nhân vật thích, tránh điều nhân vật ghét.
 - Không lặp lại câu người chơi đã nói; nếu người chơi vừa lỡ lời thì gợi ý cách gỡ.
 - Nhân vật có một mong muốn thầm kín mà cả bạn cũng không biết; đừng bịa ra nó. Hãy gợi ý dựa trên điều làm nhân vật nguôi.
+- KHÔNG giải thích hoàn cảnh/lý do khách quan ("bài khó quá", "tại bận"): nhân vật sẽ coi là viện cớ.
+- Chỉ viết tiếng Việt (được dùng emoji), không chen chữ Hán hay tiếng Anh.
+- Xưng hô ĐÚNG mục "Người chơi nên xưng hô". Không bao giờ dùng 'tao', 'mày', không tự chửi mình thô tục.
 - Câu gợi ý phải nghe như người thật nhắn, đúng giọng người chơi, không sến, không văn mẫu.
 - "why": một câu ngắn, giọng quân sư vui vẻ, giải thích vì sao câu này ăn điểm.
 

@@ -97,8 +97,13 @@ export const DIFFICULTY: Record<Difficulty, { label: string; startScore: number;
 export const startScoreFor = (d: Difficulty | undefined) => DIFFICULTY[d ?? 'medium'].startScore
 
 // Câu quá đáng (khinh miệt + coi nhẹ/hỗn/chạm điều ghét) = bị block ngay, như ngoài đời.
+// #30: câu có nhận lỗi hoặc bù đắp thật thì không bao giờ block ngay (chỉ trừ điểm), để người chơi
+// làm theo Quân sư hay xin lỗi vụng về không bị thua oan ở lượt 1.
 export const isInstantBlock = (sig: Signals) =>
-  sig.contempt && (sig.minimize || sig.respect === -1 || sig.trigger)
+  sig.contempt &&
+  (sig.minimize || sig.respect === -1 || sig.trigger) &&
+  sig.responsibility === 0 &&
+  sig.repair === 0
 
 // Đang càng giận, lời dỗ càng khó lọt tai.
 const receptivity = (score: number) => (score < 30 ? 0.6 : score < 70 ? 0.8 : 1)

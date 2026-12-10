@@ -164,4 +164,8 @@ describe('isInstantBlock: câu quá đáng = block ngay', () => {
     expect(isInstantBlock(s({ contempt: true }))).toBe(false)
     expect(isInstantBlock(s({ minimize: true, trigger: true, respect: -1 }))).toBe(false)
   })
+  it('#30: câu có nhận lỗi hoặc bù đắp thật thì KHÔNG block ngay, dù bị chấm mỉa mai/hỗn', () => {
+    expect(isInstantBlock(s({ contempt: true, respect: -1, responsibility: 2 }))).toBe(false)
+    expect(isInstantBlock(s({ contempt: true, trigger: true, repair: 1 }))).toBe(false)
+  })
 })

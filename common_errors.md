@@ -35,3 +35,8 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: ván bị kẹt, gửi tin hay hỏi Quân sư đều lỗi. Chỉ xảy ra với AI thật, mock không tái hiện được.
 - Nguyên nhân: AI lan man, trả `reply` dài hơn 1000 ký tự. Server nhận reply đó, nhưng lượt sau lại từ chối khi nó nằm trong `history` (`MAX_HISTORY_TEXT = 1000`).
 - Cách sửa: `parseJudgeTurn` kẹp reply bằng `clampReply` (cắt theo ranh giới câu, tối đa `MAX_REPLY_LENGTH = 400`). Nguyên tắc: mọi output AI đều phải được kẹp trước khi đưa vào state.
+
+## Làm theo gợi ý Quân sư mà bị block ngay lượt 1 (#30)
+- Triệu chứng: Quân sư gợi ý xưng "tao" với Khánh, bộ chấm gắn `contempt` + `respect: -1`, `isInstantBlock` cho điểm về 0.
+- Nguyên nhân: Quân sư không biết người chơi nên xưng hô thế nào; bộ chấm coi tự chê mình/xưng suồng sã là khinh miệt; luật block không xét lời xin lỗi.
+- Cách sửa: `PersonaProfile.playerAddress` đưa vào cả prompt Quân sư lẫn bộ chấm; định nghĩa `contempt` chỉ là coi thường NGƯỜI KIA; `isInstantBlock` không bao giờ block khi có `responsibility` hoặc `repair`. Kiểm tra bằng AI thật: 5/5 gợi ý của Quân sư gửi đi đều được cộng điểm, không block.

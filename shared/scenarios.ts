@@ -5,6 +5,7 @@ import type { Scenario } from './contract'
 export const SCENARIOS: Scenario[] = [
   {
     id: "nguoi-yeu-ky-niem",
+    difficulty: 'hard',
     title: "Em ổn mà, anh đá đi",
     emoji: "🙂",
     partnerName: "Linh",
@@ -14,6 +15,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "me-diem-thap",
+    difficulty: 'medium',
     title: "Mẹ thấy điểm 3.5 rồi!",
     emoji: "🩴",
     partnerName: "Mẹ",
@@ -23,6 +25,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "giang-vien-tre-han",
+    difficulty: 'hard',
     title: "Trễ đồ án, thầy gọi MSSV",
     emoji: "📋",
     partnerName: "Thầy Minh",
@@ -32,6 +35,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "nhom-truong-ganh-team",
+    difficulty: 'easy',
     title: "Nhóm trưởng sắp gạch tên bạn",
     emoji: "💀",
     partnerName: "Khánh",
@@ -41,6 +45,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "co-chu-tro-nhay-dien",
+    difficulty: 'easy',
     title: "Cô chủ trọ bắt tại trận",
     emoji: "🔑",
     partnerName: "Cô Phượng",

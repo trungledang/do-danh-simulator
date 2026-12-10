@@ -4,10 +4,11 @@ import { expect, test, type Page } from '@playwright/test'
 // Điểm theo shared/game.ts: từ 30, dỗ hoàn hảo +19,+19,+19 (hệ số 0.8) rồi +24 → thắng ở lượt 4;
 // coi nhẹ −10 mỗi lượt → 30,20,10,0 → thua ở lượt 3.
 
-async function pickScenario(page: Page, name: RegExp) {
+// Điểm khởi đầu theo độ khó: Mẹ (vừa) 30 · Linh, Thầy (khó) 25 · Khánh, Cô Phượng (dễ) 40.
+async function pickScenario(page: Page, name: RegExp, start: number) {
   await page.goto('/')
   await page.getByRole('button', { name }).click()
-  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30')
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(start))
 }
 
 async function send(page: Page, text: string) {
@@ -16,7 +17,7 @@ async function send(page: Page, text: string) {
 }
 
 test('dỗ tốt: thấy "Đã xem", chip lý do, điểm tăng, thắng sau 4 lượt', async ({ page }) => {
-  await pickScenario(page, /mẹ/i)
+  await pickScenario(page, /mẹ/i, 30)
 
   await send(page, 'Dạ con xin lỗi mẹ ạ')
   await expect(page.getByText('Đã xem')).toBeVisible()
@@ -29,7 +30,7 @@ test('dỗ tốt: thấy "Đã xem", chip lý do, điểm tăng, thắng sau 4 l
 })
 
 test('dỗ tệ: điểm giảm và bị block', async ({ page }) => {
-  await pickScenario(page, /linh/i)
+  await pickScenario(page, /mẹ/i, 30)
 
   await send(page, 'thôi mà có gì đâu')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20')
@@ -42,14 +43,20 @@ test('dỗ tệ: điểm giảm và bị block', async ({ page }) => {
 })
 
 test('tin rỗng thì không gửi được', async ({ page }) => {
-  await pickScenario(page, /thầy/i)
+  await pickScenario(page, /thầy/i, 25)
   await expect(page.getByRole('button', { name: /^gửi$/i })).toBeDisabled()
   await page.getByRole('textbox', { name: /tin nhắn/i }).fill('   ')
   await expect(page.getByRole('button', { name: /^gửi$/i })).toBeDisabled()
 })
 
+test('câu quá đáng thì bị block ngay ở lượt 1', async ({ page }) => {
+  await pickScenario(page, /khánh|nhóm trưởng/i, 40)
+  await send(page, 'đồ điên, làm quá')
+  await expect(page.getByRole('heading', { name: /block/i })).toBeVisible({ timeout: 15_000 })
+})
+
 test('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async ({ page }) => {
-  await pickScenario(page, /cô phượng|chủ trọ/i)
+  await pickScenario(page, /cô phượng|chủ trọ/i, 40)
   await page.getByRole('button', { name: /hỏi quân sư/i }).click()
   await page.getByRole('button', { name: /dùng câu này/i }).click()
   await expect(page.getByRole('textbox', { name: /tin nhắn/i })).toHaveValue(/\S/)

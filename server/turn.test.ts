@@ -67,6 +67,19 @@ describe('POST /api/turn', () => {
     expect(hard.body.delta).toBeLessThan(medium.body.delta)
   })
 
+  it('người chơi chọn "khó" thì trừ nặng hơn độ khó mặc định của nhân vật', async () => {
+    const { llm } = fakeLlm(judge({ excuse: true }))
+    const base = await post(llm, { ...valid, scenarioId: 'me-diem-thap', score: 50 })
+    const hard = await post(llm, { ...valid, scenarioId: 'me-diem-thap', score: 50, difficulty: 'hard' })
+    expect(hard.body.delta).toBeLessThan(base.body.delta)
+  })
+
+  it('difficulty sai thì 400', async () => {
+    const { llm } = fakeLlm(judge({}))
+    const res = await post(llm, { ...valid, difficulty: 'insane' })
+    expect(res.status).toBe(400)
+  })
+
   it('thắng khi đạt 100', async () => {
     const { llm } = fakeLlm(judge(PERFECT, 'Mẹ tha'))
     const res = await post(llm, { ...valid, score: 90 })

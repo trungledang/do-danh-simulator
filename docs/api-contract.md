@@ -16,14 +16,17 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
   "history": [{ "role": "partner", "text": "Con giải thích cho mẹ xem 3 phẩy 5 là cái gì đây?" }],
   "message": "Con xin lỗi mẹ, con sai rồi. Tuần sau con sẽ học lại với bạn." }
 // response
-{ "reply": "Hừ, lần nào cũng hứa...", "delta": 12, "emotion": "sulky", "score": 32, "status": "playing" }
+{ "reply": "Hừ, lần nào cũng hứa...", "delta": 12, "emotion": "angry", "score": 42, "status": "playing",
+  "reasons": ["✓ Nhận lỗi cụ thể", "✓ Xưng hô lễ phép", "~ Hứa hẹn chung chung"] }
 ```
 
 ## Validate (server)
 - `message`: chuỗi, sau khi `trim` dài 1..500 ký tự.
 - `score`: số nguyên trong 0..100.
 - `history`: mảng có tối đa 20 phần tử; `role` thuộc `user|partner`.
-- Output của AI: parse JSON, kẹp `delta` về −30..30, `emotion` sai thì đổi thành `angry`, `reply` rỗng thì trả 502.
+- Output của AI: `{ signals, reply }`. Server bỏ qua mọi `delta`/`emotion` AI tự ghi; điểm do `computeDelta(signals)` tính, `emotion` do `emotionFromScore` tính. Signal sai kiểu → 0/false; `reply` rỗng → 502.
+- `reasons` (thêm 2026-12-10, optional): mảng chuỗi ngắn bắt đầu bằng `✓` (cộng), `~` (trung tính), `✗` (trừ) hoặc `💡` (chạm điều thầm mong). FE hiển thị thành chip.
+- "Điều thầm mong" của nhân vật chỉ nằm ở `server/personas.ts`, không bao giờ có trong `/api/scenarios` hay prompt Quân sư (có test).
 
 ## Lượt có hợp lệ không
 Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.

@@ -11,3 +11,8 @@
 | 2026-12-10 | Gọi Gemini qua `apiVersion: 'v1beta'` | SDK mặc định v1 làm model dự phòng lỗi 400 với systemInstruction |
 | 2026-12-10 | Server tự đếm lượt từ `history` (số tin `user`), không tin FE | Một nguồn sự thật cho luật hết lượt; FE gửi sai cũng không vượt 10 lượt |
 | 2026-12-10 | Ghi nhận cho B4: một câu rất tệ ở lượt 1 (20 − 25) thua ngay | Chơi thật "Thôi mà em" → −25 → bị block ngay lượt đầu. Vui nhưng có thể quá gắt; B4 cân nhắc giới hạn delta âm ở lượt đầu hoặc tăng START_SCORE |
+| 2026-12-10 | AI nhận diện tín hiệu, code tính điểm (thay cho AI tự ghi delta) | Điểm nhất quán, test được, giải thích được (`reasons`); trọng số theo Lewicki 2016 + Gottman + xưng hô Việt. Chơi thật: Mẹ thắng 5 lượt (+4,+8,+14,+27,+30); Linh dỗ tệ thua 2 lượt (−16,−16) |
+| 2026-12-10 | START_SCORE 20 → 30, hệ số tiếp nhận 0.6/0.8/1.0 | Không còn thua sau 1 câu; dỗ hoàn hảo vẫn cần ≥ 4 lượt |
+| 2026-12-10 | 5 nhân vật, giọng viết cùng Antigravity (agy), có "điều thầm mong" bí mật | Bản 2024 chỉ là "xin lỗi đủ nhiều"; thêm yếu tố khám phá + văn hoá Việt (Zalo, xưng hô đổi theo cơn giận) |
+| 2026-12-10 | Quân sư không được biết điều thầm mong | Chơi thật: dù prompt cấm, Quân sư vẫn lộ đáp án ("bế mèo xuống trình diện"); bỏ hẳn bí mật khỏi prompt + test chặn |
+| 2026-12-10 | secretWish chỉ tính lần đầu | Chơi thật: nhắc lại điều thầm mong được +12 hai lần; sửa prompt, kiểm lại thì lần 2 bị đánh "lặp ý" |

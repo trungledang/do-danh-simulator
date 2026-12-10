@@ -23,14 +23,19 @@ const valid: TurnRequest = {
   history: [OPENING],
   message: 'Con xin lỗi mẹ, con sẽ học lại',
 }
+const PERFECT = { responsibility: 2, empathy: 2, repair: 2, respect: 1 } // = 24 điểm thô
+const judge = (signals: object, reply = 'Hừ, được rồi') => JSON.stringify({ signals, reply })
+
 const post = (llm: Llm, body: unknown) => request(createApp({ llm })).post('/api/turn').send(body as object)
 
 describe('POST /api/turn', () => {
-  it('happy path: trả reply, cộng điểm, status', async () => {
-    const { llm, calls } = fakeLlm('{"reply":"Hừ, được rồi","delta":15,"emotion":"sulky"}')
-    const res = await post(llm, valid)
+  it('happy path: điểm do code tính từ signals, emotion theo điểm, có lý do', async () => {
+    const { llm, calls } = fakeLlm(judge(PERFECT))
+    const res = await post(llm, { ...valid, score: 50 })
     expect(res.status).toBe(200)
-    expect(res.body).toEqual({ reply: 'Hừ, được rồi', delta: 15, emotion: 'sulky', score: 35, status: 'playing' })
+    // 24 × hệ số tiếp nhận 0.8 (điểm 30..69) = 19.2 → 19
+    expect(res.body).toMatchObject({ reply: 'Hừ, được rồi', delta: 19, score: 69, emotion: 'sulky', status: 'playing' })
+    expect(res.body.reasons).toContain('✓ Nhận lỗi cụ thể')
 
     const req = calls[0]
     expect(req.message).toBe(valid.message)
@@ -41,25 +46,25 @@ describe('POST /api/turn', () => {
     expect(req.history.at(-1)).toEqual({ role: 'model', text: OPENING.text })
   })
 
-  it('kẹp delta 999 về 30', async () => {
-    const { llm } = fakeLlm('{"reply":"Ôi con","delta":999,"emotion":"happy"}')
+  it('LLM không tự cho điểm được: delta/emotion trong output bị bỏ qua', async () => {
+    const { llm } = fakeLlm('{"reply":"Ôi con","delta":999,"emotion":"happy","signals":{}}')
     const res = await post(llm, { ...valid, score: 50 })
-    expect(res.body.delta).toBe(30)
-    expect(res.body.score).toBe(80)
+    expect(res.body).toMatchObject({ delta: 0, score: 50, emotion: 'sulky' })
   })
 
   it('thắng khi đạt 100', async () => {
-    const { llm } = fakeLlm('{"reply":"Mẹ tha","delta":20,"emotion":"happy"}')
+    const { llm } = fakeLlm(judge(PERFECT, 'Mẹ tha'))
     const res = await post(llm, { ...valid, score: 90 })
-    expect(res.body).toMatchObject({ score: 100, status: 'won' })
+    expect(res.body).toMatchObject({ score: 100, status: 'won', emotion: 'happy' })
   })
 
   it('thua ở lượt thứ 10 nếu chưa đủ 100', async () => {
     const history: ChatMessage[] = [OPENING]
     for (let i = 0; i < 9; i++) history.push({ role: 'user', text: `câu ${i}` }, { role: 'partner', text: 'Hừ' })
-    const { llm } = fakeLlm('{"reply":"Thôi","delta":5,"emotion":"sulky"}')
+    const { llm } = fakeLlm(judge({ responsibility: 1 }, 'Thôi'))
     const res = await post(llm, { ...valid, history })
-    expect(res.body).toMatchObject({ score: 25, status: 'lost' })
+    // xin lỗi chung chung: 3 × 0.6 (điểm < 30) = 1.8 → 2
+    expect(res.body).toMatchObject({ score: 22, status: 'lost' })
   })
 
   it.each([

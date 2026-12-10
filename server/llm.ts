@@ -66,11 +66,13 @@ export function createMockLlm(): Llm {
       if (JSON.stringify(jsonSchema ?? {}).includes('suggestion')) {
         return JSON.stringify({ suggestion: '[mock] Em xin lỗi, em sẽ sửa sai ngay.', why: '[mock] Nhận lỗi cụ thể luôn ăn điểm.' })
       }
+      // "xin lỗi" = lời dỗ hoàn hảo (thắng sau 4 lượt), còn lại = coi nhẹ chuyện
       const sorry = /xin lỗi|sorry|thương|yêu/i.test(message)
       return JSON.stringify({
+        signals: sorry
+          ? { responsibility: 2, empathy: 2, repair: 2, respect: 1 }
+          : { minimize: true },
         reply: sorry ? '[mock] Thôi được, nói tiếp đi...' : '[mock] Nói vậy mà nghe được à?',
-        delta: sorry ? 25 : -10,
-        emotion: sorry ? 'softening' : 'angry',
       })
     },
   }

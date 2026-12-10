@@ -1,7 +1,5 @@
 // Luật game: hàm thuần, nguồn sự thật duy nhất (PRD §5). UI và server chỉ gọi lại.
-import { GAME, type AiTurn, type Emotion, type GameStatus, type HintResponse } from './contract'
-
-const EMOTIONS: readonly Emotion[] = ['furious', 'angry', 'sulky', 'softening', 'happy']
+import { GAME, type Emotion, type GameStatus, type HintResponse } from './contract'
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -31,20 +29,6 @@ function parseJsonObject(raw: string): Record<string, unknown> | null {
   }
 }
 
-export function parseAiTurn(raw: string): AiTurn | null {
-  const data = parseJsonObject(raw)
-  if (!data) return null
-
-  const { reply, delta, emotion } = data
-  if (typeof reply !== 'string' || reply.trim() === '') return null
-
-  return {
-    reply: reply.trim(),
-    delta: clampDelta(Number(delta)), // "-12" -> -12, "nhiều"/undefined -> NaN -> 0
-    emotion: EMOTIONS.includes(emotion as Emotion) ? (emotion as Emotion) : 'angry',
-  }
-}
-
 // Output Quân sư: hỏng hoặc thiếu suggestion -> null.
 export function parseHint(raw: string): HintResponse | null {
   const data = parseJsonObject(raw)
@@ -52,4 +36,137 @@ export function parseHint(raw: string): HintResponse | null {
   const { suggestion, why } = data
   if (typeof suggestion !== 'string' || suggestion.trim() === '') return null
   return { suggestion: suggestion.trim(), why: typeof why === 'string' ? why.trim() : '' }
+}
+
+// ───────────────── Chấm điểm theo tâm lý học ─────────────────
+// LLM chỉ NHẬN DIỆN tín hiệu (việc nó giỏi); code TÍNH điểm (tất định, test được, giải thích được).
+// Cơ sở:
+// - Lewicki, Polin & Lount (2016), "An Exploration of the Structure of Effective Apologies":
+//   trong 6 thành phần lời xin lỗi, NHẬN TRÁCH NHIỆM và ĐỀ NGHỊ BÙ ĐẮP có tác động lớn nhất.
+// - Gottman: "Four Horsemen" (chỉ trích, KHINH MIỆT, PHÒNG THỦ/viện cớ, lảng tránh) phá vỡ hoà giải;
+//   khi đang "ngập" cảm xúc (flooding), lời dỗ ngấm kém hơn → hệ số tiếp nhận theo điểm.
+// - Văn hoá Việt: xưng hô và lễ phép (giữ thể diện cho người lớn/người đang giận) có trọng số riêng.
+
+export interface Signals {
+  responsibility: 0 | 1 | 2 // 0 không nhận lỗi · 1 xin lỗi chung chung · 2 nhận lỗi cụ thể đúng chuyện
+  empathy: 0 | 1 | 2 // 0 · 1 có quan tâm · 2 gọi đúng cảm xúc/lý do người kia buồn
+  repair: 0 | 1 | 2 // 0 · 1 hứa chung chung · 2 hành động cụ thể, có thời điểm/kiểm chứng được
+  respect: -1 | 0 | 1 // -1 trống không/hỗn · 0 bình thường · 1 xưng hô đúng mực, lễ phép
+  excuse: boolean // viện cớ, đổ lỗi hoàn cảnh/người khác
+  minimize: boolean // coi nhẹ: "thôi mà", "có gì đâu", "làm quá"
+  contempt: boolean // mỉa mai, cãi tay đôi, xúc phạm
+  repeat: boolean // lặp lại ý đã nói
+  trigger: boolean // chạm đúng điều nhân vật ghét (angersWhen)
+  secretWish: boolean // chạm đúng điều nhân vật thầm mong
+}
+
+export const NO_SIGNALS: Signals = {
+  responsibility: 0,
+  empathy: 0,
+  repair: 0,
+  respect: 0,
+  excuse: false,
+  minimize: false,
+  contempt: false,
+  repeat: false,
+  trigger: false,
+  secretWish: false,
+}
+
+const W = {
+  responsibility: [0, 3, 8],
+  empathy: [0, 2, 6],
+  repair: [0, 3, 8],
+  respectBonus: 2,
+  disrespect: -6,
+  secretWish: 12,
+  excuse: -8,
+  minimize: -10,
+  contempt: -15,
+  repeat: -5,
+  trigger: -8,
+} as const
+
+// Đang càng giận, lời dỗ càng khó lọt tai.
+const receptivity = (score: number) => (score < 30 ? 0.6 : score < 70 ? 0.8 : 1)
+
+export function computeDelta(sig: Signals, score: number): number {
+  const positive =
+    W.responsibility[sig.responsibility] + W.empathy[sig.empathy] + W.repair[sig.repair] + (sig.respect === 1 ? W.respectBonus : 0)
+  const negative =
+    (sig.respect === -1 ? W.disrespect : 0) +
+    (sig.excuse ? W.excuse : 0) +
+    (sig.minimize ? W.minimize : 0) +
+    (sig.contempt ? W.contempt : 0) +
+    (sig.repeat ? W.repeat : 0) +
+    (sig.trigger ? W.trigger : 0)
+  const bonus = sig.secretWish ? W.secretWish : 0
+  return clampDelta(positive * receptivity(score) + bonus + negative)
+}
+
+export function emotionFromScore(score: number): Emotion {
+  if (score < 20) return 'furious'
+  if (score < 45) return 'angry'
+  if (score < 70) return 'sulky'
+  if (score < 95) return 'softening'
+  return 'happy'
+}
+
+const LEVEL_LABEL = {
+  responsibility: ['', '~ Xin lỗi còn chung chung', '✓ Nhận lỗi cụ thể'],
+  empathy: ['', '~ Có quan tâm cảm xúc', '✓ Thấu hiểu cảm xúc'],
+  repair: ['', '~ Hứa hẹn chung chung', '✓ Bù đắp cụ thể'],
+} as const
+
+// Lý do hiển thị cho người chơi: ✓ cộng, ~ trung tính, ✗ trừ.
+export function buildReasons(sig: Signals): string[] {
+  const out: string[] = []
+  if (sig.secretWish) out.push('💡 Chạm đúng điều người ta thầm mong!')
+  for (const key of ['responsibility', 'empathy', 'repair'] as const) {
+    const label = LEVEL_LABEL[key][sig[key]]
+    if (label) out.push(label)
+  }
+  if (sig.respect === 1) out.push('✓ Xưng hô lễ phép')
+  const neutral = out.filter((r) => r.startsWith('~'))
+  const good = out.filter((r) => !r.startsWith('~'))
+  const bad: string[] = []
+  if (sig.respect === -1) bad.push('✗ Xưng hô thiếu tôn trọng')
+  if (sig.excuse) bad.push('✗ Viện cớ, đổ lỗi')
+  if (sig.minimize) bad.push('✗ Coi nhẹ chuyện')
+  if (sig.contempt) bad.push('✗ Mỉa mai, cãi lại')
+  if (sig.repeat) bad.push('✗ Lặp lại ý cũ')
+  if (sig.trigger) bad.push('✗ Chạm đúng điều người ta ghét')
+  return [...good, ...neutral, ...bad]
+}
+
+const level = (v: unknown) => (v === 0 || v === 1 || v === 2 ? v : 0)
+const flag = (v: unknown) => v === true
+
+export interface JudgeTurn {
+  reply: string
+  signals: Signals
+}
+
+// Output LLM: { signals: {...}, reply }. Sai kiểu → mặc định an toàn (0/false), không throw.
+export function parseJudgeTurn(raw: string): JudgeTurn | null {
+  const data = parseJsonObject(raw)
+  if (!data) return null
+  const { reply } = data
+  if (typeof reply !== 'string' || reply.trim() === '') return null
+  const sig = (typeof data.signals === 'object' && data.signals !== null ? data.signals : {}) as Record<string, unknown>
+  return {
+    reply: reply.trim(),
+    signals: {
+      responsibility: level(sig.responsibility),
+      empathy: level(sig.empathy),
+      repair: level(sig.repair),
+      respect: sig.respect === -1 || sig.respect === 1 ? sig.respect : 0,
+      excuse: flag(sig.excuse),
+      minimize: flag(sig.minimize),
+      contempt: flag(sig.contempt),
+      repeat: flag(sig.repeat),
+      trigger: flag(sig.trigger),
+      secretWish: flag(sig.secretWish),
+    },
+  }
 }

@@ -1,7 +1,7 @@
 import express from 'express'
 import type { HintResponse, TurnResponse } from '../shared/contract'
 import { GAME } from '../shared/contract'
-import { applyTurn, getStatus, parseAiTurn, parseHint } from '../shared/game'
+import { applyTurn, buildReasons, computeDelta, emotionFromScore, getStatus, parseHint, parseJudgeTurn } from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import type { Llm } from './llm'
 import {
@@ -57,14 +57,23 @@ export function createApp(deps: AppDeps) {
       return void res.status(502).json({ error: AI_BUSY })
     }
 
-    const ai = parseAiTurn(raw)
-    if (!ai) {
+    const judged = parseJudgeTurn(raw)
+    if (!judged) {
       console.error('[turn] output hỏng:', raw.slice(0, 200))
       return void res.status(502).json({ error: AI_BUSY })
     }
 
-    const newScore = applyTurn(score, ai.delta)
-    const response: TurnResponse = { ...ai, score: newScore, status: getStatus(newScore, turnsUsed + 1) }
+    // LLM nhận diện tín hiệu, code tính điểm (shared/game.ts).
+    const delta = computeDelta(judged.signals, score)
+    const newScore = applyTurn(score, delta)
+    const response: TurnResponse = {
+      reply: judged.reply,
+      delta,
+      emotion: emotionFromScore(newScore),
+      score: newScore,
+      status: getStatus(newScore, turnsUsed + 1),
+      reasons: buildReasons(judged.signals),
+    }
     res.json(response)
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GAME } from './contract'
-import { applyTurn, clampDelta, getStatus, parseAiTurn } from './game'
+import { applyTurn, clampDelta, getStatus, parseAiTurn, parseHint } from './game'
 
 describe('clampDelta', () => {
   it.each([
@@ -70,5 +70,18 @@ describe('parseAiTurn', () => {
     ['JSON là null', 'null'],
   ])('trả null khi %s', (_name, raw) => {
     expect(parseAiTurn(raw)).toBeNull()
+  })
+})
+
+describe('parseHint', () => {
+  it('parse + trim', () => {
+    expect(parseHint('{"suggestion":" Em xin lỗi ","why":" vì thật lòng "}')).toEqual({
+      suggestion: 'Em xin lỗi',
+      why: 'vì thật lòng',
+    })
+  })
+  it('thiếu why vẫn dùng được', () => expect(parseHint('{"suggestion":"A"}')).toEqual({ suggestion: 'A', why: '' }))
+  it.each(['', 'abc', '{"why":"x"}', '{"suggestion":"   "}'])('null với %j', (raw) => {
+    expect(parseHint(raw)).toBeNull()
   })
 })

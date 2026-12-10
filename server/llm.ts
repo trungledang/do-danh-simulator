@@ -62,7 +62,10 @@ async function callModel(
 // Mock tất định: dùng cho dev không có key, e2e test và CI.
 export function createMockLlm(): Llm {
   return {
-    async generateJson({ message }) {
+    async generateJson({ message, jsonSchema }) {
+      if (JSON.stringify(jsonSchema ?? {}).includes('suggestion')) {
+        return JSON.stringify({ suggestion: '[mock] Em xin lỗi, em sẽ sửa sai ngay.', why: '[mock] Nhận lỗi cụ thể luôn ăn điểm.' })
+      }
       const sorry = /xin lỗi|sorry|thương|yêu/i.test(message)
       return JSON.stringify({
         reply: sorry ? '[mock] Thôi được, nói tiếp đi...' : '[mock] Nói vậy mà nghe được à?',

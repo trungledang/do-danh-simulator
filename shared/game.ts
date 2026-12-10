@@ -1,5 +1,5 @@
 // Luật game: hàm thuần, nguồn sự thật duy nhất (PRD §5). UI và server chỉ gọi lại.
-import { GAME, type AiTurn, type Emotion, type GameStatus } from './contract'
+import { GAME, type AiTurn, type Emotion, type GameStatus, type HintResponse } from './contract'
 
 const EMOTIONS: readonly Emotion[] = ['furious', 'angry', 'sulky', 'softening', 'happy']
 
@@ -21,17 +21,21 @@ export function getStatus(score: number, turnsUsed: number): GameStatus {
 }
 
 // Output của LLM là dữ liệu chưa tin cậy: không bao giờ throw, hỏng thì trả null.
-export function parseAiTurn(raw: string): AiTurn | null {
+function parseJsonObject(raw: string): Record<string, unknown> | null {
   const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
-  let data: unknown
   try {
-    data = JSON.parse(text)
+    const data: unknown = JSON.parse(text)
+    return typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : null
   } catch {
     return null
   }
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null
+}
 
-  const { reply, delta, emotion } = data as Record<string, unknown>
+export function parseAiTurn(raw: string): AiTurn | null {
+  const data = parseJsonObject(raw)
+  if (!data) return null
+
+  const { reply, delta, emotion } = data
   if (typeof reply !== 'string' || reply.trim() === '') return null
 
   return {
@@ -39,4 +43,13 @@ export function parseAiTurn(raw: string): AiTurn | null {
     delta: clampDelta(Number(delta)), // "-12" -> -12, "nhiều"/undefined -> NaN -> 0
     emotion: EMOTIONS.includes(emotion as Emotion) ? (emotion as Emotion) : 'angry',
   }
+}
+
+// Output Quân sư: hỏng hoặc thiếu suggestion -> null.
+export function parseHint(raw: string): HintResponse | null {
+  const data = parseJsonObject(raw)
+  if (!data) return null
+  const { suggestion, why } = data
+  if (typeof suggestion !== 'string' || suggestion.trim() === '') return null
+  return { suggestion: suggestion.trim(), why: typeof why === 'string' ? why.trim() : '' }
 }

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Scenario } from '../../shared/contract'
+import { DIFFICULTY } from '../../shared/game'
 import { getScenarios } from '../lib/api'
+
+const DIFFICULTY_CHIP = {
+  easy: 'bg-emotion-happy-soft text-emotion-happy',
+  medium: 'bg-emotion-angry-soft text-emotion-angry',
+  hard: 'bg-emotion-furious-soft text-emotion-furious',
+} as const
 
 interface Props {
   onSelect: (scenario: Scenario) => void
@@ -87,8 +94,13 @@ export default function ScenarioPicker({ onSelect }: Props) {
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="text-base font-semibold text-ink">{s.title}</span>
                     <span className="line-clamp-2 text-sm text-ink-muted">{s.situation}</span>
-                    <span className="mt-1 self-start rounded-chip bg-surface-high px-3 py-0.5 text-sm font-semibold text-ink-muted">
-                      Dỗ: {s.partnerName}
+                    <span className="mt-1 flex flex-wrap gap-1.5">
+                      <span className="rounded-chip bg-surface-high px-3 py-0.5 text-sm font-semibold text-ink-muted">
+                        Dỗ: {s.partnerName}
+                      </span>
+                      <span className={`rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[s.difficulty ?? 'medium']}`}>
+                        {DIFFICULTY[s.difficulty ?? 'medium'].label}
+                      </span>
                     </span>
                   </span>
                 </button>

@@ -1,5 +1,5 @@
 // Luật game: hàm thuần, nguồn sự thật duy nhất (PRD §5). UI và server chỉ gọi lại.
-import { GAME, type Emotion, type GameStatus, type HintResponse } from './contract'
+import { GAME, type Difficulty, type Emotion, type GameStatus, type HintResponse } from './contract'
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -87,10 +87,24 @@ const W = {
   trigger: -8,
 } as const
 
+// Độ khó theo nhân vật: điểm khởi đầu, hệ số cộng (gain) và hệ số trừ (pain).
+export const DIFFICULTY: Record<Difficulty, { label: string; startScore: number; gain: number; pain: number }> = {
+  easy: { label: 'Dễ', startScore: 40, gain: 1.1, pain: 0.8 },
+  medium: { label: 'Vừa', startScore: GAME.START_SCORE, gain: 1, pain: 1 },
+  hard: { label: 'Khó', startScore: 25, gain: 0.85, pain: 1.3 },
+}
+
+export const startScoreFor = (d: Difficulty | undefined) => DIFFICULTY[d ?? 'medium'].startScore
+
+// Câu quá đáng (khinh miệt + coi nhẹ/hỗn/chạm điều ghét) = bị block ngay, như ngoài đời.
+export const isInstantBlock = (sig: Signals) =>
+  sig.contempt && (sig.minimize || sig.respect === -1 || sig.trigger)
+
 // Đang càng giận, lời dỗ càng khó lọt tai.
 const receptivity = (score: number) => (score < 30 ? 0.6 : score < 70 ? 0.8 : 1)
 
-export function computeDelta(sig: Signals, score: number): number {
+export function computeDelta(sig: Signals, score: number, difficulty: Difficulty = 'medium'): number {
+  const { gain, pain } = DIFFICULTY[difficulty]
   const positive =
     W.responsibility[sig.responsibility] + W.empathy[sig.empathy] + W.repair[sig.repair] + (sig.respect === 1 ? W.respectBonus : 0)
   const negative =
@@ -101,7 +115,7 @@ export function computeDelta(sig: Signals, score: number): number {
     (sig.repeat ? W.repeat : 0) +
     (sig.trigger ? W.trigger : 0)
   const bonus = sig.secretWish ? W.secretWish : 0
-  return clampDelta(positive * receptivity(score) + bonus + negative)
+  return clampDelta(positive * receptivity(score) * gain + bonus + negative * pain)
 }
 
 export function emotionFromScore(score: number): Emotion {

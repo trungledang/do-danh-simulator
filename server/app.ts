@@ -1,7 +1,16 @@
 import express from 'express'
 import type { HintResponse, TurnResponse } from '../shared/contract'
 import { GAME } from '../shared/contract'
-import { applyTurn, buildReasons, computeDelta, emotionFromScore, getStatus, parseHint, parseJudgeTurn } from '../shared/game'
+import {
+  applyTurn,
+  buildReasons,
+  computeDelta,
+  emotionFromScore,
+  getStatus,
+  isInstantBlock,
+  parseHint,
+  parseJudgeTurn,
+} from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import type { Llm } from './llm'
 import { getPersona } from './personas'
@@ -65,15 +74,18 @@ export function createApp(deps: AppDeps) {
     }
 
     // LLM nhận diện tín hiệu, code tính điểm (shared/game.ts).
-    const delta = computeDelta(judged.signals, score)
-    const newScore = applyTurn(score, delta)
+    const blocked = isInstantBlock(judged.signals)
+    const delta = blocked ? -score : computeDelta(judged.signals, score, scenario.difficulty)
+    const newScore = blocked ? 0 : applyTurn(score, delta) // block vượt giới hạn ±30/lượt
+    const reasons = buildReasons(judged.signals)
+    if (blocked) reasons.push('✗ Quá đáng: bị block ngay 🚫')
     const response: TurnResponse = {
       reply: judged.reply,
       delta,
       emotion: emotionFromScore(newScore),
       score: newScore,
       status: getStatus(newScore, turnsUsed + 1),
-      reasons: buildReasons(judged.signals),
+      reasons,
     }
     // Hết ván mới tiết lộ bí mật (để màn kết quả có "à hoá ra là thế", người chơi muốn chơi lại).
     if (response.status !== 'playing') response.secretWish = getPersona(scenario.id)?.secretWish

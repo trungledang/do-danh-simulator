@@ -20,15 +20,15 @@ Sinh viên 18–24 tuổi, chơi 2–3 phút cho vui, chụp màn hình kết qu
 ## 4. User stories & tiêu chí chấp nhận
 
 ### US1 — Chọn kịch bản (Must)
-Là người chơi, tôi chọn 1 trong 3 kịch bản: người yêu, mẹ, giảng viên.
+Là người chơi, tôi chọn 1 trong 5 kịch bản: người yêu, mẹ, giảng viên, nhóm trưởng, cô chủ trọ.
 - Màn hình hiển thị emoji, tiêu đề và bối cảnh của mỗi kịch bản, lấy từ `GET /api/scenarios`.
-- Bấm vào một kịch bản thì vào màn chat. Nhân vật nói câu `opening` trước, điểm bắt đầu là 20 và còn 10 lượt.
+- Bấm vào một kịch bản thì vào màn chat. Nhân vật nói câu `opening` trước, điểm bắt đầu là 30 và còn 10 lượt.
 
 ### US2 — Chat dỗ dành (Must)
 Là người chơi, tôi gõ tin nhắn và nhận phản hồi kèm thay đổi điểm.
 - Gửi tin rỗng hoặc dài hơn 500 ký tự đều bị chặn ở UI và ở API (API trả 400).
 - Khi đang chờ AI: nút gửi bị khoá và có hiệu ứng "đang gõ…".
-- Mỗi phản hồi hiển thị: tin nhắn của nhân vật, delta (+15 màu xanh, −10 màu đỏ), thanh điểm 0..100 có animation, emoji cảm xúc và số lượt còn lại.
+- Mỗi phản hồi hiển thị: tin nhắn của nhân vật, delta (+15 màu xanh, −10 màu đỏ), thanh điểm 0..100 có animation, emoji cảm xúc, số lượt còn lại và các chip `reasons` (vì sao được/mất điểm).
 - AI lỗi hoặc trả JSON hỏng: hiện thông báo thân thiện và cho gửi lại. **Lượt không bị trừ.**
 
 ### US3 — Kết thúc (Must)
@@ -47,9 +47,24 @@ Là người chơi, tôi gõ tin nhắn và nhận phản hồi kèm thay đổi
 - Người chơi nhập tên và bối cảnh, AI tự sinh persona và câu mở đầu.
 
 ## 5. Luật tính điểm (nguồn sự thật: `shared/game.ts`)
-- `score` mới = `clamp(score + clamp(delta, −30, 30), 0, 100)`.
-- `turnsUsed` tăng 1 sau mỗi lượt hợp lệ.
-- Trạng thái: `won` nếu score ≥ 100; `lost` nếu score ≤ 0 hoặc turnsUsed ≥ 10; còn lại là `playing`.
+**AI không tự cho điểm.** AI chỉ nhận diện 10 tín hiệu tâm lý trong tin nhắn; code tính `delta` bằng `computeDelta()`:
+
+| Tín hiệu | Điểm | Cơ sở |
+|---|---|---|
+| Nhận trách nhiệm (0/1/2) | 0 / +3 / +8 | Lewicki et al. 2016: nhận trách nhiệm là thành phần quan trọng nhất |
+| Bù đắp cụ thể (0/1/2) | 0 / +3 / +8 | Lewicki et al. 2016: đứng thứ hai |
+| Thấu cảm (0/1/2) | 0 / +2 / +6 | |
+| Xưng hô (−1/0/1) | −6 / 0 / +2 | Văn hoá Việt: lễ phép, giữ thể diện |
+| Viện cớ / Coi nhẹ / Khinh miệt | −8 / −10 / −15 | Gottman "Four Horsemen" |
+| Lặp ý cũ / Chạm điều ghét | −5 / −8 | |
+| Chạm **điều thầm mong** (bí mật, chỉ lần đầu) | +12 | Cơ chế khám phá, mới so với bản 2024 |
+
+- Phần cộng nhân với **hệ số tiếp nhận**: 0.6 khi score < 30 · 0.8 khi < 70 · 1.0 khi ≥ 70 (đang càng giận càng khó dỗ, "flooding").
+- `delta` kẹp −30..30; `score` mới = `clamp(score + delta, 0, 100)`; bắt đầu từ **30**.
+- `emotion` suy ra từ điểm: <20 furious · <45 angry · <70 sulky · <95 softening · ≥95 happy.
+- Trạng thái: `won` nếu score ≥ 100; `lost` nếu score ≤ 0 hoặc đã dùng 10 lượt.
+- Mỗi lượt trả về `reasons` (✓ cộng, ~ trung tính, ✗ trừ) để người chơi hiểu vì sao.
+- Mục tiêu cân bằng (có test giữ): lời dỗ hoàn hảo cần ≥ 4 lượt; chơi thật ván "dỗ tốt" thắng trong 4–8 lượt.
 
 ## 6. Yêu cầu phi chức năng
 - Phản hồi AI trung vị < 3 giây (model `gemini-3.5-flash-lite`, đo được ~1,6 giây).

@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+import { buildReasons, computeDelta, emotionFromScore, NO_SIGNALS, parseJudgeTurn, type Signals } from './game'
+
+const s = (over: Partial<Signals>): Signals => ({ ...NO_SIGNALS, ...over })
+
+const PERFECT = s({ responsibility: 2, empathy: 2, repair: 2, respect: 1 })
+
+describe('computeDelta: thang điểm theo nghiên cứu lời xin lỗi + Gottman', () => {
+  it('tin nhắn trống rỗng = 0', () => expect(computeDelta(NO_SIGNALS, 50)).toBe(0))
+
+  it('xin lỗi chung chung chỉ được ít điểm', () => {
+    const d = computeDelta(s({ responsibility: 1 }), 50)
+    expect(d).toBeGreaterThan(0)
+    expect(d).toBeLessThanOrEqual(5)
+  })
+
+  it('nhận trách nhiệm + bù đắp nặng ký hơn thấu cảm (Lewicki 2016)', () => {
+    expect(computeDelta(s({ responsibility: 2, repair: 2 }), 80)).toBeGreaterThan(
+      computeDelta(s({ empathy: 2, respect: 1 }), 80),
+    )
+  })
+
+  it('đang rất giận thì lời dỗ ngấm ít hơn (flooding)', () => {
+    expect(computeDelta(PERFECT, 10)).toBeLessThan(computeDelta(PERFECT, 50))
+    expect(computeDelta(PERFECT, 50)).toBeLessThan(computeDelta(PERFECT, 80))
+  })
+
+  it('"thôi mà, có gì đâu" bị trừ nhưng không thua ngay từ điểm khởi đầu 30', () => {
+    const d = computeDelta(s({ minimize: true, trigger: true }), 30)
+    expect(d).toBeLessThan(-10)
+    expect(30 + d).toBeGreaterThan(0)
+  })
+
+  it('khinh miệt (contempt) là tệ nhất', () => {
+    expect(computeDelta(s({ contempt: true }), 50)).toBeLessThan(computeDelta(s({ excuse: true }), 50))
+  })
+
+  it('lời dỗ tốt kèm viện cớ thì bị kéo xuống', () => {
+    expect(computeDelta(s({ ...PERFECT, excuse: true }), 50)).toBeLessThan(computeDelta(PERFECT, 50))
+  })
+
+  it('chạm điều thầm mong được thưởng lớn, luôn trong ±30', () => {
+    const d = computeDelta(s({ ...PERFECT, secretWish: true }), 90)
+    expect(d).toBe(30)
+    expect(computeDelta(s({ contempt: true, minimize: true, excuse: true, trigger: true, respect: -1 }), 50)).toBe(-30)
+  })
+
+  it('cần ít nhất 4 lượt hoàn hảo để thắng từ 30 (không quá dễ)', () => {
+    let score = 30
+    let turns = 0
+    while (score < 100) {
+      score = Math.min(100, score + computeDelta(PERFECT, score))
+      turns++
+    }
+    expect(turns).toBeGreaterThanOrEqual(4)
+  })
+})
+
+describe('emotionFromScore', () => {
+  it.each([
+    [0, 'furious'], [19, 'furious'], [20, 'angry'], [44, 'angry'], [45, 'sulky'],
+    [69, 'sulky'], [70, 'softening'], [94, 'softening'], [95, 'happy'], [100, 'happy'],
+  ] as const)('%i → %s', (score, emotion) => expect(emotionFromScore(score)).toBe(emotion))
+})
+
+describe('buildReasons', () => {
+  it('liệt kê điểm cộng rồi điểm trừ, tiếng Việt', () => {
+    const r = buildReasons(s({ responsibility: 2, repair: 2, excuse: true }))
+    expect(r[0]).toMatch(/^✓/)
+    expect(r.at(-1)).toMatch(/^✗/)
+    expect(r.join(' ')).toMatch(/viện cớ/i)
+  })
+  it('chạm điều thầm mong thì báo riêng', () => {
+    expect(buildReasons(s({ secretWish: true })).join(' ')).toMatch(/thầm mong/i)
+  })
+  it('không có tín hiệu thì trả mảng rỗng', () => expect(buildReasons(NO_SIGNALS)).toEqual([]))
+})
+
+describe('parseJudgeTurn', () => {
+  it('parse đủ trường', () => {
+    const raw = JSON.stringify({ signals: { ...PERFECT, secretWish: true }, reply: 'Thôi được rồi 😤' })
+    expect(parseJudgeTurn(raw)).toEqual({ reply: 'Thôi được rồi 😤', signals: { ...PERFECT, secretWish: true } })
+  })
+  it('thiếu hoặc sai kiểu signal thì về mặc định an toàn', () => {
+    const raw = '{"reply":"Hừ","signals":{"responsibility":7,"empathy":"2","minimize":"yes","respect":-1}}'
+    expect(parseJudgeTurn(raw)?.signals).toEqual({ ...NO_SIGNALS, respect: -1 })
+  })
+  it('không có signals vẫn dùng được reply', () => {
+    expect(parseJudgeTurn('{"reply":"Ừ"}')?.signals).toEqual(NO_SIGNALS)
+  })
+  it.each(['', 'abc', '{"signals":{}}', '{"reply":"  "}'])('null với %j', (raw) => {
+    expect(parseJudgeTurn(raw)).toBeNull()
+  })
+})

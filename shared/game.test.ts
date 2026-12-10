@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GAME } from './contract'
-import { applyTurn, clampDelta, getStatus, parseAiTurn, parseHint } from './game'
+import { applyTurn, clampDelta, getStatus, parseHint } from './game'
 
 describe('clampDelta', () => {
   it.each([
@@ -34,43 +34,6 @@ describe('getStatus', () => {
   it('về 0 là thua', () => expect(getStatus(0, 2)).toBe('lost'))
   it('hết lượt mà chưa đủ 100 là thua', () => expect(getStatus(99, GAME.MAX_TURNS)).toBe('lost'))
   it('lượt 9 vẫn đang chơi', () => expect(getStatus(50, GAME.MAX_TURNS - 1)).toBe('playing'))
-})
-
-describe('parseAiTurn', () => {
-  it('parse JSON hợp lệ', () => {
-    expect(parseAiTurn('{"reply":"Hừ","delta":12,"emotion":"sulky"}')).toEqual({
-      reply: 'Hừ',
-      delta: 12,
-      emotion: 'sulky',
-    })
-  })
-  it('chấp nhận JSON trong ```json fence', () => {
-    const raw = '```json\n{"reply":"Ừ","delta":5,"emotion":"softening"}\n```'
-    expect(parseAiTurn(raw)?.emotion).toBe('softening')
-  })
-  it('trim reply', () => {
-    expect(parseAiTurn('{"reply":"  Ừ  ","delta":0,"emotion":"angry"}')?.reply).toBe('Ừ')
-  })
-  it('kẹp delta và chấp nhận delta dạng chuỗi số', () => {
-    expect(parseAiTurn('{"reply":"A","delta":999,"emotion":"happy"}')?.delta).toBe(30)
-    expect(parseAiTurn('{"reply":"A","delta":"-12","emotion":"happy"}')?.delta).toBe(-12)
-  })
-  it('delta không phải số -> 0', () => {
-    expect(parseAiTurn('{"reply":"A","delta":"nhiều","emotion":"happy"}')?.delta).toBe(0)
-  })
-  it('emotion lạ -> angry', () => {
-    expect(parseAiTurn('{"reply":"A","delta":1,"emotion":"confused"}')?.emotion).toBe('angry')
-  })
-  it.each([
-    ['chuỗi rỗng', ''],
-    ['không phải JSON', 'xin lỗi tôi không hiểu'],
-    ['reply chỉ có khoảng trắng', '{"reply":"   ","delta":1,"emotion":"happy"}'],
-    ['thiếu reply', '{"delta":1,"emotion":"happy"}'],
-    ['JSON là mảng', '[1,2]'],
-    ['JSON là null', 'null'],
-  ])('trả null khi %s', (_name, raw) => {
-    expect(parseAiTurn(raw)).toBeNull()
-  })
 })
 
 describe('parseHint', () => {

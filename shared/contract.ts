@@ -37,6 +37,8 @@ export interface AiTurn {
 export interface TurnResponse extends AiTurn {
   score: number // điểm sau khi cộng delta (đã kẹp 0..100)
   status: GameStatus
+  // Vì sao được/mất điểm, vd ["✓ Nhận lỗi cụ thể", "✗ Viện cớ, đổ lỗi"]. Thêm 2026-12-10 (không phá FE cũ).
+  reasons?: string[]
 }
 
 export interface ApiError {
@@ -44,7 +46,7 @@ export interface ApiError {
 }
 
 export const GAME = {
-  START_SCORE: 20,
+  START_SCORE: 30, // 20 thì một câu tệ ở lượt 1 là thua ngay (đã chơi thử)
   WIN_SCORE: 100,
   LOSE_SCORE: 0,
   MAX_TURNS: 10,

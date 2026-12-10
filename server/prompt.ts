@@ -1,46 +1,95 @@
 import type { ChatMessage, Scenario } from '../shared/contract'
 import type { LlmRequest } from './llm'
+import { getPersona } from './personas'
 
+const LEVEL = { type: 'integer', enum: [0, 1, 2] } as const
+const FLAG = { type: 'boolean' } as const
+
+// signals đứng TRƯỚC reply: model chấm xong rồi mới nhập vai trả lời, nên giọng khớp với đánh giá.
 export const TURN_JSON_SCHEMA = {
   type: 'object',
   properties: {
-    reply: { type: 'string', description: 'Câu trả lời của nhân vật, tối đa 2 câu' },
-    delta: { type: 'integer', minimum: -30, maximum: 30, description: 'Thay đổi điểm tha thứ' },
-    emotion: { type: 'string', enum: ['furious', 'angry', 'sulky', 'softening', 'happy'] },
+    signals: {
+      type: 'object',
+      properties: {
+        responsibility: LEVEL,
+        empathy: LEVEL,
+        repair: LEVEL,
+        respect: { type: 'integer', enum: [-1, 0, 1] },
+        excuse: FLAG,
+        minimize: FLAG,
+        contempt: FLAG,
+        repeat: FLAG,
+        trigger: FLAG,
+        secretWish: FLAG,
+      },
+      required: ['responsibility', 'empathy', 'repair', 'respect', 'excuse', 'minimize', 'contempt', 'repeat', 'trigger', 'secretWish'],
+    },
+    reply: { type: 'string' },
   },
-  required: ['reply', 'delta', 'emotion'],
+  required: ['signals', 'reply'],
 } as const
 
-export function buildTurnSystemPrompt(scenario: Scenario, score: number, turnsLeft: number): string {
-  return `Bạn đang nhập vai "${scenario.partnerName}" trong một game chat tiếng Việt. Người chơi phải dỗ bạn hết giận.
+const bullets = (items: readonly string[]) => items.map((x) => `- ${x}`).join('\n')
 
-# Nhân vật
-${scenario.persona}
+function personaBlock(scenario: Scenario, { withSecret }: { withSecret: boolean }): string {
+  const p = getPersona(scenario.id)
+  if (!p) return scenario.persona
+  return `${scenario.persona}
+
+## Cách nhắn tin
+${bullets(p.voice)}
+
+## Câu mẫu theo mức giận (học GIỌNG, không chép nguyên)
+- Rất giận: ${p.sampleLines.furious}
+- Giận: ${p.sampleLines.angry}
+- Dỗi: ${p.sampleLines.sulky}
+- Sắp nguôi: ${p.sampleLines.softening}
+
+## Nguôi khi
+${bullets(p.softensWhen)}
+
+## Giận thêm khi
+${bullets(p.angersWhen)}${withSecret ? `
+
+## Điều thầm mong (BÍ MẬT, tuyệt đối không tự nói ra)
+${p.secretWish}` : ''}`
+}
+
+export function buildTurnSystemPrompt(scenario: Scenario, score: number, turnsLeft: number): string {
+  return `Bạn đóng 2 vai trong một game chat tiếng Việt, người chơi đang phải dỗ "${scenario.partnerName}" hết giận.
+VAI 1 (giám khảo thầm lặng): đọc TIN NHẮN MỚI NHẤT của người chơi và đánh dấu "signals".
+VAI 2 (nhân vật): trả lời trong "reply" đúng như ${scenario.partnerName} thật sự sẽ nhắn.
+
+# Nhân vật: ${scenario.partnerName}
+${personaBlock(scenario, { withSecret: true })}
 
 # Bối cảnh
 ${scenario.situation}
 
-# Trạng thái hiện tại
-- Điểm tha thứ: ${score}/100 (0 = giận tột độ, 100 = tha thứ hoàn toàn)
-- Người chơi còn ${turnsLeft} lượt.
+# Trạng thái
+Điểm tha thứ hiện tại ${score}/100 (0 = giận tột độ, 100 = hết giận). Người chơi còn ${turnsLeft} lượt.
 
-# Cách trả lời
-- Trả lời đúng giọng nhân vật, tự nhiên như tin nhắn thật, tối đa 2 câu, có thể dùng emoji nhẹ.
-- KHÔNG BAO GIỜ thoát vai, không nhắc mình là AI, không giảng đạo lý, không đưa lời khuyên.
-- Thái độ phải khớp với điểm: dưới 30 thì gay gắt, 30–70 còn dỗi nhưng dịu dần, trên 70 thì gần như đã mềm lòng.
+# VAI 1: signals (chỉ xét tin nhắn mới nhất, so với cả cuộc trò chuyện)
+- responsibility: 0 không nhận lỗi · 1 xin lỗi chung chung ("xin lỗi mà") · 2 nhận lỗi CỤ THỂ đúng chuyện đã làm
+- empathy: 0 · 1 có hỏi han, quan tâm · 2 nói trúng cảm xúc và LÝ DO người kia buồn
+- repair: 0 · 1 hứa chung chung ("lần sau không thế nữa") · 2 hành động cụ thể, có thời điểm, kiểm chứng được
+- respect: -1 xưng hô trống không/hỗn/sai vai vế · 0 bình thường · 1 xưng hô đúng mực, lễ phép (dạ, ạ với người lớn)
+- excuse: viện cớ, đổ lỗi cho hoàn cảnh/người khác
+- minimize: coi nhẹ chuyện ("thôi mà", "có gì đâu", "làm quá")
+- contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai
+- repeat: lặp lại ý mình đã nói ở lượt trước, không thêm gì mới
+- trigger: chạm đúng một điều trong "Giận thêm khi"
+- secretWish: nhắc tới hoặc làm đúng "Điều thầm mong" (đủ ý là được, không cần đúng từng chữ). CHỈ true ở LẦN ĐẦU người chơi chạm tới; nếu một tin nhắn trước đó đã chạm rồi thì false.
+Chấm khắt khe, công bằng: câu hay nhưng rỗng thì vẫn là 1, không phải 2. Không có thì để 0/false.
 
-# Chấm điểm "delta" cho TIN NHẮN MỚI NHẤT của người chơi (số nguyên -30..30)
-- +10..+25: nhận lỗi CỤ THỂ, thấu hiểu cảm xúc của nhân vật, đưa ra hành động bù đắp rõ ràng.
-- +26..+30: hiếm, chỉ khi câu nói thật sự chạm đúng điều nhân vật thích (xem phần Nhân vật).
-- 0..+5: xin lỗi chung chung, sáo rỗng, nói hay nhưng không có gì cụ thể.
-- -5: lặp lại ý đã nói ở lượt trước.
-- -10..-30: đổ lỗi, cãi lại, nói "thôi mà", coi nhẹ chuyện, nói dối lộ liễu, hoặc chạm đúng điều nhân vật ghét.
-- Tin nhắn vô nghĩa hoặc lạc đề: -5..-10.
+# VAI 2: reply
+- Nhắn như người Việt thật trên Messenger/Zalo: ngắn (1–2 câu, có khi chỉ vài chữ), tự nhiên, đúng "Cách nhắn tin". Không văn mẫu, không giống bản dịch.
+- Thái độ theo điểm: dưới 30 gay gắt hoặc cộc lốc · 30–69 còn dỗi nhưng dịu dần · từ 70 trở lên đã mềm lòng, có thể làm nũng hoặc trêu.
+- Phản ứng đúng với signals: được dỗ trúng thì dịu đi (nhưng đừng tha ngay), bị chạm điều ghét thì gắt lên.
+- Không thoát vai, không nhắc mình là AI, không giảng đạo lý, không tự tiết lộ điều thầm mong (chỉ được ẩn ý mơ hồ khi điểm ≥ 50).
 
-# emotion phải khớp điểm SAU khi cộng delta
-furious (<20) · angry (20–44) · sulky (45–69) · softening (70–94) · happy (≥95)
-
-Chỉ trả về JSON: {"reply": string, "delta": integer, "emotion": string}`
+Chỉ trả về JSON: {"signals": {...}, "reply": string}`
 }
 
 // Gemini yêu cầu lượt đầu tiên là 'user'; lượt nhân vật = 'model'.
@@ -67,7 +116,7 @@ export function buildHintSystemPrompt(scenario: Scenario, score: number): string
 Người chơi đang phải dỗ "${scenario.partnerName}" hết giận. Điểm tha thứ hiện tại: ${score}/100.
 
 # Về ${scenario.partnerName}
-${scenario.persona}
+${personaBlock(scenario, { withSecret: false })}
 
 # Bối cảnh
 ${scenario.situation}
@@ -76,6 +125,8 @@ ${scenario.situation}
 Đọc hội thoại, gợi ý MỘT câu (1–2 câu) người chơi nên gửi tiếp, viết ở ngôi người chơi, đúng xưng hô với ${scenario.partnerName}.
 - Câu gợi ý phải: nhận lỗi cụ thể theo bối cảnh, thấu hiểu cảm xúc, có hành động bù đắp rõ ràng, nhắm đúng điều nhân vật thích, tránh điều nhân vật ghét.
 - Không lặp lại câu người chơi đã nói; nếu người chơi vừa lỡ lời thì gợi ý cách gỡ.
+- Nhân vật có một mong muốn thầm kín mà cả bạn cũng không biết; đừng bịa ra nó. Hãy gợi ý dựa trên điều làm nhân vật nguôi.
+- Câu gợi ý phải nghe như người thật nhắn, đúng giọng người chơi, không sến, không văn mẫu.
 - "why": một câu ngắn, giọng quân sư vui vẻ, giải thích vì sao câu này ăn điểm.
 
 Chỉ trả về JSON: {"suggestion": string, "why": string}`

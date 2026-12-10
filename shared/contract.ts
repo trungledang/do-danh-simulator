@@ -28,6 +28,7 @@ export interface TurnRequest {
   history: ChatMessage[] // các lượt TRƯỚC tin nhắn hiện tại
   message: string // tin nhắn người chơi vừa gửi (1..500 ký tự)
   score: number // điểm tha thứ hiện tại 0..100
+  difficulty?: Difficulty // người chơi tự chọn; không gửi = độ khó mặc định của nhân vật
 }
 
 // Thứ AI phải trả về (JSON thuần)

@@ -62,3 +62,10 @@ test('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async (
   await expect(page.getByRole('textbox', { name: /tin nhắn/i })).toHaveValue(/\S/)
   await expect(page.getByText(/lượt 0\/10/i)).toBeVisible()
 })
+
+test('người chơi chọn "Dễ": Mẹ bắt đầu từ 40 thay vì 30', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: 'Dễ' }).click()
+  await page.getByRole('button', { name: /mẹ/i }).click()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
+})

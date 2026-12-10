@@ -30,3 +30,8 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: `npm run dev` lỗi `vite:command-lock`, hoặc `localhost:3001` vẫn trả `[mock]` dù đã bỏ `LLM_MODE`. E2e có thể hỏng khó hiểu vì Playwright `reuseExistingServer` dùng lại server cũ (code cũ, có khi là AI thật).
 - Nguyên nhân: tắt `npm run dev` (concurrently + `tsx watch`) bằng cách kill tiến trình cha thì tiến trình con `vite` / `tsx` vẫn sống và giữ cổng 5173 / 3001.
 - Cách sửa: `netstat -ano | findstr LISTENING | findstr ":5173 :3001"` rồi `taskkill /F /T /PID <pid>`. PID của Vite cũng có trong `node_modules/.vite/lock/*.json`. Trước khi chạy `npm run e2e`, đảm bảo 2 cổng này đang trống.
+
+## Chơi thật bằng AI: sau một lượt thì mọi request bị 400 "history có tin nhắn không hợp lệ" (#25)
+- Triệu chứng: ván bị kẹt, gửi tin hay hỏi Quân sư đều lỗi. Chỉ xảy ra với AI thật, mock không tái hiện được.
+- Nguyên nhân: AI lan man, trả `reply` dài hơn 1000 ký tự. Server nhận reply đó, nhưng lượt sau lại từ chối khi nó nằm trong `history` (`MAX_HISTORY_TEXT = 1000`).
+- Cách sửa: `parseJudgeTurn` kẹp reply bằng `clampReply` (cắt theo ranh giới câu, tối đa `MAX_REPLY_LENGTH = 400`). Nguyên tắc: mọi output AI đều phải được kẹp trước khi đưa vào state.

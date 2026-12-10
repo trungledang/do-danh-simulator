@@ -1,42 +1,54 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { Scenario } from '../../shared/contract'
-import { DIFFICULTY } from '../../shared/game'
-import { getScenarios } from '../lib/api'
+import { useCallback, useEffect, useState } from "react";
+import type { Scenario } from "../../shared/contract";
+import type { Difficulty } from "../../shared/contract";
+import { DIFFICULTY } from "../../shared/game";
+import { getScenarios } from "../lib/api";
 
 const DIFFICULTY_CHIP = {
-  easy: 'bg-emotion-happy-soft text-emotion-happy',
-  medium: 'bg-emotion-angry-soft text-emotion-angry',
-  hard: 'bg-emotion-furious-soft text-emotion-furious',
-} as const
+  easy: "bg-emotion-happy-soft text-emotion-happy",
+  medium: "bg-emotion-angry-soft text-emotion-angry",
+  hard: "bg-emotion-furious-soft text-emotion-furious",
+} as const;
 
 interface Props {
-  onSelect: (scenario: Scenario) => void
+  onSelect: (scenario: Scenario) => void;
 }
 
 type State =
-  | { kind: 'loading' }
-  | { kind: 'error'; message: string }
-  | { kind: 'ready'; scenarios: Scenario[] }
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; scenarios: Scenario[] };
 
 export default function ScenarioPicker({ onSelect }: Props) {
-  const [state, setState] = useState<State>({ kind: 'loading' })
+  const [state, setState] = useState<State>({ kind: "loading" });
+  // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
+  const [level, setLevel] = useState<Difficulty | null>(null);
+  const effective = (sc: Scenario): Difficulty =>
+    level ?? sc.difficulty ?? "medium";
 
   const load = useCallback(() => {
-    setState({ kind: 'loading' })
+    setState({ kind: "loading" });
     getScenarios()
-      .then((scenarios) => setState({ kind: 'ready', scenarios }))
+      .then((scenarios) => setState({ kind: "ready", scenarios }))
       .catch((e: unknown) =>
-        setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) }),
-      )
-  }, [])
+        setState({
+          kind: "error",
+          message: e instanceof Error ? e.message : String(e),
+        }),
+      );
+  }, []);
 
-  useEffect(load, [load])
+  useEffect(load, [load]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
       <header className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">Dỗ Dành Simulator</h1>
-        <p className="text-base font-semibold text-ink-muted">10 lượt để được tha thứ</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+          Dỗ Dành Simulator
+        </h1>
+        <p className="text-base font-semibold text-ink-muted">
+          10 lượt để được tha thứ
+        </p>
       </header>
 
       <section aria-labelledby="pick-title" className="flex flex-col gap-4">
@@ -44,8 +56,35 @@ export default function ScenarioPicker({ onSelect }: Props) {
           Chọn kịch bản
         </h2>
 
-        {state.kind === 'loading' && (
-          <div role="status" aria-label="Đang tải kịch bản" className="flex flex-col gap-4">
+        <div
+          role="radiogroup"
+          aria-label="Độ khó"
+          className="flex flex-wrap gap-2"
+        >
+          {([null, "easy", "medium", "hard"] as const).map((d) => (
+            <button
+              key={d ?? "auto"}
+              type="button"
+              role="radio"
+              aria-checked={level === d}
+              onClick={() => setLevel(d)}
+              className={`min-h-11 rounded-chip px-4 text-sm font-semibold ${
+                level === d
+                  ? "bg-primary text-card shadow-press"
+                  : "bg-surface-high text-ink-muted"
+              }`}
+            >
+              {d ? DIFFICULTY[d].label : "Theo nhân vật"}
+            </button>
+          ))}
+        </div>
+
+        {state.kind === "loading" && (
+          <div
+            role="status"
+            aria-label="Đang tải kịch bản"
+            className="flex flex-col gap-4"
+          >
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
@@ -55,7 +94,7 @@ export default function ScenarioPicker({ onSelect }: Props) {
           </div>
         )}
 
-        {state.kind === 'error' && (
+        {state.kind === "error" && (
           <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center shadow-card">
             <p role="alert" className="text-base text-danger">
               😵 {state.message}
@@ -70,38 +109,44 @@ export default function ScenarioPicker({ onSelect }: Props) {
           </div>
         )}
 
-        {state.kind === 'ready' && state.scenarios.length === 0 && (
+        {state.kind === "ready" && state.scenarios.length === 0 && (
           <p className="rounded-card bg-card p-6 text-center text-ink-muted shadow-card">
             Chưa có kịch bản nào, quay lại sau nhé.
           </p>
         )}
 
-        {state.kind === 'ready' && state.scenarios.length > 0 && (
+        {state.kind === "ready" && state.scenarios.length > 0 && (
           <ul className="flex flex-col gap-4">
             {state.scenarios.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
-                  onClick={() => onSelect(s)}
+                  onClick={() => onSelect({ ...s, difficulty: effective(s) })}
                   className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press transition-transform hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-14 shrink-0 place-items-center rounded-input bg-primary-soft text-3xl"
-                  >
-                    {s.emoji}
+                  <span aria-hidden="true" className="relative shrink-0">
+                    <span className="grid size-14 place-items-center rounded-input bg-primary-soft text-3xl">
+                      {s.emoji}
+                    </span>
+                    <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-card ring-2 ring-card">
+                      1
+                    </span>
                   </span>
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className="text-base font-semibold text-ink">{s.title}</span>
-                    <span className="line-clamp-2 text-sm text-ink-muted">{s.situation}</span>
-                    <span className="mt-1 flex flex-wrap gap-1.5">
-                      <span className="rounded-chip bg-surface-high px-3 py-0.5 text-sm font-semibold text-ink-muted">
-                        Dỗ: {s.partnerName}
-                      </span>
-                      <span className={`rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[s.difficulty ?? 'medium']}`}>
-                        {DIFFICULTY[s.difficulty ?? 'medium'].label}
-                      </span>
+                    <span className="text-base font-semibold text-ink">
+                      {s.title}
                     </span>
+                    {/* issue #3: câu mở đầu là "tin nhắn chưa đọc", gây tò mò hơn bối cảnh (bối cảnh nằm ở đầu màn chat) */}
+                    <span className="line-clamp-2 text-sm font-semibold text-ink">
+                      <span className="text-primary">{s.partnerName}:</span>{" "}
+                      {s.opening}
+                    </span>
+                    <span
+                      className={`mt-1 self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[effective(s)]}`}
+                    >
+                      {DIFFICULTY[effective(s)].label}
+                    </span>
+                    <span className="sr-only">1 tin nhắn chưa đọc</span>
                   </span>
                 </button>
               </li>
@@ -110,5 +155,5 @@ export default function ScenarioPicker({ onSelect }: Props) {
         )}
       </section>
     </div>
-  )
+  );
 }

@@ -16,7 +16,7 @@ const mk = (i: number): Scenario => ({
   partnerName: `Nhân vật ${i}`,
   persona: 'bí mật',
   situation: `Bối cảnh ${i}`,
-  opening: 'Hừ.',
+  opening: `Hừ, về rồi đấy à ${i}`,
 })
 const three = [mk(1), mk(2), mk(3)]
 
@@ -36,7 +36,10 @@ describe('ScenarioPicker', () => {
     render(<ScenarioPicker onSelect={() => {}} />)
     expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
     expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
-    expect(screen.getByText('Bối cảnh 2')).toBeInTheDocument()
+    // issue #3: câu opening làm "tin nhắn chưa đọc", situation chuyển sang màn chat
+    expect(screen.getByText('Hừ, về rồi đấy à 2')).toBeInTheDocument()
+    expect(screen.getAllByText(/chưa đọc/i)).toHaveLength(3)
+    expect(screen.queryByText('Bối cảnh 2')).not.toBeInTheDocument()
     expect(screen.queryByText('bí mật')).not.toBeInTheDocument()
   })
 
@@ -45,7 +48,17 @@ describe('ScenarioPicker', () => {
     const onSelect = vi.fn()
     render(<ScenarioPicker onSelect={onSelect} />)
     await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
-    expect(onSelect).toHaveBeenCalledWith(three[1])
+    expect(onSelect).toHaveBeenCalledWith({ ...three[1], difficulty: three[1].difficulty ?? 'medium' })
+  })
+
+  it('chọn độ khó "Khó" thì kịch bản được chọn mang difficulty hard', async () => {
+    getScenariosMock.mockResolvedValue(three)
+    const onSelect = vi.fn()
+    render(<ScenarioPicker onSelect={onSelect} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Khó' }))
+    expect(screen.getByRole('radio', { name: 'Khó' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', difficulty: 'hard' }))
   })
 
   it('lỗi: hiện thông báo và nút Thử lại gọi lại API', async () => {

@@ -1,83 +1,113 @@
-import { GAME, type ChatMessage } from '../shared/contract'
+import { GAME, type ChatMessage, type Difficulty } from "../shared/contract";
 
-export const MAX_HISTORY = 20
-const MAX_HISTORY_TEXT = 1000
+export const MAX_HISTORY = 20;
+const MAX_HISTORY_TEXT = 1000;
 
-export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const fail = (error: string) => ({ ok: false, error }) as const
+const fail = (error: string) => ({ ok: false, error }) as const;
 
 export function parseScenarioId(v: unknown): Result<string> {
-  return typeof v === 'string' && v.length > 0 ? { ok: true, value: v } : fail('Thiếu scenarioId')
+  return typeof v === "string" && v.length > 0
+    ? { ok: true, value: v }
+    : fail("Thiếu scenarioId");
 }
 
 export function parseScore(v: unknown): Result<number> {
-  return Number.isInteger(v) && (v as number) >= GAME.LOSE_SCORE && (v as number) <= GAME.WIN_SCORE
+  return Number.isInteger(v) &&
+    (v as number) >= GAME.LOSE_SCORE &&
+    (v as number) <= GAME.WIN_SCORE
     ? { ok: true, value: v as number }
-    : fail('score phải là số nguyên 0..100')
+    : fail("score phải là số nguyên 0..100");
+}
+
+export function parseDifficulty(v: unknown): Result<Difficulty | undefined> {
+  if (v === undefined) return { ok: true, value: undefined };
+  return v === "easy" || v === "medium" || v === "hard"
+    ? { ok: true, value: v }
+    : fail("difficulty phải là easy | medium | hard");
 }
 
 export function parseMessage(v: unknown): Result<string> {
-  if (typeof v !== 'string') return fail('Thiếu tin nhắn')
-  const text = v.trim()
-  if (text.length === 0) return fail('Tin nhắn không được để trống')
-  if (text.length > GAME.MAX_MESSAGE_LENGTH) return fail(`Tin nhắn tối đa ${GAME.MAX_MESSAGE_LENGTH} ký tự`)
-  return { ok: true, value: text }
+  if (typeof v !== "string") return fail("Thiếu tin nhắn");
+  const text = v.trim();
+  if (text.length === 0) return fail("Tin nhắn không được để trống");
+  if (text.length > GAME.MAX_MESSAGE_LENGTH)
+    return fail(`Tin nhắn tối đa ${GAME.MAX_MESSAGE_LENGTH} ký tự`);
+  return { ok: true, value: text };
 }
 
 export function parseHistory(v: unknown): Result<ChatMessage[]> {
-  if (!Array.isArray(v) || v.length > MAX_HISTORY) return fail(`history phải là mảng tối đa ${MAX_HISTORY} tin`)
+  if (!Array.isArray(v) || v.length > MAX_HISTORY)
+    return fail(`history phải là mảng tối đa ${MAX_HISTORY} tin`);
   for (const m of v) {
     const ok =
-      typeof m === 'object' &&
+      typeof m === "object" &&
       m !== null &&
-      (m.role === 'user' || m.role === 'partner') &&
-      typeof m.text === 'string' &&
-      m.text.length <= MAX_HISTORY_TEXT
-    if (!ok) return fail('history có tin nhắn không hợp lệ')
+      (m.role === "user" || m.role === "partner") &&
+      typeof m.text === "string" &&
+      m.text.length <= MAX_HISTORY_TEXT;
+    if (!ok) return fail("history có tin nhắn không hợp lệ");
   }
-  return { ok: true, value: v as ChatMessage[] }
+  return { ok: true, value: v as ChatMessage[] };
 }
 
-export const countTurnsUsed = (history: ChatMessage[]) => history.filter((m) => m.role === 'user').length
+export const countTurnsUsed = (history: ChatMessage[]) =>
+  history.filter((m) => m.role === "user").length;
 
 export interface ParsedTurn {
-  scenarioId: string
-  score: number
-  history: ChatMessage[]
-  message: string
+  scenarioId: string;
+  score: number;
+  history: ChatMessage[];
+  message: string;
+  difficulty?: Difficulty;
 }
 
 // Gom các lỗi theo thứ tự trường; lỗi đầu tiên được trả về.
 export function parseTurnRequest(body: unknown): Result<ParsedTurn> {
-  const b = (body ?? {}) as Record<string, unknown>
-  const scenarioId = parseScenarioId(b.scenarioId)
-  if (!scenarioId.ok) return scenarioId
-  const score = parseScore(b.score)
-  if (!score.ok) return score
-  const history = parseHistory(b.history)
-  if (!history.ok) return history
-  const message = parseMessage(b.message)
-  if (!message.ok) return message
+  const b = (body ?? {}) as Record<string, unknown>;
+  const scenarioId = parseScenarioId(b.scenarioId);
+  if (!scenarioId.ok) return scenarioId;
+  const score = parseScore(b.score);
+  if (!score.ok) return score;
+  const history = parseHistory(b.history);
+  if (!history.ok) return history;
+  const message = parseMessage(b.message);
+  if (!message.ok) return message;
+  const difficulty = parseDifficulty(b.difficulty);
+  if (!difficulty.ok) return difficulty;
   return {
     ok: true,
-    value: { scenarioId: scenarioId.value, score: score.value, history: history.value, message: message.value },
-  }
+    value: {
+      scenarioId: scenarioId.value,
+      score: score.value,
+      history: history.value,
+      message: message.value,
+      difficulty: difficulty.value,
+    },
+  };
 }
 
 export interface ParsedHint {
-  scenarioId: string
-  score: number
-  history: ChatMessage[]
+  scenarioId: string;
+  score: number;
+  history: ChatMessage[];
 }
 
 export function parseHintRequest(body: unknown): Result<ParsedHint> {
-  const b = (body ?? {}) as Record<string, unknown>
-  const scenarioId = parseScenarioId(b.scenarioId)
-  if (!scenarioId.ok) return scenarioId
-  const score = parseScore(b.score)
-  if (!score.ok) return score
-  const history = parseHistory(b.history)
-  if (!history.ok) return history
-  return { ok: true, value: { scenarioId: scenarioId.value, score: score.value, history: history.value } }
+  const b = (body ?? {}) as Record<string, unknown>;
+  const scenarioId = parseScenarioId(b.scenarioId);
+  if (!scenarioId.ok) return scenarioId;
+  const score = parseScore(b.score);
+  if (!score.ok) return score;
+  const history = parseHistory(b.history);
+  if (!history.ok) return history;
+  return {
+    ok: true,
+    value: {
+      scenarioId: scenarioId.value,
+      score: score.value,
+      history: history.value,
+    },
+  };
 }

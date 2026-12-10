@@ -63,12 +63,12 @@ Game chat vui, hơi drama: nền kem ấm, thẻ bo tròn lớn, đổ bóng ấ
 | Emotion | Token | Emoji | Nhãn | Dùng cho |
 |---|---|---|---|---|
 | furious | `emotion-furious` / `-soft` | 😡 | Đang điên | điểm 0–19 |
-| angry | `emotion-angry` / `-soft` | 😤 | Đang giận | 20–39 |
-| sulky | `emotion-sulky` / `-soft` | 😒 | Đang dỗi | 40–59 |
-| softening | `emotion-softening` / `-soft` | 🥺 | Đang mềm lòng | 60–79 |
-| happy | `emotion-happy` / `-soft` | 🥰 | Vui rồi | 80–100 |
+| angry | `emotion-angry` / `-soft` | 😤 | Đang giận | 20–44 |
+| sulky | `emotion-sulky` / `-soft` | 😒 | Đang dỗi | 45–69 |
+| softening | `emotion-softening` / `-soft` | 🥺 | Đang mềm lòng | 70–94 |
+| happy | `emotion-happy` / `-soft` | 🥰 | Vui rồi | 95–100 |
 
-Thanh điểm lấy màu theo **điểm** như bảng trên. Chip cảm xúc ở top bar lấy theo **`emotion` do AI trả về**. Màu không bao giờ là kênh duy nhất: luôn kèm emoji và nhãn chữ (map nằm ở `src/lib/emotion.ts`).
+Ngưỡng ở bảng trên là của backend (`emotionFromScore` trong `shared/game.ts`), chỉ để tham khảo. **Frontend không tự chia ngưỡng:** thanh điểm và chip cảm xúc đều lấy màu theo trường `emotion` trong response. Riêng lượt đầu, khi chưa có response, frontend gọi đúng `emotionFromScore(GAME.START_SCORE)`. Màu không bao giờ là kênh duy nhất: luôn kèm emoji và nhãn chữ (map nằm ở `src/lib/emotion.ts`).
 
 **Lệch so với Stitch:** Stitch đề xuất các màu sáng `#EF4444 #F97316 #7C6F8E #EC4899 #22C55E`. Đem chữ trắng lên các màu này chỉ được 2.3–3.8:1, và một số màu đặt trên rãnh thanh điểm thì dưới 3:1. Vì vậy mỗi màu được làm đậm một bậc (cùng hue) để đạt WCAG AA. Các màu sáng gốc chuyển sang làm tông `-soft` cho nền.
 

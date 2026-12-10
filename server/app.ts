@@ -46,7 +46,7 @@ export function createApp(deps: AppDeps) {
   app.post('/api/turn', async (req, res) => {
     const parsed = parseTurnRequest(req.body)
     if (!parsed.ok) return void res.status(400).json({ error: parsed.error })
-    const { scenarioId, score, history, message } = parsed.value
+    const { scenarioId, score, history, message, difficulty } = parsed.value
 
     const scenario = findScenario(scenarioId)
     if (!scenario) return void res.status(404).json({ error: 'Không tìm thấy kịch bản' })
@@ -75,7 +75,7 @@ export function createApp(deps: AppDeps) {
 
     // LLM nhận diện tín hiệu, code tính điểm (shared/game.ts).
     const blocked = isInstantBlock(judged.signals)
-    const delta = blocked ? -score : computeDelta(judged.signals, score, scenario.difficulty)
+    const delta = blocked ? -score : computeDelta(judged.signals, score, difficulty ?? scenario.difficulty)
     const newScore = blocked ? 0 : applyTurn(score, delta) // block vượt giới hạn ±30/lượt
     const reasons = buildReasons(judged.signals)
     if (blocked) reasons.push('✗ Quá đáng: bị block ngay 🚫')

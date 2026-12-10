@@ -3,11 +3,12 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Scenario, TurnResponse } from '../../shared/contract'
-import { postTurn } from '../lib/api'
+import { postHint, postTurn } from '../lib/api'
 import ChatScreen from './ChatScreen'
 
-vi.mock('../lib/api', () => ({ postTurn: vi.fn() }))
+vi.mock('../lib/api', () => ({ postTurn: vi.fn(), postHint: vi.fn() }))
 const postTurnMock = vi.mocked(postTurn)
+const postHintMock = vi.mocked(postHint)
 
 const scenario: Scenario = {
   id: 'me-diem-thap',
@@ -44,6 +45,7 @@ const score = () => screen.getByRole('progressbar', { name: /điểm tha thứ/i
 
 beforeEach(() => {
   postTurnMock.mockReset()
+  postHintMock.mockReset()
 })
 
 describe('ChatScreen', () => {
@@ -172,6 +174,7 @@ describe('ChatScreen', () => {
         turnsUsed: 1,
         lastReply: 'Thôi được rồi.',
         secretWish: 'Muốn được hỏi han',
+        reasons: ['✓ Nhận lỗi cụ thể'],
       }),
     )
   })
@@ -180,5 +183,34 @@ describe('ChatScreen', () => {
     const { onBack } = setup()
     await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('onFinish gom reasons của MỌI lượt (để màn kết quả tổng kết)', async () => {
+    postTurnMock
+      .mockResolvedValueOnce(turn({ reasons: ['✓ A', '✗ B'] }))
+      .mockResolvedValueOnce(turn({ reasons: ['💡 C'], status: 'won', score: 100 }))
+    const { input, onFinish } = setup()
+    await userEvent.type(input, 'Một{Enter}')
+    await screen.findByText('Lượt 1/10')
+    await userEvent.type(input, 'Hai{Enter}')
+    await vi.waitFor(() =>
+      expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reasons: ['✓ A', '✗ B', '💡 C'] })),
+    )
+  })
+
+  it('Quân sư: gửi history hiện tại, "Dùng câu này" điền ô nhập, không gửi, không tính lượt', async () => {
+    postHintMock.mockResolvedValue({ suggestion: 'Con xin lỗi mẹ, con sẽ học lại', why: 'Nhận lỗi cụ thể.' })
+    const { input } = setup()
+    await userEvent.click(screen.getByRole('button', { name: /hỏi quân sư/i }))
+    expect(postHintMock).toHaveBeenCalledWith({
+      scenarioId: 'me-diem-thap',
+      history: [{ role: 'partner', text: 'Con giải thích đi.' }],
+      score: 30,
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /dùng câu này/i }))
+    expect(input).toHaveValue('Con xin lỗi mẹ, con sẽ học lại')
+    expect(input).toHaveFocus()
+    expect(postTurnMock).not.toHaveBeenCalled()
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
   })
 })

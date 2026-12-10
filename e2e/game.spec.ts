@@ -55,8 +55,7 @@ test('câu quá đáng thì bị block ngay ở lượt 1', async ({ page }) => 
   await expect(page.getByRole('heading', { name: /block/i })).toBeVisible({ timeout: 15_000 })
 })
 
-// Bật khi PR nối HintPanel vào ChatScreen merge (issue #4).
-test.fixme('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async ({ page }) => {
+test('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async ({ page }) => {
   await pickScenario(page, /cô phượng|chủ trọ/i, 40)
   await page.getByRole('button', { name: /hỏi quân sư/i }).click()
   await page.getByRole('button', { name: /dùng câu này/i }).click()

@@ -6,11 +6,11 @@
 Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 người chơi trong 24 giờ). Bản này Việt hoá và đổi cơ chế: điểm được chấm dựa trên **tâm lý học về lời xin lỗi**, mỗi nhân vật có **một mong muốn bí mật** để người chơi khám phá.
 
 
-<p align="center"><img src="docs/demo.gif" alt="Demo: chọn Khánh, hỏi Quân sư, được tha thứ sau 3 lượt; rồi bị Linh block ngay lượt 1" width="300"></p>
+<p align="center"><img src="docs/demo.gif" alt="Demo: chọn Khánh, hỏi Quân sư, được tha thứ sau 4 lượt; rồi bị Linh block" width="300"></p>
 
 | Chọn kịch bản | Quân sư gợi ý | Đang dỗ | Được tha thứ | Bị block |
 |---|---|---|---|---|
-| ![Màn chọn kịch bản: câu mở đầu của nhân vật như tin nhắn chưa đọc, chip độ khó](docs/screens/img/app-picker.png) | ![Quân sư gợi ý một câu kèm lý do](docs/screens/img/app-hint.png) | ![Màn chat: thanh điểm tha thứ, delta +16, chip vì sao được điểm](docs/screens/img/app-chat.png) | ![Màn thắng: Thánh dỗ, điều Khánh thầm mong, điểm mạnh](docs/screens/img/app-won.png) | ![Màn thua: bị Linh block, hoá ra Linh chỉ mong](docs/screens/img/app-lost.png) |
+| ![Màn chọn kịch bản: chọn độ khó, câu mở đầu của nhân vật như tin nhắn chưa đọc](docs/screens/img/app-picker.png) | ![Quân sư gợi ý một câu kèm lý do](docs/screens/img/app-hint.png) | ![Màn chat: thanh điểm tha thứ 90, delta +30, chip vì sao được điểm và chạm điều thầm mong](docs/screens/img/app-chat.png) | ![Màn thắng: Thánh dỗ, điều Khánh thầm mong, điểm mạnh](docs/screens/img/app-won.png) | ![Màn thua: bị Linh block, hoá ra Linh chỉ mong](docs/screens/img/app-lost.png) |
 
 <sub>Ảnh chụp ván chơi thật với AI (Groq qwen), khổ 390px.</sub>
 
@@ -18,7 +18,7 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
 
 ## Chơi thế nào
 1. Chọn một nhân vật đang giận. Mỗi người có bối cảnh, giọng nhắn tin và tính cách riêng.
-2. Điểm tha thứ bắt đầu theo độ khó của nhân vật: **Dễ 40 · Vừa 30 · Khó 25**. Bạn có **10 lượt nhắn**. Câu quá đáng thì bị block ngay.
+2. Điểm tha thứ bắt đầu theo độ khó: **Dễ 40 · Vừa 30 · Khó 25**. Mỗi nhân vật có độ khó riêng, hoặc bạn tự chọn một mức cho mọi kịch bản. Bạn có **10 lượt nhắn**. Câu quá đáng thì bị block ngay.
 3. Mỗi lượt, nhân vật trả lời đúng giọng của mình, và bạn thấy **vì sao** mình được hay mất điểm:
    `✓ Nhận lỗi cụ thể · ✓ Bù đắp cụ thể · ✗ Viện cớ, đổ lỗi`
 4. Bí thì bấm **💡 Hỏi Quân sư** để nhận gợi ý một câu và lý do câu đó hiệu quả.

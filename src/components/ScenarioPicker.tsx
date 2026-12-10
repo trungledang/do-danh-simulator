@@ -85,23 +85,26 @@ export default function ScenarioPicker({ onSelect }: Props) {
                   onClick={() => onSelect(s)}
                   className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press transition-transform hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-14 shrink-0 place-items-center rounded-input bg-primary-soft text-3xl"
-                  >
-                    {s.emoji}
+                  <span aria-hidden="true" className="relative shrink-0">
+                    <span className="grid size-14 place-items-center rounded-input bg-primary-soft text-3xl">
+                      {s.emoji}
+                    </span>
+                    <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-card ring-2 ring-card">
+                      1
+                    </span>
                   </span>
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="text-base font-semibold text-ink">{s.title}</span>
-                    <span className="line-clamp-2 text-sm text-ink-muted">{s.situation}</span>
-                    <span className="mt-1 flex flex-wrap gap-1.5">
-                      <span className="rounded-chip bg-surface-high px-3 py-0.5 text-sm font-semibold text-ink-muted">
-                        Dỗ: {s.partnerName}
-                      </span>
-                      <span className={`rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[s.difficulty ?? 'medium']}`}>
-                        {DIFFICULTY[s.difficulty ?? 'medium'].label}
-                      </span>
+                    {/* issue #3: câu mở đầu là "tin nhắn chưa đọc", gây tò mò hơn bối cảnh (bối cảnh nằm ở đầu màn chat) */}
+                    <span className="line-clamp-2 text-sm font-semibold text-ink">
+                      <span className="text-primary">{s.partnerName}:</span> {s.opening}
                     </span>
+                    <span
+                      className={`mt-1 self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[s.difficulty ?? 'medium']}`}
+                    >
+                      {DIFFICULTY[s.difficulty ?? 'medium'].label}
+                    </span>
+                    <span className="sr-only">1 tin nhắn chưa đọc</span>
                   </span>
                 </button>
               </li>

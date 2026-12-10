@@ -1,37 +1,137 @@
 # 💔 Dỗ Dành Simulator
 
-> 10 lượt nhắn để được tha thứ. Game chat với nhân vật AI đang giận (người yêu, mẹ, giảng viên), có **Quân sư AI** gợi ý câu dỗ.
-> Lấy cảm hứng từ 哄哄模拟器 (Trung Quốc, 2024: 700.000 người chơi trong 24 giờ).
+> **10 lượt nhắn để được tha thứ.** Game chat với nhân vật AI đang giận: người yêu, mẹ, giảng viên, nhóm trưởng, cô chủ trọ. Có **Quân sư AI** gợi ý câu dỗ khi bí.
 
-Đồ án nhóm môn COMP1682 (AI), làm bằng vibe coding với Claude Code theo Waterfall trong 2 giờ.
+Đồ án nhóm môn **COMP1682 (AI)**: 2 người, làm trong 2 giờ bằng vibe coding với Claude Code, theo mô hình Waterfall.
+Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 người chơi trong 24 giờ). Bản này Việt hoá và đổi cơ chế: điểm được chấm dựa trên **tâm lý học về lời xin lỗi**, mỗi nhân vật có **một mong muốn bí mật** để người chơi khám phá.
+
+---
+
+## Chơi thế nào
+1. Chọn một nhân vật đang giận. Mỗi người có bối cảnh, giọng nhắn tin và tính cách riêng.
+2. Điểm tha thứ bắt đầu ở **30/100**. Bạn có **10 lượt nhắn**.
+3. Mỗi lượt, nhân vật trả lời đúng giọng của mình, và bạn thấy **vì sao** mình được hay mất điểm:
+   `✓ Nhận lỗi cụ thể · ✓ Bù đắp cụ thể · ✗ Viện cớ, đổ lỗi`
+4. Bí thì bấm **💡 Hỏi Quân sư** để nhận gợi ý một câu và lý do câu đó hiệu quả.
+5. Lên **100** là được tha thứ 🎉. Về **0** hoặc hết lượt thì bị block 🚫.
+
+| Nhân vật | Tình huống |
+|---|---|
+| 🙂 Linh | Quên kỷ niệm 1 năm, đi đá bóng tới 10h tối |
+| 🩴 Mẹ | Thấy bảng điểm môn AI 3.5/10 lúc đang ngồi nhà hàng xóm |
+| 📋 Thầy Minh | Nộp đồ án trễ 3 ngày, file `DoAn_Final_Fix2.zip` lúc 2h sáng |
+| 💀 Khánh | Nhóm trưởng phát hiện slide của bạn còn nguyên câu "Dưới đây là phần trình bày..." |
+| 🔑 Cô Phượng | Chủ trọ: trễ tiền phòng, ăn lẩu nhảy cầu dao, giấu mèo trong tủ |
+
+---
+
+## Cách hoạt động
+
+```
+ Trình duyệt (React + Vite + Tailwind)
+   │  người chơi gõ tin nhắn
+   ▼
+ POST /api/turn  (Express)
+   │  1. validate: tin 1..500 ký tự, điểm 0..100, đếm lượt từ history (không tin FE)
+   │  2. ghép system prompt: hồ sơ nhân vật + bối cảnh + điểm hiện tại
+   ▼
+ Chuỗi LLM dự phòng  ── qwen3.8-27b (Groq) → Gemini 3.5 Flash-Lite → gpt-oss-120b → gpt-oss-20b
+   │  model nào lỗi hoặc hết quota thì tự chuyển model sau
+   │  output là JSON theo schema: { signals: {...10 tín hiệu...}, reply: "..." }
+   ▼
+ shared/game.ts  (hàm thuần, có test)
+   │  computeDelta(signals, điểm)  → điểm cộng/trừ
+   │  emotionFromScore(điểm mới)   → furious / angry / sulky / softening / happy
+   │  getStatus(...)               → playing / won / lost
+   │  buildReasons(signals)        → ["✓ Nhận lỗi cụ thể", ...]
+   ▼
+ { reply, delta, score, emotion, status, reasons }  → UI vẽ thanh điểm + chip lý do
+```
+
+### Ý tưởng chính: AI nhận diện, code tính điểm
+Bản gốc 2024 để AI **tự nghĩ ra một con số** cho mỗi lượt. Điểm vì thế thất thường, không giải thích được và không test được.
+Ở đây AI chỉ làm việc nó giỏi: **đọc tin nhắn và đánh dấu 10 tín hiệu**. Mọi con số do code tính, theo cùng một công thức cho mọi lượt.
+
+| Tín hiệu AI đánh dấu | Điểm | Cơ sở |
+|---|---|---|
+| Nhận trách nhiệm (không / chung chung / cụ thể) | 0 / +3 / **+8** | Lewicki, Polin & Lount (2016): thành phần quan trọng nhất của lời xin lỗi |
+| Đề nghị bù đắp (không / hứa suông / cụ thể, có thời điểm) | 0 / +3 / **+8** | Lewicki et al. (2016): quan trọng thứ hai |
+| Thấu cảm | 0 / +2 / +6 | |
+| Xưng hô (hỗn / bình thường / lễ phép) | −6 / 0 / +2 | Văn hoá Việt: vai vế, "dạ, ạ", giữ thể diện |
+| Viện cớ · Coi nhẹ ("thôi mà") · Khinh miệt | −8 · −10 · **−15** | Gottman: "Four Horsemen", những thứ phá hỏng hoà giải |
+| Lặp ý cũ · Chạm điều nhân vật ghét | −5 · −8 | |
+| 💡 Chạm **điều thầm mong** (chỉ lần đầu) | **+12** | Cơ chế khám phá, mới so với bản 2024 |
+
+- **Đang càng giận thì lời dỗ càng khó lọt tai** (hiện tượng *flooding*): phần điểm cộng nhân với 0.6 khi điểm < 30, 0.8 khi < 70, 1.0 khi ≥ 70.
+- Lời dỗ hoàn hảo vẫn cần **ít nhất 4 lượt** mới thắng. Điều này có test giữ, nên game không bao giờ quá dễ.
+
+### Nhân vật và điều thầm mong
+Hồ sơ mỗi nhân vật gồm cách nhắn tin (xưng hô đổi theo cơn giận, emoji, thói quen kiểu Zalo), câu mẫu cho 4 mức giận, điều làm nguôi, điều làm giận thêm và **một điều thầm mong**. Ví dụ: mẹ mắng vì lo con học xa nhà sống khép kín, và thầm mong con hứa **cuối tuần về ăn cơm**.
+- Điều thầm mong **chỉ nằm ở server** (`server/personas.ts`). Nó không có trong `/api/scenarios` và **không có trong prompt của Quân sư**: khi chơi thử, Quân sư từng làm lộ đáp án dù prompt đã cấm, nên nhóm bỏ hẳn bí mật khỏi prompt của nó. Cả hai điều đều có test giữ.
+- Giọng văn được viết cùng **Antigravity (agy)**, sau đó review lại về độ tự nhiên và văn hoá.
+
+### Quân sư AI: chatbot hỗ trợ người dùng
+`POST /api/hint` gửi toàn bộ hội thoại cho một vai AI khác, **đứng về phía người chơi**. Vai này trả về **một câu gợi ý** và **một câu giải thích**. Gợi ý chỉ được điền vào ô nhập, không tự gửi và không tính là một lượt.
+
+### Vì sao chọn chuỗi model này
+Nhóm đo bằng chính prompt của game (chi tiết trong [`DECISIONS.md`](DECISIONS.md)):
+
+| Model | Tốc độ/lượt | Nhận xét |
+|---|---|---|
+| **qwen/qwen3.8-27b** (Groq) | ~0.7–1.8 giây | Tiếng Việt tự nhiên nhất, chấm tín hiệu đúng |
+| gemini-3.5-flash-lite | ~0.6–1.6 giây | Tốt; dùng làm dự phòng thứ hai |
+| openai/gpt-oss-120b / 20b | ~0.6–0.7 giây | Nhanh nhưng sai xưng hô, chấm lệch; chỉ để chữa cháy |
+| gemini-3.5-flash | ~55 giây | Quá chậm cho chat (do chế độ thinking) |
+
+Gói miễn phí của Groq giới hạn ~8.000 token/phút cho **mỗi** model, trong khi một lượt tốn ~1.900 token. Vì vậy nhóm xếp **chuỗi nhiều model**: mỗi model có quota riêng, model này lỗi thì model sau trả lời.
+
+---
 
 ## Chạy thử
 ```bash
 npm ci
-cp .env.example .env        # điền GEMINI_API_KEY (bỏ trống = dùng mock LLM)
-npm run dev                 # http://localhost:5173
+cp .env.example .env     # điền GROQ_API_KEY (và GEMINI_API_KEY nếu có); bỏ trống cả hai = dùng mock
+npm run dev              # web http://localhost:5173 · api http://localhost:3001
 ```
 
 ## Test
 ```bash
 npm run check   # lint + typecheck + unit/API test (không cần API key)
-npm run e2e     # Playwright, dùng mock LLM
+npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
+```
+- **103 test** unit và API (Vitest + Supertest). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
+- Luật điểm được test kỹ ở các biên: 99+1, sàn 0, lượt thứ 10, JSON hỏng, AI cố ghi `delta: 999`, bí mật không lộ ra API.
+- GitHub Actions chạy lint, typecheck, test và e2e trên mỗi PR. `main` đã được bảo vệ: phải qua PR và CI xanh mới merge được.
+
+---
+
+## Cách nhóm làm việc với AI
+| Yêu cầu môn học | Trong repo |
+|---|---|
+| CLAUDE.md ghi luật và phương pháp | [`CLAUDE.md`](CLAUDE.md): Waterfall 5 stage có điều kiện chuyển stage, luật code, quy ước Git |
+| Skills | `.claude/skills/do-danh-ui` (từ Stitch đến component có test), `.claude/skills/add-scenario` (thêm và cân bằng nhân vật); cùng `google-labs-code/stitch-skills` |
+| MCP | [`.mcp.json`](.mcp.json): Stitch (thiết kế), Playwright (kiểm tra UI), Context7 (tra docs) |
+| Design system theo Stitch | `docs/design-rules.md` + `docs/screens/*.md` → Stitch → `.stitch/DESIGN.md` → token Tailwind |
+| Chia việc, nhánh riêng | Issue #1–#8, mỗi task một nhánh và một PR, squash merge |
+| Test tự động | Vitest, Supertest, Playwright, CI |
+| Chatbot AI hỗ trợ người dùng | Quân sư AI (`/api/hint`) |
+
+**Tài liệu theo Waterfall:** [`PRD.md`](PRD.md) (yêu cầu) → `docs/flows`, `docs/screens`, [`docs/api-contract.md`](docs/api-contract.md) (thiết kế) → [`TASKS.md`](TASKS.md) (lộ trình 120 phút) → [`DECISIONS.md`](DECISIONS.md) (quyết định kèm số đo) → [`common_errors.md`](common_errors.md) (lỗi đã gặp và cách sửa).
+
+## Cấu trúc
+```
+shared/   contract.ts (hợp đồng FE↔BE) · game.ts (luật điểm, hàm thuần) · scenarios.ts (phần công khai)
+server/   app.ts (routes) · prompt.ts · personas.ts (hồ sơ + bí mật) · llm.ts (Groq/Gemini/mock + chuỗi dự phòng) · validate.ts
+src/      React UI
+e2e/      Playwright
+docs/     flows, screens, design rules, API contract
 ```
 
-## Cách nhóm làm việc
-| Thành phần | Ở đâu |
-|---|---|
-| Yêu cầu | `PRD.md` |
-| Luật & quy trình cho AI | `CLAUDE.md` |
-| Thiết kế (flow, screen, Stitch) | `docs/`, `.stitch/DESIGN.md` |
-| Hợp đồng FE↔BE | `shared/contract.ts`, `docs/api-contract.md` |
-| Phân công & lộ trình | `TASKS.md` |
-| Skills dự án | `.claude/skills/` |
-| MCP | `.mcp.json` (Stitch, Playwright, Context7) |
-| CI | `.github/workflows/ci.yml` |
-
 ## Thành viên
-| Người | Vai trò | Task |
+| Người | Vai trò | Phần việc |
 |---|---|---|
-| _A_ | Design & Frontend | A1–A4 |
-| _B_ | AI, Backend & Test | B1–B4 |
+| **trungledang** | AI, Backend & Test | Luật điểm theo tâm lý học, prompt và nhân vật, `/api/turn`, `/api/hint`, chuỗi LLM, CI, e2e |
+| **decade-bot** | Design & Frontend | Design system Stitch, màn chọn kịch bản, màn chat, màn kết quả, UI Quân sư |
+
+## Lưu ý
+Đây là game giải trí, không phải lời khuyên tâm lý. Nhân vật và tình huống đều là hư cấu.

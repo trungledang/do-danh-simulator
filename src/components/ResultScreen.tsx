@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import type { Scenario } from '../../shared/contract'
+import { guessedWish, resultShareText, titleForTurns, topReason } from '../lib/summary'
+
+export interface ResultData {
+  status: 'won' | 'lost'
+  score: number
+  turnsUsed: number
+  lastReply: string
+  /** chỉ có khi hết ván (#17) */
+  secretWish?: string
+  /** reasons của cả ván, để tổng kết */
+  reasons: string[]
+}
+
+interface Props {
+  scenario: Scenario
+  result: ResultData
+  onReplay: () => void
+  onPick: () => void
+}
+
+const CONFETTI = ['bg-emotion-happy', 'bg-primary', 'bg-emotion-angry', 'bg-emotion-softening', 'bg-emotion-sulky']
+
+export default function ResultScreen({ scenario, result, onReplay, onPick }: Props) {
+  const [copy, setCopy] = useState<'idle' | 'ok' | 'fail'>('idle')
+  const won = result.status === 'won'
+  const name = scenario.partnerName
+  const highlight = topReason(result.reasons, won ? 'good' : 'bad')
+  const guessed = guessedWish(result.reasons)
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(
+        resultShareText({ status: result.status, partnerName: name, turnsUsed: result.turnsUsed, score: result.score }),
+      )
+      setCopy('ok')
+    } catch {
+      setCopy('fail')
+    }
+  }
+
+  // Màu theo trạng thái: thắng nền sáng, thua nền tối (DESIGN.md)
+  const c = won
+    ? {
+        main: 'bg-surface text-ink',
+        muted: 'text-ink-muted',
+        card: 'bg-card shadow-card',
+        bubble: 'bg-card text-ink shadow-card',
+        secondary: 'border-2 border-primary text-primary',
+        link: 'text-primary',
+      }
+    : {
+        main: 'bg-night text-night-ink',
+        muted: 'text-night-muted',
+        card: 'bg-night-card',
+        bubble: 'bg-night-card text-night-muted',
+        secondary: 'border-2 border-night-muted text-night-ink',
+        link: 'text-night-accent',
+      }
+
+  return (
+    <main className={`relative min-h-dvh overflow-hidden ${c.main}`}>
+      {won && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden motion-safe:block">
+          {Array.from({ length: 24 }, (_, i) => (
+            <span
+              key={i}
+              className={`absolute top-0 size-2 rounded-sm opacity-0 animate-confetti ${CONFETTI[i % CONFETTI.length]}`}
+              style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 8) * 120}ms` }}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="relative mx-auto flex w-full max-w-[480px] flex-col items-center gap-5 px-4 py-8 text-center">
+        <span aria-hidden="true" className="text-5xl">
+          {won ? scenario.emoji : '🚫'}
+        </span>
+
+        {won && (
+          <span className="rounded-chip bg-primary-soft px-4 py-1 text-base font-bold text-primary">
+            {titleForTurns(result.turnsUsed)}
+          </span>
+        )}
+
+        <h1 className="text-3xl font-extrabold">
+          {won ? `${name} đã tha thứ sau ${result.turnsUsed} lượt 💯` : `Bạn đã bị ${name} block 🚫`}
+        </h1>
+        {!won && (
+          <p className={c.muted}>
+            Điểm cuối: {result.score}/100 sau {result.turnsUsed} lượt
+          </p>
+        )}
+
+        <figure className="flex w-full flex-col items-start gap-1">
+          <figcaption className={`px-1 text-sm ${c.muted}`}>
+            {scenario.emoji} {name}
+          </figcaption>
+          <blockquote className={`max-w-[85%] rounded-bubble rounded-bl-bubble-tail px-4 py-3 text-left ${c.bubble}`}>
+            {result.lastReply}
+          </blockquote>
+        </figure>
+
+        {result.secretWish && (
+          <section
+            aria-label={`Điều ${name} thầm mong`}
+            className={`flex w-full flex-col gap-2 rounded-card p-4 text-left ${c.card}`}
+          >
+            <p className="text-sm font-bold">
+              💡 {won ? `Điều ${name} thầm mong:` : `Hoá ra ${name} chỉ mong…`}
+            </p>
+            <p className="text-base">{result.secretWish}</p>
+            {won && (
+              <span
+                className={`self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${
+                  guessed ? 'bg-emotion-happy-soft text-emotion-happy' : 'bg-surface-high text-ink-muted'
+                }`}
+              >
+                {guessed ? 'Bạn đã đoán ra!' : 'Lần sau thử nhé'}
+              </span>
+            )}
+          </section>
+        )}
+
+        {highlight && (
+          <p className={`w-full rounded-card p-4 text-left text-base ${c.card}`}>
+            {won ? 'Điểm mạnh của bạn: ' : 'Bạn mất điểm nhiều nhất vì: '}
+            <strong>
+              {highlight.text} ×{highlight.count}
+            </strong>
+          </p>
+        )}
+
+        <div className="flex w-full flex-col gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onReplay}
+            className="min-h-12 rounded-chip bg-primary px-6 text-base font-bold text-card shadow-press active:translate-y-1 active:shadow-none"
+          >
+            Chơi lại
+          </button>
+          <button type="button" onClick={onPick} className={`min-h-12 rounded-chip px-6 text-base font-bold ${c.secondary}`}>
+            Chọn kịch bản khác
+          </button>
+          <button type="button" onClick={handleCopy} className={`min-h-11 px-6 text-base font-semibold ${c.link}`}>
+            Copy kết quả
+          </button>
+          <p aria-live="polite" className={`min-h-5 text-sm ${c.muted}`}>
+            {copy === 'ok' && 'Đã copy, dán khoe bạn bè đi!'}
+            {copy === 'fail' && 'Không copy được, thử lại nhé.'}
+          </p>
+        </div>
+      </div>
+    </main>
+  )
+}

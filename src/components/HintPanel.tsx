@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import type { ChatMessage, HintResponse } from '../../shared/contract'
+import { postHint } from '../lib/api'
+
+interface Props {
+  scenarioId: string
+  history: ChatMessage[]
+  score: number
+  /** khoá khi đang chờ AI trả lời lượt chat */
+  disabled?: boolean
+  /** điền gợi ý vào ô nhập (không tự gửi, không tính lượt) */
+  onUse: (suggestion: string) => void
+}
+
+type State = { kind: 'closed' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; hint: HintResponse }
+
+/**
+ * Quân sư (issue #3 mục 4): mặc định thu gọn, lối vào duy nhất là nút 💡 ở composer.
+ * Đặt trong một khung `relative`: card mở ra phía trên composer.
+ */
+export default function HintPanel({ scenarioId, history, score, disabled, onUse }: Props) {
+  const [state, setState] = useState<State>({ kind: 'closed' })
+  const open = state.kind !== 'closed'
+
+  function ask() {
+    setState({ kind: 'loading' })
+    postHint({ scenarioId, history, score })
+      .then((hint) => setState({ kind: 'ready', hint }))
+      .catch(() => setState({ kind: 'error' }))
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => (open ? setState({ kind: 'closed' }) : ask())}
+        disabled={disabled}
+        aria-expanded={open}
+        aria-label="Hỏi Quân sư"
+        title="Hỏi Quân sư"
+        className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl shadow-card disabled:opacity-50 ${
+          open ? 'bg-primary-soft' : 'bg-card'
+        }`}
+      >
+        💡
+      </button>
+
+      {open && (
+        <section
+          aria-label="Quân sư"
+          className="absolute inset-x-4 bottom-full mb-2 flex flex-col gap-3 rounded-card bg-card p-4 text-left shadow-card"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-ink">💡 Quân sư</h2>
+            <button
+              type="button"
+              onClick={() => setState({ kind: 'closed' })}
+              aria-label="Đóng Quân sư"
+              className="grid size-11 place-items-center rounded-chip text-ink-muted hover:bg-surface-high"
+            >
+              ✕
+            </button>
+          </div>
+
+          {state.kind === 'loading' && (
+            <p role="status" className="text-sm text-ink-muted motion-safe:animate-pulse">
+              Quân sư đang nghĩ…
+            </p>
+          )}
+
+          {state.kind === 'error' && (
+            <div className="flex items-center justify-between gap-3">
+              <p role="alert" className="text-sm text-emotion-furious">
+                Quân sư đang bận, thử lại nhé.
+              </p>
+              <button type="button" onClick={ask} className="min-h-11 rounded-chip px-4 font-semibold text-primary">
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {state.kind === 'ready' && (
+            <>
+              <p className="rounded-input bg-surface-low px-4 py-3 text-base text-ink italic">
+                “{state.hint.suggestion}”
+              </p>
+              <p className="text-sm text-ink-muted">{state.hint.why}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  onUse(state.hint.suggestion)
+                  setState({ kind: 'closed' })
+                }}
+                className="min-h-11 rounded-input bg-primary-soft px-4 font-bold text-primary"
+              >
+                Dùng câu này
+              </button>
+            </>
+          )}
+        </section>
+      )}
+    </>
+  )
+}

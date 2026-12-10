@@ -21,24 +21,25 @@ export default function ForgivenessBar({ score, emotion, delta, deltaKey }: Prop
         <span id="forgiveness-label" className="text-base font-bold text-ink">
           Điểm tha thứ
         </span>
-        <span className="text-3xl font-extrabold text-ink">
-          {score}
-          <span className="text-base font-semibold text-ink-muted">/100</span>
+        <span data-testid="score-row" className="flex items-baseline gap-2">
+          {delta !== undefined && (
+            <span
+              key={deltaKey}
+              aria-live="polite"
+              className={`self-center rounded-chip px-3 py-0.5 text-sm font-bold text-card motion-safe:animate-delta-float ${
+                delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'
+              }`}
+            >
+              {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
+            </span>
+          )}
+          <span className="text-3xl font-extrabold text-ink">
+            {score}
+            <span className="text-base font-semibold text-ink-muted">/100</span>
+          </span>
         </span>
       </div>
-      <div className="relative mt-2">
-        {delta !== undefined && (
-          <span
-            key={deltaKey}
-            aria-live="polite"
-            className={`absolute -top-8 rounded-chip px-3 py-0.5 text-sm font-bold text-card motion-safe:animate-delta-float ${
-              delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'
-            }`}
-            style={{ left: `clamp(0px, calc(${width}% - 1.5rem), calc(100% - 3.5rem))` }}
-          >
-            {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
-          </span>
-        )}
+      <div className="mt-2">
         <div
           role="progressbar"
           aria-labelledby="forgiveness-label"

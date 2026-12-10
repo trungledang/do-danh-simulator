@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { GAME, type ChatMessage, type Emotion, type GameStatus, type Scenario, type TurnResponse } from '../../shared/contract'
+import { emotionFromScore } from '../../shared/game'
+import { postTurn } from '../lib/api'
+import { EMOTIONS } from '../lib/emotion'
+import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
+import ChatBubble from './ChatBubble'
+import ForgivenessBar from './ForgivenessBar'
+
+export interface GameResult {
+  status: Exclude<GameStatus, 'playing'>
+  score: number
+  turnsUsed: number
+  lastReply: string
+  secretWish?: string
+}
+
+interface Props {
+  scenario: Scenario
+  onFinish: (result: GameResult) => void
+  onBack: () => void
+  /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
+  pacing?: Pacing
+}
+
+type Phase = 'idle' | 'seen' | 'typing'
+
+type Line = ChatMessage & { reasons?: string[] }
+
+const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
+
+export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_PACING }: Props) {
+  const [lines, setLines] = useState<Line[]>([{ role: 'partner', text: scenario.opening }])
+  const [score, setScore] = useState<number>(GAME.START_SCORE)
+  const [turnsUsed, setTurnsUsed] = useState(0)
+  // Lượt đầu chưa có response: dùng đúng hàm của backend (shared/game.ts). Sau đó LẤY TỪ RESPONSE.
+  const [emotion, setEmotion] = useState<Emotion>(emotionFromScore(GAME.START_SCORE))
+  const [lastDelta, setLastDelta] = useState<number | undefined>()
+  const [input, setInput] = useState('')
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  const pending = phase !== 'idle'
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+  }, [lines.length, phase])
+
+  const message = input.trim()
+  const canSend = !pending && message.length > 0 && message.length <= GAME.MAX_MESSAGE_LENGTH
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!canSend) return
+    const history: ChatMessage[] = lines.map(({ role, text }) => ({ role, text }))
+    setError(null)
+    setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
+    setPhase('seen')
+    const request = postTurn({ scenarioId: scenario.id, history, message, score })
+    request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
+
+    await sleep(pacing.seenMs)
+    if (!alive.current) return
+    setPhase('typing')
+    const typingStart = Date.now()
+
+    let res: TurnResponse
+    try {
+      res = await request
+    } catch {
+      if (!alive.current) return
+      setLines((prev) => prev.slice(0, -1)) // không trừ lượt, giữ tin trong ô nhập
+      setError(ERROR_TOAST)
+      setPhase('idle')
+      return
+    }
+    await sleep(pacing.typingMs(res.reply) - (Date.now() - typingStart))
+    if (!alive.current) return
+
+    const used = turnsUsed + 1
+    setLines((prev) => [...prev, { role: 'partner', text: res.reply, reasons: res.reasons }])
+    setScore(res.score)
+    setEmotion(res.emotion)
+    setLastDelta(res.delta)
+    setTurnsUsed(used)
+    setInput('')
+    setPhase('idle')
+    if (res.status !== 'playing') {
+      onFinish({
+        status: res.status,
+        score: res.score,
+        turnsUsed: used,
+        lastReply: res.reply,
+        secretWish: res.secretWish,
+      })
+    }
+  }
+
+  const mood = EMOTIONS[emotion]
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-surface">
+      <header className="sticky top-0 z-10 flex flex-col gap-3 bg-surface px-4 pt-3 pb-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Quay lại chọn kịch bản"
+            className="grid size-11 shrink-0 place-items-center rounded-chip text-xl text-ink hover:bg-surface-high"
+          >
+            ←
+          </button>
+          <span
+            aria-hidden="true"
+            className={`grid size-12 shrink-0 place-items-center rounded-chip text-2xl ${mood.soft}`}
+          >
+            {scenario.emoji}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="truncate text-xl font-bold text-ink">{scenario.partnerName}</h1>
+            <span
+              className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}
+            >
+              {mood.emoji} {mood.label}
+            </span>
+          </div>
+          <span className="shrink-0 rounded-chip bg-card px-3 py-1.5 text-sm font-bold text-ink shadow-card">
+            Lượt {turnsUsed}/{GAME.MAX_TURNS}
+          </span>
+        </div>
+        <ForgivenessBar score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} />
+      </header>
+
+      <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+        {scenario.situation && (
+          <li className="mx-auto max-w-[90%] rounded-card bg-surface-high px-4 py-2 text-center text-sm text-ink-muted">
+            {scenario.situation}
+          </li>
+        )}
+        {lines.map((l, i) => (
+          <ChatBubble
+            key={i}
+            role={l.role}
+            text={l.text}
+            reasons={l.reasons}
+            seen={pending && l.role === 'user' && i === lines.length - 1}
+          />
+        ))}
+        {phase === 'typing' && <ChatBubble role="partner" typing partnerName={scenario.partnerName} />}
+        <div ref={endRef} />
+      </ol>
+
+      {error && (
+        <p
+          role="alert"
+          className="mx-4 mb-2 rounded-card bg-emotion-furious-soft px-4 py-3 text-sm font-semibold text-emotion-furious"
+        >
+          😵 {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+        <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
+          <label htmlFor="chat-input" className="sr-only">
+            Tin nhắn của bạn
+          </label>
+          <input
+            id="chat-input"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            maxLength={GAME.MAX_MESSAGE_LENGTH}
+            placeholder={`Nhắn gì đó cho ${scenario.partnerName}…`}
+            autoComplete="off"
+            className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
+          />
+          <span className="self-end text-sm text-ink-muted" aria-hidden="true">
+            {input.length}/{GAME.MAX_MESSAGE_LENGTH}
+          </span>
+        </div>
+        <button
+          type="submit"
+          disabled={!canSend}
+          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+        >
+          Gửi
+        </button>
+      </form>
+    </div>
+  )
+}

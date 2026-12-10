@@ -1,0 +1,184 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Scenario, TurnResponse } from '../../shared/contract'
+import { postTurn } from '../lib/api'
+import ChatScreen from './ChatScreen'
+
+vi.mock('../lib/api', () => ({ postTurn: vi.fn() }))
+const postTurnMock = vi.mocked(postTurn)
+
+const scenario: Scenario = {
+  id: 'me-diem-thap',
+  title: 'Mẹ thấy điểm 3.5 rồi!',
+  emoji: '🩴',
+  partnerName: 'Mẹ',
+  persona: 'p',
+  situation: 's',
+  opening: 'Con giải thích đi.',
+}
+
+const turn = (over: Partial<TurnResponse> = {}): TurnResponse => ({
+  reply: 'Ừ, nói tiếp đi.',
+  delta: 15,
+  emotion: 'sulky',
+  score: 45,
+  status: 'playing',
+  reasons: ['✓ Nhận lỗi cụ thể'],
+  ...over,
+})
+
+const setup = () => {
+  const onFinish = vi.fn()
+  const onBack = vi.fn()
+  render(
+    <ChatScreen scenario={scenario} onFinish={onFinish} onBack={onBack} pacing={{ seenMs: 0, typingMs: () => 0 }} />,
+  )
+  const input = screen.getByLabelText(/tin nhắn/i)
+  const send = screen.getByRole('button', { name: /gửi/i })
+  return { onFinish, onBack, input, send }
+}
+
+const score = () => screen.getByRole('progressbar', { name: /điểm tha thứ/i })
+
+beforeEach(() => {
+  postTurnMock.mockReset()
+})
+
+describe('ChatScreen', () => {
+  it('mở đầu: câu opening của nhân vật, điểm 30, lượt 0/10', () => {
+    setup()
+    expect(screen.getByText('Con giải thích đi.')).toBeInTheDocument()
+    expect(screen.getByText('s')).toBeInTheDocument() // situation ở đầu màn chat
+    expect(score()).toHaveAttribute('aria-valuenow', '30')
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+  })
+
+  it('gửi tin: thấy reply, reasons, điểm mới và lượt tăng (lấy từ response)', async () => {
+    postTurnMock.mockResolvedValue(turn())
+    const { input } = setup()
+    await userEvent.type(input, 'Con xin lỗi mẹ{Enter}')
+    expect(await screen.findByText('Ừ, nói tiếp đi.')).toBeInTheDocument()
+    expect(screen.getByText('Con xin lỗi mẹ')).toBeInTheDocument()
+    expect(screen.getByText('✓ Nhận lỗi cụ thể')).toBeInTheDocument()
+    expect(score()).toHaveAttribute('aria-valuenow', '45')
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+    expect(screen.getByText('+15')).toBeInTheDocument()
+    expect(screen.getByText(/đang dỗi/i)).toBeInTheDocument()
+    expect(input).toHaveValue('')
+    expect(postTurnMock).toHaveBeenCalledWith({
+      scenarioId: 'me-diem-thap',
+      history: [{ role: 'partner', text: 'Con giải thích đi.' }],
+      message: 'Con xin lỗi mẹ',
+      score: 30,
+    })
+  })
+
+  it('lượt 2 gửi kèm history đầy đủ và điểm từ response trước', async () => {
+    postTurnMock.mockResolvedValueOnce(turn()).mockResolvedValueOnce(turn({ score: 60 }))
+    const { input } = setup()
+    await userEvent.type(input, 'Một{Enter}')
+    await screen.findByText('Ừ, nói tiếp đi.')
+    await userEvent.type(input, 'Hai{Enter}')
+    await screen.findByText('Lượt 2/10')
+    expect(postTurnMock.mock.calls[1][0]).toMatchObject({
+      history: [
+        { role: 'partner', text: 'Con giải thích đi.' },
+        { role: 'user', text: 'Một' },
+        { role: 'partner', text: 'Ừ, nói tiếp đi.' },
+      ],
+      message: 'Hai',
+      score: 45,
+    })
+  })
+
+  it('đang chờ AI: nút Gửi bị khoá và có bubble đang gõ', async () => {
+    let resolve!: (v: TurnResponse) => void
+    postTurnMock.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { input, send } = setup()
+    await userEvent.type(input, 'Con xin lỗi{Enter}')
+    expect(send).toBeDisabled()
+    expect(screen.getByText('Đã xem')).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Mẹ đang gõ…')
+    resolve(turn())
+    await screen.findByText('Ừ, nói tiếp đi.')
+    expect(screen.queryByText('Mẹ đang gõ…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Đã xem')).not.toBeInTheDocument()
+  })
+
+  it('giữ "đang gõ…" tối thiểu theo pacing dù API trả về ngay', async () => {
+    postTurnMock.mockResolvedValue(turn())
+    const onFinish = vi.fn()
+    render(
+      <ChatScreen
+        scenario={scenario}
+        onFinish={onFinish}
+        onBack={() => {}}
+        pacing={{ seenMs: 0, typingMs: () => 300 }}
+      />,
+    )
+    await userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), 'Con xin lỗi{Enter}')
+    expect(await screen.findByRole('status')).toHaveTextContent('Mẹ đang gõ…')
+    await new Promise((r) => setTimeout(r, 150))
+    expect(screen.queryByText('Ừ, nói tiếp đi.')).not.toBeInTheDocument()
+    expect(await screen.findByText('Ừ, nói tiếp đi.', {}, { timeout: 1000 })).toBeInTheDocument()
+  })
+
+  it('cảm xúc lấy từ response, không tự tính theo điểm', async () => {
+    postTurnMock.mockResolvedValue(turn({ score: 45, emotion: 'happy' }))
+    const { input } = setup()
+    await userEvent.type(input, 'Hi{Enter}')
+    expect(await screen.findByText(/vui rồi/i)).toBeInTheDocument()
+    expect(screen.getByTestId('bar-fill')).toHaveClass('bg-emotion-happy')
+  })
+
+  it('API lỗi: toast, lượt và điểm giữ nguyên, tin nhắn còn trong ô nhập', async () => {
+    postTurnMock.mockRejectedValue(new Error('AI lỗi'))
+    const { input } = setup()
+    await userEvent.type(input, 'Con xin lỗi{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/đang bận suy nghĩ, thử lại nhé/i)
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+    expect(score()).toHaveAttribute('aria-valuenow', '30')
+    expect(input).toHaveValue('Con xin lỗi')
+    expect(screen.queryByText('Con xin lỗi', { selector: 'p' })).not.toBeInTheDocument()
+  })
+
+  it('tin rỗng hoặc chỉ khoảng trắng: nút Gửi bị khoá, Enter không gửi', async () => {
+    const { input, send } = setup()
+    expect(send).toBeDisabled()
+    await userEvent.type(input, '   {Enter}')
+    expect(send).toBeDisabled()
+    expect(postTurnMock).not.toHaveBeenCalled()
+  })
+
+  it('đếm ký tự và chặn quá 500', async () => {
+    const { input } = setup()
+    expect(input).toHaveAttribute('maxLength', '500')
+    await userEvent.type(input, 'abc')
+    expect(screen.getByText('3/500')).toBeInTheDocument()
+  })
+
+  it('status khác playing: gọi onFinish với kết quả lấy từ response', async () => {
+    postTurnMock.mockResolvedValue(
+      turn({ reply: 'Thôi được rồi.', score: 100, status: 'won', emotion: 'happy', secretWish: 'Muốn được hỏi han' }),
+    )
+    const { input, onFinish } = setup()
+    await userEvent.type(input, 'Con thương mẹ{Enter}')
+    await vi.waitFor(() =>
+      expect(onFinish).toHaveBeenCalledWith({
+        status: 'won',
+        score: 100,
+        turnsUsed: 1,
+        lastReply: 'Thôi được rồi.',
+        secretWish: 'Muốn được hỏi han',
+      }),
+    )
+  })
+
+  it('nút ← gọi onBack', async () => {
+    const { onBack } = setup()
+    await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
+    expect(onBack).toHaveBeenCalled()
+  })
+})

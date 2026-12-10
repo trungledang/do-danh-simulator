@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Scenario } from '../../shared/contract'
+import { getScenarios } from '../lib/api'
+
+interface Props {
+  onSelect: (scenario: Scenario) => void
+}
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; scenarios: Scenario[] }
+
+export default function ScenarioPicker({ onSelect }: Props) {
+  const [state, setState] = useState<State>({ kind: 'loading' })
+
+  const load = useCallback(() => {
+    setState({ kind: 'loading' })
+    getScenarios()
+      .then((scenarios) => setState({ kind: 'ready', scenarios }))
+      .catch((e: unknown) =>
+        setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) }),
+      )
+  }, [])
+
+  useEffect(load, [load])
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
+      <header className="flex flex-col items-center gap-1 text-center">
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary">Dỗ Dành Simulator</h1>
+        <p className="text-base font-semibold text-ink-muted">10 lượt để được tha thứ</p>
+      </header>
+
+      <section aria-labelledby="pick-title" className="flex flex-col gap-4">
+        <h2 id="pick-title" className="text-xl font-bold text-ink">
+          Chọn kịch bản
+        </h2>
+
+        {state.kind === 'loading' && (
+          <div role="status" aria-label="Đang tải kịch bản" className="flex flex-col gap-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-28 rounded-card bg-surface-high motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        )}
+
+        {state.kind === 'error' && (
+          <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center shadow-card">
+            <p role="alert" className="text-base text-danger">
+              😵 {state.message}
+            </p>
+            <button
+              type="button"
+              onClick={load}
+              className="min-h-11 rounded-chip bg-primary px-6 font-bold text-card shadow-press active:translate-y-1 active:shadow-none"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
+
+        {state.kind === 'ready' && state.scenarios.length === 0 && (
+          <p className="rounded-card bg-card p-6 text-center text-ink-muted shadow-card">
+            Chưa có kịch bản nào, quay lại sau nhé.
+          </p>
+        )}
+
+        {state.kind === 'ready' && state.scenarios.length > 0 && (
+          <ul className="flex flex-col gap-4">
+            {state.scenarios.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(s)}
+                  className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press transition-transform hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-14 shrink-0 place-items-center rounded-input bg-primary-soft text-3xl"
+                  >
+                    {s.emoji}
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="text-base font-semibold text-ink">{s.title}</span>
+                    <span className="line-clamp-2 text-sm text-ink-muted">{s.situation}</span>
+                    <span className="mt-1 self-start rounded-chip bg-surface-high px-3 py-0.5 text-sm font-semibold text-ink-muted">
+                      Dỗ: {s.partnerName}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}

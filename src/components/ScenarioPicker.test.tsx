@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Scenario } from '../../shared/contract'
+import { getScenarios } from '../lib/api'
+import ScenarioPicker from './ScenarioPicker'
+
+vi.mock('../lib/api', () => ({ getScenarios: vi.fn() }))
+const getScenariosMock = vi.mocked(getScenarios)
+
+const mk = (i: number): Scenario => ({
+  id: `s${i}`,
+  title: `Kịch bản ${i}`,
+  emoji: '🙂',
+  partnerName: `Nhân vật ${i}`,
+  persona: 'bí mật',
+  situation: `Bối cảnh ${i}`,
+  opening: 'Hừ.',
+})
+const three = [mk(1), mk(2), mk(3)]
+
+beforeEach(() => {
+  getScenariosMock.mockReset()
+})
+
+describe('ScenarioPicker', () => {
+  it('đang tải: hiện trạng thái loading', () => {
+    getScenariosMock.mockReturnValue(new Promise(() => {}))
+    render(<ScenarioPicker onSelect={() => {}} />)
+    expect(screen.getByRole('status', { name: /đang tải/i })).toBeInTheDocument()
+  })
+
+  it('có dữ liệu: hiện 3 thẻ, mỗi thẻ là một nút', async () => {
+    getScenariosMock.mockResolvedValue(three)
+    render(<ScenarioPicker onSelect={() => {}} />)
+    expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
+    expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
+    expect(screen.getByText('Bối cảnh 2')).toBeInTheDocument()
+    expect(screen.queryByText('bí mật')).not.toBeInTheDocument()
+  })
+
+  it('bấm thẻ gọi onSelect(scenario)', async () => {
+    getScenariosMock.mockResolvedValue(three)
+    const onSelect = vi.fn()
+    render(<ScenarioPicker onSelect={onSelect} />)
+    await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
+    expect(onSelect).toHaveBeenCalledWith(three[1])
+  })
+
+  it('lỗi: hiện thông báo và nút Thử lại gọi lại API', async () => {
+    getScenariosMock.mockRejectedValueOnce(new Error('Mất kết nối')).mockResolvedValueOnce(three)
+    render(<ScenarioPicker onSelect={() => {}} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mất kết nối')
+    await userEvent.click(screen.getByRole('button', { name: /thử lại/i }))
+    expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
+    expect(getScenariosMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('rỗng: hiện thông báo không có kịch bản', async () => {
+    getScenariosMock.mockResolvedValue([])
+    render(<ScenarioPicker onSelect={() => {}} />)
+    expect(await screen.findByText(/chưa có kịch bản/i)).toBeInTheDocument()
+  })
+})

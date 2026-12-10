@@ -69,7 +69,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
     setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
-    const request = postTurn({ scenarioId: scenario.id, history, message, score })
+    const request = postTurn({ scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty })
     request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
 
     await sleep(pacing.seenMs)

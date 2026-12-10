@@ -24,10 +24,12 @@ export const TURN_JSON_SCHEMA = {
         secretWish: FLAG,
       },
       required: ['responsibility', 'empathy', 'repair', 'respect', 'excuse', 'minimize', 'contempt', 'repeat', 'trigger', 'secretWish'],
+      additionalProperties: false,
     },
     reply: { type: 'string' },
   },
   required: ['signals', 'reply'],
+  additionalProperties: false, // bắt buộc với Groq strict mode
 } as const
 
 const bullets = (items: readonly string[]) => items.map((x) => `- ${x}`).join('\n')
@@ -109,6 +111,7 @@ export const HINT_JSON_SCHEMA = {
     why: { type: 'string', description: 'Một câu ngắn giải thích vì sao câu đó hiệu quả' },
   },
   required: ['suggestion', 'why'],
+  additionalProperties: false,
 } as const
 
 export function buildHintSystemPrompt(scenario: Scenario, score: number): string {

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest'
+import { createFallbackLlm, createGroqLlm, createLlmFromEnv, GROQ_MODELS, type Llm } from './llm'
+
+type Call = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
+
+function fakeFetch(responses: { status: number; content?: string }[]) {
+  const calls: Call[] = []
+  const impl = (async (url: string, init: RequestInit) => {
+    calls.push({ url, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> })
+    const r = responses[Math.min(calls.length - 1, responses.length - 1)]
+    const body = r.status === 200 ? { choices: [{ message: { content: r.content } }] } : { error: { message: 'x' } }
+    return new Response(JSON.stringify(body), { status: r.status })
+  }) as unknown as typeof fetch
+  return { impl, calls }
+}
+
+const REQ = {
+  system: 'Bạn là mẹ',
+  history: [
+    { role: 'user' as const, text: '(mở)' },
+    { role: 'model' as const, text: 'Giải thích đi!' },
+  ],
+  message: 'Con xin lỗi',
+  jsonSchema: { type: 'object', properties: { reply: { type: 'string' } }, required: ['reply'] },
+}
+
+describe('createGroqLlm', () => {
+  it('gửi đúng định dạng OpenAI-compatible + JSON schema strict', async () => {
+    const { impl, calls } = fakeFetch([{ status: 200, content: '{"reply":"Hừ"}' }])
+    const out = await createGroqLlm('gsk_test', 'openai/gpt-oss-120b', impl).generateJson(REQ)
+
+    expect(out).toBe('{"reply":"Hừ"}')
+    const { url, body, headers } = calls[0]
+    expect(url).toContain('api.groq.com/openai/v1/chat/completions')
+    expect(headers.Authorization).toBe('Bearer gsk_test')
+    expect(body.model).toBe('openai/gpt-oss-120b')
+    expect(body.reasoning_effort).toBe('low')
+    expect(body.messages).toEqual([
+      { role: 'system', content: 'Bạn là mẹ' },
+      { role: 'user', content: '(mở)' },
+      { role: 'assistant', content: 'Giải thích đi!' },
+      { role: 'user', content: 'Con xin lỗi' },
+    ])
+    expect(body.response_format).toMatchObject({ type: 'json_schema', json_schema: { strict: true, schema: REQ.jsonSchema } })
+  })
+
+  it('qwen tắt suy luận (bật thì JSON hỏng: json_validate_failed)', async () => {
+    const { impl, calls } = fakeFetch([{ status: 200, content: '{}' }])
+    await createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson(REQ)
+    expect(calls[0].body.reasoning_effort).toBe('none')
+  })
+
+  it('lỗi HTTP ném kèm status', async () => {
+    const { impl } = fakeFetch([{ status: 429 }])
+    await expect(createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson(REQ)).rejects.toMatchObject({ status: 429 })
+  })
+})
+
+describe('createFallbackLlm', () => {
+  const ok = (out: string): Llm => ({ generateJson: async () => out })
+  const fail = (status: number): Llm => ({
+    generateJson: async () => {
+      throw Object.assign(new Error(`e${status}`), { status })
+    },
+  })
+
+  it('model đầu lỗi (429, 400 JSON hỏng...) thì thử model sau', async () => {
+    const llm = createFallbackLlm([
+      { name: 'a', llm: fail(429) },
+      { name: 'b', llm: fail(400) },
+      { name: 'c', llm: ok('{"reply":"c"}') },
+    ])
+    expect(await llm.generateJson(REQ)).toBe('{"reply":"c"}')
+  })
+
+  it('tất cả đều lỗi thì ném lỗi cuối', async () => {
+    const llm = createFallbackLlm([
+      { name: 'a', llm: fail(429) },
+      { name: 'b', llm: fail(503) },
+    ])
+    await expect(llm.generateJson(REQ)).rejects.toMatchObject({ status: 503 })
+  })
+
+  it('chuỗi Groq mặc định bắt đầu bằng qwen (tiếng Việt tốt nhất khi đo)', () => {
+    expect(GROQ_MODELS[0]).toBe('qwen/qwen3.8-27b')
+  })
+})
+
+describe('createLlmFromEnv chọn provider', () => {
+  it('LLM_MODE=mock luôn là mock', async () => {
+    const llm = createLlmFromEnv({ LLM_MODE: 'mock', GROQ_API_KEY: 'k' })
+    expect(await llm.generateJson({ ...REQ, message: 'xin lỗi' })).toContain('[mock]')
+  })
+  it('thứ tự chuỗi: qwen → Gemini → gpt-oss', () => {
+    const logs: string[] = []
+    const orig = console.log
+    console.log = (m: string) => void logs.push(m)
+    createLlmFromEnv({ GROQ_API_KEY: 'g', GEMINI_API_KEY: 'k' })
+    console.log = orig
+    expect(logs[0]).toBe('[llm] chuỗi model: qwen/qwen3.8-27b → gemini-3.5-flash-lite → openai/gpt-oss-120b → openai/gpt-oss-20b')
+  })
+
+  it('không có key nào thì dùng mock', async () => {
+    expect(await createLlmFromEnv({}).generateJson(REQ)).toContain('[mock]')
+  })
+})

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { GAME, type ChatMessage, type Emotion, type GameStatus, type Scenario, type TurnResponse } from '../../shared/contract'
-import { emotionFromScore } from '../../shared/game'
+import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
@@ -31,10 +31,11 @@ const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
 export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_PACING }: Props) {
   const [lines, setLines] = useState<Line[]>([{ role: 'partner', text: scenario.opening }])
-  const [score, setScore] = useState<number>(GAME.START_SCORE)
+  const startScore = startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
+  const [score, setScore] = useState<number>(startScore)
   const [turnsUsed, setTurnsUsed] = useState(0)
   // Lượt đầu chưa có response: dùng đúng hàm của backend (shared/game.ts). Sau đó LẤY TỪ RESPONSE.
-  const [emotion, setEmotion] = useState<Emotion>(emotionFromScore(GAME.START_SCORE))
+  const [emotion, setEmotion] = useState<Emotion>(emotionFromScore(startScore))
   const [lastDelta, setLastDelta] = useState<number | undefined>()
   const [input, setInput] = useState('')
   const [phase, setPhase] = useState<Phase>('idle')

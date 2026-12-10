@@ -4,6 +4,8 @@ export type Emotion = 'furious' | 'angry' | 'sulky' | 'softening' | 'happy'
 
 export type GameStatus = 'playing' | 'won' | 'lost'
 
+export type Difficulty = 'easy' | 'medium' | 'hard'
+
 export interface Scenario {
   id: string
   title: string // "Người yêu giận vì quên kỷ niệm"
@@ -12,6 +14,7 @@ export interface Scenario {
   persona: string // mô tả tính cách, dùng trong system prompt
   situation: string // bối cảnh hiển thị cho người chơi
   opening: string // câu mở đầu của nhân vật
+  difficulty?: Difficulty // thêm 2026-12-10; không có = 'medium'. Điểm khởi đầu: startScoreFor() trong shared/game.ts
 }
 
 export interface ChatMessage {

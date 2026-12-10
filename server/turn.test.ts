@@ -53,6 +53,20 @@ describe('POST /api/turn', () => {
     expect(res.body).toMatchObject({ delta: 0, score: 50, emotion: 'sulky' })
   })
 
+  it('câu quá đáng (khinh miệt + coi nhẹ) thì block ngay: điểm về 0, thua', async () => {
+    const { llm } = fakeLlm(judge({ contempt: true, minimize: true }, 'Block.'))
+    const res = await post(llm, { ...valid, score: 80 })
+    expect(res.body).toMatchObject({ score: 0, delta: -80, status: 'lost' })
+    expect(res.body.reasons).toContain('✗ Quá đáng: bị block ngay 🚫')
+  })
+
+  it('kịch bản khó trừ nặng hơn kịch bản vừa', async () => {
+    const { llm } = fakeLlm(judge({ excuse: true }))
+    const medium = await post(llm, { ...valid, scenarioId: 'me-diem-thap', score: 50 })
+    const hard = await post(llm, { ...valid, scenarioId: 'giang-vien-tre-han', score: 50 })
+    expect(hard.body.delta).toBeLessThan(medium.body.delta)
+  })
+
   it('thắng khi đạt 100', async () => {
     const { llm } = fakeLlm(judge(PERFECT, 'Mẹ tha'))
     const res = await post(llm, { ...valid, score: 90 })

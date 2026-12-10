@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildReasons, computeDelta, emotionFromScore, NO_SIGNALS, parseJudgeTurn, type Signals } from './game'
+import type { Difficulty } from './contract'
+import { buildReasons, computeDelta, emotionFromScore, isInstantBlock, NO_SIGNALS, parseJudgeTurn, startScoreFor, type Signals } from './game'
 
 const s = (over: Partial<Signals>): Signals => ({ ...NO_SIGNALS, ...over })
 
@@ -90,5 +91,46 @@ describe('parseJudgeTurn', () => {
   })
   it.each(['', 'abc', '{"signals":{}}', '{"reply":"  "}'])('null với %j', (raw) => {
     expect(parseJudgeTurn(raw)).toBeNull()
+  })
+})
+
+describe('độ khó theo nhân vật', () => {
+  const turnsToWin = (d: Difficulty) => {
+    let score = startScoreFor(d)
+    let turns = 0
+    while (score < 100) {
+      score = Math.min(100, score + computeDelta(PERFECT, score, d))
+      turns++
+    }
+    return turns
+  }
+
+  it('điểm khởi đầu: dễ 40 · vừa 30 · khó 25', () => {
+    expect([startScoreFor('easy'), startScoreFor('medium'), startScoreFor('hard')]).toEqual([40, 30, 25])
+    expect(startScoreFor(undefined)).toBe(30)
+  })
+
+  it('dỗ hoàn hảo: dễ ≥ 3 lượt · vừa ≥ 4 · khó ≥ 5', () => {
+    expect(turnsToWin('easy')).toBeGreaterThanOrEqual(3)
+    expect(turnsToWin('medium')).toBeGreaterThanOrEqual(4)
+    expect(turnsToWin('hard')).toBeGreaterThanOrEqual(5)
+  })
+
+  it('khó thì trừ nặng hơn, dễ thì nhẹ hơn', () => {
+    const bad = s({ excuse: true })
+    expect(computeDelta(bad, 50, 'hard')).toBeLessThan(computeDelta(bad, 50, 'medium'))
+    expect(computeDelta(bad, 50, 'easy')).toBeGreaterThan(computeDelta(bad, 50, 'medium'))
+  })
+})
+
+describe('isInstantBlock: câu quá đáng = block ngay', () => {
+  it('khinh miệt kèm coi nhẹ / hỗn / chạm điều ghét thì block', () => {
+    expect(isInstantBlock(s({ contempt: true, minimize: true }))).toBe(true)
+    expect(isInstantBlock(s({ contempt: true, respect: -1 }))).toBe(true)
+    expect(isInstantBlock(s({ contempt: true, trigger: true }))).toBe(true)
+  })
+  it('khinh miệt đơn lẻ hoặc chỉ coi nhẹ thì chưa block (chỉ trừ điểm)', () => {
+    expect(isInstantBlock(s({ contempt: true }))).toBe(false)
+    expect(isInstantBlock(s({ minimize: true, trigger: true, respect: -1 }))).toBe(false)
   })
 })

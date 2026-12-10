@@ -52,3 +52,36 @@ export function toLlmHistory(history: ChatMessage[]): LlmRequest['history'] {
   if (mapped[0]?.role === 'model') mapped.unshift({ role: 'user', text: '(Người chơi vừa mở cuộc trò chuyện)' })
   return mapped
 }
+
+export const HINT_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    suggestion: { type: 'string', description: 'Một câu người chơi có thể gửi tiếp, ngôi thứ nhất' },
+    why: { type: 'string', description: 'Một câu ngắn giải thích vì sao câu đó hiệu quả' },
+  },
+  required: ['suggestion', 'why'],
+} as const
+
+export function buildHintSystemPrompt(scenario: Scenario, score: number): string {
+  return `Bạn là "Quân sư tình cảm": hóm hỉnh, tinh ý, luôn đứng về phía NGƯỜI CHƠI trong một game chat tiếng Việt.
+Người chơi đang phải dỗ "${scenario.partnerName}" hết giận. Điểm tha thứ hiện tại: ${score}/100.
+
+# Về ${scenario.partnerName}
+${scenario.persona}
+
+# Bối cảnh
+${scenario.situation}
+
+# Nhiệm vụ
+Đọc hội thoại, gợi ý MỘT câu (1–2 câu) người chơi nên gửi tiếp, viết ở ngôi người chơi, đúng xưng hô với ${scenario.partnerName}.
+- Câu gợi ý phải: nhận lỗi cụ thể theo bối cảnh, thấu hiểu cảm xúc, có hành động bù đắp rõ ràng, nhắm đúng điều nhân vật thích, tránh điều nhân vật ghét.
+- Không lặp lại câu người chơi đã nói; nếu người chơi vừa lỡ lời thì gợi ý cách gỡ.
+- "why": một câu ngắn, giọng quân sư vui vẻ, giải thích vì sao câu này ăn điểm.
+
+Chỉ trả về JSON: {"suggestion": string, "why": string}`
+}
+
+export function formatTranscript(history: ChatMessage[], partnerName: string): string {
+  if (history.length === 0) return '(Chưa có tin nhắn nào)'
+  return history.map((m) => `${m.role === 'partner' ? partnerName : 'Người chơi'}: ${m.text}`).join('\n')
+}

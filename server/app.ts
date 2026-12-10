@@ -1,13 +1,21 @@
 import express from 'express'
-import type { TurnResponse } from '../shared/contract'
+import type { HintResponse, TurnResponse } from '../shared/contract'
 import { GAME } from '../shared/contract'
-import { applyTurn, getStatus, parseAiTurn } from '../shared/game'
+import { applyTurn, getStatus, parseAiTurn, parseHint } from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import type { Llm } from './llm'
-import { buildTurnSystemPrompt, toLlmHistory, TURN_JSON_SCHEMA } from './prompt'
-import { countTurnsUsed, parseTurnRequest } from './validate'
+import {
+  buildHintSystemPrompt,
+  buildTurnSystemPrompt,
+  formatTranscript,
+  HINT_JSON_SCHEMA,
+  toLlmHistory,
+  TURN_JSON_SCHEMA,
+} from './prompt'
+import { countTurnsUsed, parseHintRequest, parseTurnRequest } from './validate'
 
 const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
+const QUAN_SU_BUSY = 'Quân sư đang uống trà, hỏi lại sau nhé'
 
 export interface AppDeps {
   llm: Llm
@@ -58,6 +66,37 @@ export function createApp(deps: AppDeps) {
     const newScore = applyTurn(score, ai.delta)
     const response: TurnResponse = { ...ai, score: newScore, status: getStatus(newScore, turnsUsed + 1) }
     res.json(response)
+  })
+
+  // Quân sư AI: chatbot hỗ trợ người chơi. Hội thoại gửi dạng transcript trong 1 tin
+  // (Quân sư là người ngoài cuộc, không phải 1 bên của cuộc chat).
+  app.post('/api/hint', async (req, res) => {
+    const parsed = parseHintRequest(req.body)
+    if (!parsed.ok) return void res.status(400).json({ error: parsed.error })
+    const { scenarioId, score, history } = parsed.value
+
+    const scenario = findScenario(scenarioId)
+    if (!scenario) return void res.status(404).json({ error: 'Không tìm thấy kịch bản' })
+
+    let raw: string
+    try {
+      raw = await deps.llm.generateJson({
+        system: buildHintSystemPrompt(scenario, score),
+        history: [],
+        message: `Hội thoại đến giờ:\n${formatTranscript(history, scenario.partnerName)}\n\nGợi ý câu tiếp theo cho người chơi.`,
+        jsonSchema: HINT_JSON_SCHEMA,
+      })
+    } catch (err) {
+      console.error('[hint] LLM lỗi:', (err as Error).message)
+      return void res.status(502).json({ error: QUAN_SU_BUSY })
+    }
+
+    const hint: HintResponse | null = parseHint(raw)
+    if (!hint) {
+      console.error('[hint] output hỏng:', raw.slice(0, 200))
+      return void res.status(502).json({ error: QUAN_SU_BUSY })
+    }
+    res.json(hint)
   })
 
   return app

@@ -64,3 +64,20 @@ export function parseTurnRequest(body: unknown): Result<ParsedTurn> {
     value: { scenarioId: scenarioId.value, score: score.value, history: history.value, message: message.value },
   }
 }
+
+export interface ParsedHint {
+  scenarioId: string
+  score: number
+  history: ChatMessage[]
+}
+
+export function parseHintRequest(body: unknown): Result<ParsedHint> {
+  const b = (body ?? {}) as Record<string, unknown>
+  const scenarioId = parseScenarioId(b.scenarioId)
+  if (!scenarioId.ok) return scenarioId
+  const score = parseScore(b.score)
+  if (!score.ok) return score
+  const history = parseHistory(b.history)
+  if (!history.ok) return history
+  return { ok: true, value: { scenarioId: scenarioId.value, score: score.value, history: history.value } }
+}

@@ -34,4 +34,11 @@ describe('ForgivenessBar', () => {
     render(<ForgivenessBar score={30} emotion="angry" />)
     expect(screen.queryByText(/^[+−]\d+$/)).not.toBeInTheDocument()
   })
+
+  it('badge delta nằm cùng dòng với số điểm, không đè lên số khi điểm cao', () => {
+    render(<ForgivenessBar score={75} emotion="softening" delta={15} deltaKey={2} />)
+    const badge = screen.getByText('+15')
+    expect(badge).not.toHaveClass('absolute')
+    expect(badge.closest('[data-testid="score-row"]')).toHaveTextContent('75/100')
+  })
 })

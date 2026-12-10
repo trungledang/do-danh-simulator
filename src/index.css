@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+/* Design tokens: A1 thay bằng token từ .stitch/DESIGN.md */
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+}

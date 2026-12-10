@@ -1,0 +1,65 @@
+// Hợp đồng dữ liệu FE <-> BE. CHỈ sửa khi cả 2 người đồng ý (xem docs/api-contract.md).
+
+export type Emotion = 'furious' | 'angry' | 'sulky' | 'softening' | 'happy'
+
+export type GameStatus = 'playing' | 'won' | 'lost'
+
+export interface Scenario {
+  id: string
+  title: string // "Người yêu giận vì quên kỷ niệm"
+  emoji: string
+  partnerName: string // tên nhân vật đang giận
+  persona: string // mô tả tính cách, dùng trong system prompt
+  situation: string // bối cảnh hiển thị cho người chơi
+  opening: string // câu mở đầu của nhân vật
+}
+
+export interface ChatMessage {
+  role: 'user' | 'partner'
+  text: string
+}
+
+// POST /api/turn
+export interface TurnRequest {
+  scenarioId: string
+  history: ChatMessage[] // các lượt TRƯỚC tin nhắn hiện tại
+  message: string // tin nhắn người chơi vừa gửi (1..500 ký tự)
+  score: number // điểm tha thứ hiện tại 0..100
+}
+
+// Thứ AI phải trả về (JSON thuần)
+export interface AiTurn {
+  reply: string
+  delta: number // số nguyên -30..+30
+  emotion: Emotion
+}
+
+export interface TurnResponse extends AiTurn {
+  score: number // điểm sau khi cộng delta (đã kẹp 0..100)
+  status: GameStatus
+}
+
+export interface ApiError {
+  error: string
+}
+
+export const GAME = {
+  START_SCORE: 20,
+  WIN_SCORE: 100,
+  LOSE_SCORE: 0,
+  MAX_TURNS: 10,
+  MAX_DELTA: 30,
+  MAX_MESSAGE_LENGTH: 500,
+} as const
+
+// POST /api/hint — "Quân sư" AI: chatbot hỗ trợ người chơi, gợi ý câu dỗ tiếp theo
+export interface HintRequest {
+  scenarioId: string
+  history: ChatMessage[]
+  score: number
+}
+
+export interface HintResponse {
+  suggestion: string // câu người chơi có thể gửi
+  why: string // 1 câu giải thích vì sao câu đó hiệu quả
+}

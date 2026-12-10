@@ -1,0 +1,42 @@
+# Dỗ Dành Simulator: luật dự án
+
+Game web: người chơi có 10 lượt chat để dỗ một nhân vật AI đang giận, kèm **Quân sư AI** gợi ý câu nói. Đây là đồ án nhóm 2 người, làm trong 2 giờ theo **Waterfall**.
+Đọc theo thứ tự: `PRD.md` → `docs/api-contract.md` → `TASKS.md` (task của bạn) → `common_errors.md`.
+
+## Stack
+React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + `@google/genai` (`server/`) · types và luật dùng chung (`shared/`) · Vitest + Testing Library + Supertest · Playwright e2e · GitHub Actions CI. Node ≥ 22.
+
+## Lệnh
+- `npm run dev`: chạy web :5173 và api :3001. Chưa có `GEMINI_API_KEY` thì tự dùng mock LLM.
+- `npm run check`: lint, typecheck, unit test. **Phải xanh trước mỗi commit.**
+- `npm run e2e`: Playwright, luôn chạy với `LLM_MODE=mock`.
+
+## Waterfall: các stage và cổng chuyển stage
+1. **Requirements:** `PRD.md` (đã xong). Đổi phạm vi thì ghi vào `DECISIONS.md`.
+2. **Design:** `docs/flows/*.md` (Mermaid), `docs/screens/*.md`, `docs/design-rules.md` → Google Stitch → `.stitch/DESIGN.md` → token đưa vào `src/index.css`. Chưa có DESIGN.md thì **không** code UI.
+3. **Implementation:** làm từng task trong `TASKS.md`. Mỗi task đi theo chu trình: viết test trước (TDD) → code → `npm run check` xanh → commit → PR.
+4. **Testing:** unit (`*.test.ts[x]` đặt cạnh code), API (supertest), e2e (`e2e/`). CI phải xanh mới được merge.
+5. **Delivery:** README có ảnh chụp màn hình, tag `v1.0`.
+
+## Luật code
+- **Hợp đồng:** `shared/contract.ts` là nguồn sự thật duy nhất cho dữ liệu FE↔BE. Sửa nó phải sửa kèm `docs/api-contract.md` trong cùng PR, và báo người còn lại.
+- **Luật game** chỉ nằm trong `shared/game.ts`, gồm các hàm thuần. UI và server chỉ gọi lại, không tự tính điểm.
+- **LLM** chỉ đi qua interface `Llm` (`server/llm.ts`). Route nhận `Llm` qua `createApp({ llm })` để test có thể tiêm mock. Không gọi Gemini ở frontend, không để key trong code.
+- Output của AI là dữ liệu chưa tin cậy: parse rồi validate, kẹp `delta`, nếu hỏng thì trả 502. Không bao giờ để crash.
+- Test **không** gọi Gemini thật. Test prompt bằng tay qua `npm run dev` với key thật.
+- UI: chỉ dùng token trong `@theme` (`src/index.css`), không hard-code mã màu. Mỗi component một file trong `src/components/`, kèm `*.test.tsx`. Văn bản hiển thị bằng tiếng Việt.
+- Giữ nhỏ: không thêm thư viện state hay router (3 màn dùng `useState` là đủ). Muốn thêm dependency thì ghi lý do vào `DECISIONS.md`.
+
+## Git
+- Không commit thẳng `main`. Mỗi task một nhánh: `feat/<task-id>-<tên>`, ví dụ `feat/B1-game-logic`, `design/A1-stitch`, `test/B4-e2e`.
+- Commit theo Conventional Commits, ví dụ `feat(chat): thanh điểm tha thứ`. Commit nhỏ, mỗi commit đều xanh.
+- PR nhỏ, merge sớm (squash). Người còn lại xem nhanh 1 lượt. Xung đột ở `shared/` thì hai người cùng giải quyết.
+
+## Skills và MCP của dự án
+- Skill `do-danh-ui`: quy ước UI và cách lấy design từ Stitch. Đọc trước khi làm bất kỳ component nào.
+- Skill `add-scenario`: thêm kịch bản mới kèm test.
+- MCP (`.mcp.json`): `stitch` (thiết kế màn hình, cần biến `STITCH_API_KEY`), `playwright` (tự mở trình duyệt kiểm tra UI), `context7` (tra docs mới của React, Vite, Tailwind, Express, @google/genai).
+- Skill ngoài nên cài: `google-labs-code/stitch-skills` (xem README), `frontend-design`, `tdd`.
+
+## Khi gặp lỗi
+Sửa xong thì thêm một mục vào `common_errors.md` gồm: triệu chứng → nguyên nhân → cách sửa. Đọc file này ở đầu mỗi phiên.

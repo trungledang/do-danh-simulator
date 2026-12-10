@@ -1,0 +1,81 @@
+import { GoogleGenAI } from '@google/genai'
+
+// Lớp mỏng bọc LLM để: (1) đổi model dễ, (2) test không cần gọi API thật.
+export interface LlmRequest {
+  system: string
+  history: { role: 'user' | 'model'; text: string }[]
+  message: string
+  jsonSchema?: unknown // JSON Schema cho output có cấu trúc
+}
+
+export interface Llm {
+  generateJson(req: LlmRequest): Promise<string>
+}
+
+// Đo 2026-12-10: gemini-3.5-flash (thinking mặc định) ~55s/lượt -> quá chậm cho chat.
+// 3.5-flash-lite ~1.6s. Khi model chính quá tải (503/429) thì thử model dự phòng.
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+export const FALLBACK_MODEL = 'gemini-2.5-flash-lite'
+
+function isOverloaded(err: unknown): boolean {
+  const status = (err as { status?: number })?.status
+  return status === 503 || status === 429
+}
+
+export function createGeminiLlm(apiKey: string, model: string, fallback = FALLBACK_MODEL): Llm {
+  const ai = new GoogleGenAI({ apiKey })
+  return {
+    async generateJson(req) {
+      try {
+        return await callModel(ai, model, req)
+      } catch (err) {
+        if (!isOverloaded(err) || fallback === model) throw err
+        console.warn(`[llm] ${model} quá tải -> thử ${fallback}`)
+        return callModel(ai, fallback, req)
+      }
+    },
+  }
+}
+
+async function callModel(
+  ai: GoogleGenAI,
+  model: string,
+  { system, history, message, jsonSchema }: LlmRequest,
+): Promise<string> {
+    const res = await ai.models.generateContent({
+      model,
+      contents: [
+        ...history.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+        { role: 'user', parts: [{ text: message }] },
+      ],
+      config: {
+        systemInstruction: system,
+        responseMimeType: 'application/json',
+        ...(jsonSchema ? { responseJsonSchema: jsonSchema } : {}),
+        temperature: 0.9,
+      },
+    })
+    return res.text ?? ''
+}
+
+// Mock tất định: dùng cho dev không có key, e2e test và CI.
+export function createMockLlm(): Llm {
+  return {
+    async generateJson({ message }) {
+      const sorry = /xin lỗi|sorry|thương|yêu/i.test(message)
+      return JSON.stringify({
+        reply: sorry ? '[mock] Thôi được, nói tiếp đi...' : '[mock] Nói vậy mà nghe được à?',
+        delta: sorry ? 25 : -10,
+        emotion: sorry ? 'softening' : 'angry',
+      })
+    },
+  }
+}
+
+export function createLlmFromEnv(env = process.env): Llm {
+  if (env.LLM_MODE === 'mock' || !env.GEMINI_API_KEY) {
+    if (env.LLM_MODE !== 'mock') console.warn('[llm] GEMINI_API_KEY trống -> dùng mock LLM')
+    return createMockLlm()
+  }
+  return createGeminiLlm(env.GEMINI_API_KEY, env.GEMINI_MODEL ?? DEFAULT_MODEL)
+}

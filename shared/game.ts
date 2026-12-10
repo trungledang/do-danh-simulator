@@ -161,6 +161,25 @@ export interface JudgeTurn {
   signals: Signals
 }
 
+// #25: AI có lúc lan man 1000+ ký tự dù prompt bảo ≤ 2 câu. Reply phải lọt giới hạn history của server
+// (validate.ts MAX_HISTORY_TEXT = 1000), không thì lượt sau bị 400 và ván bị kẹt. Cắt ở ranh giới câu cho tự nhiên.
+export const MAX_REPLY_LENGTH = 400
+
+export function clampReply(text: string, max: number = MAX_REPLY_LENGTH): string {
+  const t = text.trim()
+  if (t.length <= max) return t
+  const head = t.slice(0, max)
+  let cut = -1
+  for (const m of head.matchAll(/[.!?…](?=\s|$)|\n/g)) {
+    const end = m[0] === '\n' ? m.index : m.index + 1
+    if (end >= max * 0.3) cut = end
+  }
+  if (cut > 0) return head.slice(0, cut).trimEnd()
+  const room = t.slice(0, max - 1)
+  const space = room.lastIndexOf(' ')
+  return (space > 0 ? room.slice(0, space) : room).trimEnd() + '…'
+}
+
 // Output LLM: { signals: {...}, reply }. Sai kiểu → mặc định an toàn (0/false), không throw.
 export function parseJudgeTurn(raw: string): JudgeTurn | null {
   const data = parseJsonObject(raw)
@@ -169,7 +188,7 @@ export function parseJudgeTurn(raw: string): JudgeTurn | null {
   if (typeof reply !== 'string' || reply.trim() === '') return null
   const sig = (typeof data.signals === 'object' && data.signals !== null ? data.signals : {}) as Record<string, unknown>
   return {
-    reply: reply.trim(),
+    reply: clampReply(reply),
     signals: {
       responsibility: level(sig.responsibility),
       empathy: level(sig.empathy),

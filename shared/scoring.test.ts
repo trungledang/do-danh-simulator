@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty } from './contract'
-import { buildReasons, computeDelta, emotionFromScore, isInstantBlock, NO_SIGNALS, parseJudgeTurn, startScoreFor, type Signals } from './game'
+import { buildReasons, clampReply, computeDelta, emotionFromScore, isInstantBlock, MAX_REPLY_LENGTH, NO_SIGNALS, parseJudgeTurn, startScoreFor, type Signals } from './game'
+import { GAME } from './contract'
 
 const s = (over: Partial<Signals>): Signals => ({ ...NO_SIGNALS, ...over })
 
@@ -91,6 +92,36 @@ describe('parseJudgeTurn', () => {
   })
   it.each(['', 'abc', '{"signals":{}}', '{"reply":"  "}'])('null với %j', (raw) => {
     expect(parseJudgeTurn(raw)).toBeNull()
+  })
+  it('#25: reply quá dài (AI lan man 1000+ ký tự) bị kẹp, để history lượt sau không bị 400', () => {
+    const long = 'nếu sáng mai có vấn đề gì về máy chiếu, đừng có hỏi tui. '.repeat(20)
+    const out = parseJudgeTurn(JSON.stringify({ reply: long }))!
+    expect(out.reply.length).toBeLessThanOrEqual(MAX_REPLY_LENGTH)
+  })
+})
+
+describe('clampReply (#25)', () => {
+  it('ngắn thì giữ nguyên', () => expect(clampReply('Hừ, nói tiếp đi.')).toBe('Hừ, nói tiếp đi.'))
+
+  it('dài thì cắt ở ranh giới câu gần nhất, không cắt giữa câu', () => {
+    const text = 'Câu một rất dài nè. ' + 'x'.repeat(30) + '! Câu ba bị cắt bỏ luôn nha.'
+    expect(clampReply(text, 55)).toBe('Câu một rất dài nè. ' + 'x'.repeat(30) + '!')
+  })
+
+  it('cắt theo xuống dòng như một ranh giới', () => {
+    expect(clampReply('dòng đầu\ndòng hai khá là dài dòng', 20)).toBe('dòng đầu')
+  })
+
+  it('không có ranh giới câu thì cắt ở khoảng trắng và thêm …', () => {
+    const out = clampReply('một hai ba bốn năm sáu bảy tám chín mười', 20)
+    expect(out.endsWith('…')).toBe(true)
+    expect(out.length).toBeLessThanOrEqual(20)
+    expect(out).toBe('một hai ba bốn năm…')
+  })
+
+  it('kết quả luôn lọt giới hạn history của server', () => {
+    expect(MAX_REPLY_LENGTH).toBeLessThan(1000)
+    expect(MAX_REPLY_LENGTH).toBeLessThanOrEqual(GAME.MAX_MESSAGE_LENGTH)
   })
 })
 

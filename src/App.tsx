@@ -1,41 +1,307 @@
-import { useState } from 'react'
-import type { Scenario } from '../shared/contract'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Me, SavedGame, Scenario } from '../shared/contract'
+import { findScenario } from '../shared/scenarios'
+import AuthScreen from './components/auth/AuthScreen'
+import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
+import ConfirmDialog from './components/ConfirmDialog'
+import PlayerBadge from './components/PlayerBadge'
 import ResultScreen from './components/ResultScreen'
+import ResumeCard from './components/ResumeCard'
 import ScenarioPicker from './components/ScenarioPicker'
+import { getCurrentGame, getMe, logout, startGame } from './lib/api'
+import { errorMessage, hasStatus } from './lib/apiError'
+import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
+import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
 
-// 3 màn bằng useState, không router (CLAUDE.md).
+// Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
 type Screen =
-  | { name: 'pick' }
-  | { name: 'chat'; scenario: Scenario; round: number }
-  | { name: 'result'; scenario: Scenario; result: GameResult; round: number }
+  | { name: 'loading' | 'welcome' | 'pick' }
+  | { name: 'auth'; mode: AuthMode; isVerifying?: boolean; notice?: string }
+  | { name: 'chat'; scenario: Scenario; round: number; game?: SavedGame }
+  | { name: 'result'; scenario: Scenario; result: GameResult }
+
+function toRoute(screen: Screen): Route | null {
+  switch (screen.name) {
+    case 'loading':
+      return null
+    case 'auth':
+      return screen.isVerifying ? { name: 'verify' } : { name: 'auth', mode: screen.mode }
+    case 'chat':
+      return { name: 'chat', scenarioId: screen.scenario.id }
+    default:
+      return { name: screen.name }
+  }
+}
 
 function App() {
-  const [screen, setScreen] = useState<Screen>({ name: 'pick' })
-  const pick = () => setScreen({ name: 'pick' })
+  const [screen, setScreen] = useState<Screen>({ name: 'loading' })
+  const [user, setUser] = useState<Me | null>(null)
+  const [hasAccounts, setHasAccounts] = useState(false)
+  const [googleClientId, setGoogleClientId] = useState<string>()
+  const [currentGame, setCurrentGame] = useState<SavedGame | null>(null)
+  const [scenarioToConfirm, setScenarioToConfirm] = useState<Scenario | null>(null)
+  const [alert, setAlert] = useState('')
 
-  if (screen.name === 'pick') {
-    return <ScenarioPicker onSelect={(scenario) => setScreen({ name: 'chat', scenario, round: 0 })} />
+  const [isLeavingGame, setIsLeavingGame] = useState(false)
+  const hasUnsavedGame = useRef(false) // khách đã nhắn ít nhất một tin
+  const lastResult = useRef<Screen | null>(null) // để Back/Forward mở lại được màn kết quả
+  const addressVersion = useRef(0)
+  const round = useRef(0)
+  const nextRound = () => ++round.current // mỗi ván một số, để ChatScreen bắt đầu lại từ đầu
+
+  function open(next: Screen, isReplacing = false) {
+    addressVersion.current++
+    setAlert('')
+    setScenarioToConfirm(null)
+    setScreen(next)
+    const route = toRoute(next)
+    if (route) setAddress(route, isReplacing)
   }
 
-  if (screen.name === 'chat') {
-    return (
-      <ChatScreen
-        key={screen.round}
-        scenario={screen.scenario}
-        onBack={pick}
-        onFinish={(result) => setScreen({ ...screen, name: 'result', result })}
-      />
-    )
+  /** Nút ← trong game đi cùng đường với Back của trình duyệt. Không có màn trước thì mở `fallback`. */
+  function goBack(fallback: Screen) {
+    if (canGoBack()) history.back()
+    else open(fallback, true)
+  }
+
+  /** Mở màn theo địa chỉ hiện tại. Màn không mở được (hết phiên, mất ván) thì về màn đầu. */
+  async function openFromAddress(me: Me | null, canSignIn: boolean) {
+    const version = ++addressVersion.current
+    const route = parsePath(location.pathname)
+    const isSignedOut = canSignIn && !me
+    const home: Screen = { name: isSignedOut && !hasChosenGuest() ? 'welcome' : 'pick' }
+
+    if (route.name === 'welcome' && isSignedOut) return open({ name: 'welcome' }, true)
+    if (route.name === 'auth' && isSignedOut) return open({ name: 'auth', mode: route.mode }, true)
+    if (route.name === 'verify' && isSignedOut && screen.name === 'auth') return open({ ...screen, isVerifying: true }, true)
+    if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
+    if (route.name === 'chat' && me) {
+      setScreen({ name: 'loading' })
+      const game = await getCurrentGame().then((res) => res.game, () => null)
+      if (version !== addressVersion.current) return // đã sang màn khác trong lúc chờ
+      const scenario = game && findScenario(game.scenarioId)
+      if (scenario && scenario.id === route.scenarioId)
+        return open({ name: 'chat', scenario: { ...scenario, difficulty: game.difficulty }, round: nextRound(), game }, true)
+    }
+    open(home, true)
+  }
+
+  const start = useEffectEvent((me: Me | null, canSignIn: boolean) => void openFromAddress(me, canSignIn))
+  useEffect(() => {
+    getMe()
+      .then((me) => {
+        setUser(me.user)
+        setHasAccounts(me.accountsEnabled)
+        setGoogleClientId(me.googleClientId)
+        start(me.user, me.accountsEnabled)
+      })
+      .catch(() => start(null, false)) // phần tài khoản hỏng thì vẫn chơi được như khách
+  }, [])
+
+  const handlePopState = useEffectEvent(() => {
+    if (addressVersion.current === 0) return // /api/me chưa trả lời, lát nữa đọc địa chỉ sau
+    if (screen.name === 'chat' && hasUnsavedGame.current) {
+      setAddress({ name: 'chat', scenarioId: screen.scenario.id }) // Back đã đổi địa chỉ, trả lại rồi mới hỏi
+      setIsLeavingGame(true)
+      return
+    }
+    void openFromAddress(user, hasAccounts)
+  })
+  useEffect(() => {
+    const listener = () => handlePopState()
+    window.addEventListener('popstate', listener)
+    return () => window.removeEventListener('popstate', listener)
+  }, [])
+
+  // Mỗi lần về màn chọn thì hỏi lại server: ván có thể vừa xong ở máy khác.
+  const isPicking = screen.name === 'pick'
+  useEffect(() => {
+    if (!isPicking || !user) return
+    let isStale = false
+    getCurrentGame()
+      .then((res) => {
+        if (!isStale) setCurrentGame(res.game)
+      })
+      .catch(() => {}) // không có thẻ "Chơi tiếp" thì vẫn chọn kịch bản được
+    return () => {
+      isStale = true
+    }
+  }, [isPicking, user])
+
+  function playAsGuest() {
+    rememberGuest()
+    open({ name: 'pick' })
+  }
+
+  const goToAuth = (mode: AuthMode, notice?: string) => open({ name: 'auth', mode, notice })
+
+  function handleSignedIn(me: Me) {
+    setUser(me)
+    setCurrentGame(null)
+    open({ name: 'pick' }, true)
+  }
+
+  function handleSessionExpired() {
+    setUser(null)
+    goToAuth('login', 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.')
+  }
+
+  function leaveGame() {
+    hasUnsavedGame.current = false
+    setIsLeavingGame(false)
+    setCurrentGame(null)
+    goBack({ name: 'pick' })
+  }
+
+  /** Khách: vào chơi luôn. Đã đăng nhập: server tạo ván và giữ điểm. */
+  async function play(scenario: Scenario, replaceCurrent = false) {
+    const isReplay = screen.name === 'result' // Back từ ván mới phải về màn chọn, không về kết quả cũ
+    setAlert('')
+    setScenarioToConfirm(null)
+    hasUnsavedGame.current = false
+    if (!user) return open({ name: 'chat', scenario, round: nextRound() }, isReplay)
+    try {
+      const { game } = await startGame({ scenarioId: scenario.id, difficulty: scenario.difficulty, replaceCurrent })
+      open({ name: 'chat', scenario: { ...scenario, difficulty: game.difficulty }, round: nextRound(), game }, isReplay)
+    } catch (err) {
+      if (hasStatus(err, 401)) handleSessionExpired()
+      else if (hasStatus(err, 409)) setScenarioToConfirm(scenario)
+      else setAlert(errorMessage(err))
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch (err) {
+      return setAlert(errorMessage(err)) // chưa thoát thật thì không được giả vờ là đã thoát
+    }
+    forgetGuest()
+    setUser(null)
+    setCurrentGame(null)
+    lastResult.current = null
+    open({ name: 'welcome' })
+  }
+
+  function renderResumeCard() {
+    const scenario = currentGame && findScenario(currentGame.scenarioId)
+    if (!currentGame || !scenario) return null
+    const resumed = { ...scenario, difficulty: currentGame.difficulty }
+    const resume = () => open({ name: 'chat', scenario: resumed, round: nextRound(), game: currentGame })
+    return <ResumeCard scenario={scenario} game={currentGame} onResume={resume} />
+  }
+
+  function renderScreen() {
+    switch (screen.name) {
+      case 'loading':
+        return (
+          <div role="status" aria-label="Đang mở game" className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 py-6">
+            <div className="mx-auto mb-4 h-16 w-64 rounded-card bg-surface-high motion-safe:animate-pulse" />
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-28 rounded-card bg-surface-high motion-safe:animate-pulse" />
+            ))}
+          </div>
+        )
+      case 'welcome':
+        return (
+          <WelcomeScreen
+            onRegister={() => goToAuth('register')}
+            onLogin={() => goToAuth('login')}
+            onPlayAsGuest={playAsGuest}
+          />
+        )
+      case 'auth':
+        return (
+          <AuthScreen
+            mode={screen.mode}
+            // Đăng nhập <-> tạo tài khoản là hai mặt của một form: Back đi thẳng ra ngoài
+            onModeChange={(mode) => open({ name: 'auth', mode }, mode !== 'forgot')}
+            isVerifying={screen.isVerifying ?? false}
+            onVerifyStart={() => open({ ...screen, isVerifying: true })}
+            notice={screen.notice}
+            googleClientId={googleClientId}
+            onSignedIn={handleSignedIn}
+            onBack={() =>
+              goBack(screen.mode === 'forgot' ? { name: 'auth', mode: 'login' } : { name: hasChosenGuest() ? 'pick' : 'welcome' })
+            }
+            onPlayAsGuest={playAsGuest}
+          />
+        )
+      case 'pick':
+        return (
+          <ScenarioPicker
+            onSelect={(scenario) => void play(scenario)}
+            playerBadge={
+              hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onLogout={() => void handleLogout()} />
+            }
+            resumeCard={renderResumeCard()}
+          />
+        )
+      case 'chat':
+        return (
+          <ChatScreen
+            key={screen.round}
+            scenario={screen.scenario}
+            game={screen.game}
+            onSend={() => {
+              hasUnsavedGame.current = !user
+            }}
+            onBack={() => (hasUnsavedGame.current ? setIsLeavingGame(true) : leaveGame())}
+            onFinish={(result) => {
+              hasUnsavedGame.current = false
+              setIsLeavingGame(false)
+              const next: Screen = { name: 'result', scenario: screen.scenario, result }
+              lastResult.current = next
+              open(next, true)
+            }}
+          />
+        )
+      case 'result':
+        return (
+          <ResultScreen
+            scenario={screen.scenario}
+            result={screen.result}
+            onReplay={() => void play(screen.scenario)}
+            onPick={leaveGame}
+            onRegister={hasAccounts && !user ? () => goToAuth('register') : undefined}
+          />
+        )
+    }
   }
 
   return (
-    <ResultScreen
-      scenario={screen.scenario}
-      result={screen.result}
-      onReplay={() => setScreen({ name: 'chat', scenario: screen.scenario, round: screen.round + 1 })}
-      onPick={pick}
-    />
+    <>
+      {renderScreen()}
+      {alert && (
+        <p
+          role="alert"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-[448px] rounded-card bg-emotion-furious-soft px-4 py-3 text-center text-sm font-semibold text-emotion-furious shadow-card"
+        >
+          ⚠️ {alert}
+        </p>
+      )}
+      {isLeavingGame && (
+        <ConfirmDialog
+          title="Bỏ ván này?"
+          description="Bạn đang chơi với tư cách khách, rời màn này là mất ván."
+          confirmLabel="Bỏ ván"
+          cancelLabel="Chơi tiếp"
+          onConfirm={leaveGame}
+          onCancel={() => setIsLeavingGame(false)}
+        />
+      )}
+      {scenarioToConfirm && (
+        <ConfirmDialog
+          title="Bỏ ván đang dở?"
+          description="Ván cũ sẽ mất và không tính là thua."
+          confirmLabel="Bỏ ván cũ"
+          cancelLabel="Giữ ván cũ"
+          onConfirm={() => void play(scenarioToConfirm, true)}
+          onCancel={() => setScenarioToConfirm(null)}
+        />
+      )}
+    </>
   )
 }
 

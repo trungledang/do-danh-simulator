@@ -23,3 +23,12 @@
 | 2026-12-12 | Đăng nhập bằng email + mật khẩu, xác nhận email bằng mã 6 số (không dùng link) | Phong yêu cầu xác nhận email; mã giữ người chơi ở nguyên trong game và không cần router |
 | 2026-12-12 | Lưu trữ bằng `node:sqlite` có sẵn trong Node | Không thêm dependency; đã thử chạy với Vitest và tsc. Đánh đổi: còn in cảnh báo experimental, cần Node ≥ 22.13 |
 | 2026-12-12 | Gửi email bằng `nodemailer` qua SMTP (thêm ở V2) | Gmail + App Password gửi được cho mọi người, 500 người nhận/ngày; Resend chưa có tên miền thì chỉ gửi được cho chính mình. SMTP nên đổi nhà cung cấp không phải sửa code |
+| 2026-12-12 | `Store` dùng hàm đồng bộ | `node:sqlite` đồng bộ nên mỗi thao tác không bị request khác chen ngang, code và test đơn giản hơn. Đổi sang DB qua mạng sau này sẽ phải chuyển interface sang async |
+| 2026-12-12 | DB hỏng thì tắt tài khoản chứ không dừng server | Khách vẫn chơi được như v1; lỗi ghi ra log để sửa |
+| 2026-12-12 | Khoá đăng nhập theo cặp email + IP, không theo email | Khoá theo email thì người lạ cố tình gõ sai là khoá được chủ tài khoản. Giới hạn theo IP để rộng (100) vì cả lớp có thể chung một mạng |
+| 2026-12-12 | Quên mật khẩu không báo khi gửi email lỗi | Báo lỗi sẽ làm lộ email nào có tài khoản. Đăng ký thì báo được vì email nào cũng được gửi |
+| 2026-12-12 | Giới hạn gọi AI: 10 lần/phút mỗi tài khoản, 30 lần/phút mỗi IP khách | Một người chơi nhanh cũng chỉ khoảng 6 lượt/phút. IP để rộng hơn vì cả lớp có thể chung một mạng. Groq miễn phí chỉ chịu được ~4 lượt/phút mỗi model, nên đây là chống phá, không phải chống hết quota. Đổi bằng `AI_LIMIT_USER`, `AI_LIMIT_GUEST_IP` |
+| 2026-12-12 | Bỏ ván giữa chừng không tính thua | Theo PRD US15. Đánh đổi: sắp thua thì bỏ ván để giữ chuỗi thắng được. Chấp nhận vì không có bảng xếp hạng |
+| 2026-12-13 | Đăng nhập Google bằng ID token, kiểm tra ở server với `google-auth-library` | Chỉ cần Client ID công khai, không phải giữ Client Secret. Thư viện đã có sẵn trong `node_modules` (đi kèm `@google/genai`) nên không tải thêm gì |
+| 2026-12-13 | Nhận người theo mã Google `sub`; chỉ nhận email Google bảo đảm chủ sở hữu (Gmail, Workspace) | Google khuyến cáo: email khác có thể đã đổi chủ. Nếu cứ nối theo email thì người lạ chiếm được tài khoản có sẵn |
+| 2026-12-13 | Mỗi màn một địa chỉ bằng History API, không thêm thư viện router (F34) | Phong chơi thử thấy địa chỉ không đổi và nút Back thoát khỏi game. Chỉ có 8 địa chỉ, khoảng 40 dòng code là đủ. Khi đưa lên mạng, server phải trả `index.html` cho mọi địa chỉ không phải `/api` |

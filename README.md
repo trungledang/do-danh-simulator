@@ -118,7 +118,7 @@ npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 | Yêu cầu môn học | Trong repo |
 |---|---|
 | CLAUDE.md ghi luật và phương pháp | [`CLAUDE.md`](CLAUDE.md): Waterfall 5 stage có điều kiện chuyển stage, luật code, quy ước Git |
-| Skills | `.claude/skills/do-danh-ui` (từ Stitch đến component có test), `.claude/skills/add-scenario` (thêm và cân bằng nhân vật); cùng `google-labs-code/stitch-skills` |
+| Skills | `.claude/skills/do-danh-ui` (từ Stitch đến component có test), `.claude/skills/add-scenario` (thêm và cân bằng nhân vật); `.claude/skills/do-danh-account` (luật bảo mật tài khoản); cùng `stitch::generate-design` và `frontend-design` |
 | MCP | [`.mcp.json`](.mcp.json): Stitch (thiết kế), Playwright (kiểm tra UI), Context7 (tra docs) |
 | Design system theo Stitch | `docs/design-rules.md` + `docs/screens/*.md` → Stitch → `.stitch/DESIGN.md` → token Tailwind |
 | Chia việc, nhánh riêng | Issue #1–#8, mỗi task một nhánh và một PR, squash merge |

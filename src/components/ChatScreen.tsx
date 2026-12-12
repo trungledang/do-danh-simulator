@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { GAME, type ChatMessage, type Emotion, type GameStatus, type Scenario, type TurnResponse } from '../../shared/contract'
+import { GAME, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
+import { hasStatus } from '../lib/apiError'
+import { ICON_BUTTON } from '../lib/buttonStyles'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
 import ChatBubble from './ChatBubble'
@@ -20,23 +22,25 @@ export interface GameResult {
 
 interface Props {
   scenario: Scenario
+  /** ván do server giữ điểm (đã đăng nhập), mới hoặc chơi tiếp; không có = khách */
+  game?: SavedGame
   onFinish: (result: GameResult) => void
   onBack: () => void
+  /** người chơi vừa gửi một tin: từ đây rời màn là mất công */
+  onSend?: () => void
   /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
   pacing?: Pacing
 }
 
 type Phase = 'idle' | 'seen' | 'typing'
 
-type Line = ChatMessage & { reasons?: string[] }
-
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
-export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_PACING }: Props) {
-  const [lines, setLines] = useState<Line[]>([{ role: 'partner', text: scenario.opening }])
-  const startScore = startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
+export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, pacing = REAL_PACING }: Props) {
+  const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
+  const startScore = game?.score ?? startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
   const [score, setScore] = useState<number>(startScore)
-  const [turnsUsed, setTurnsUsed] = useState(0)
+  const [turnsUsed, setTurnsUsed] = useState(game?.turnsUsed ?? 0)
   // Lượt đầu chưa có response: dùng đúng hàm của backend (shared/game.ts). Sau đó LẤY TỪ RESPONSE.
   const [emotion, setEmotion] = useState<Emotion>(emotionFromScore(startScore))
   const [lastDelta, setLastDelta] = useState<number | undefined>()
@@ -69,7 +73,12 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
     setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
-    const request = postTurn({ scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty })
+    onSend?.()
+    const request = postTurn(
+      game
+        ? { gameId: game.gameId, message }
+        : { scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty },
+    )
     request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
 
     await sleep(pacing.seenMs)
@@ -80,11 +89,12 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     let res: TurnResponse
     try {
       res = await request
-    } catch {
+    } catch (err) {
       if (!alive.current) return
       setLines((prev) => prev.slice(0, -1)) // không trừ lượt, trả tin về ô nhập
       setInput((cur) => cur || message)
-      setError(ERROR_TOAST)
+      // Nhắn quá nhanh, phiên hết hạn, ván không còn: câu của server nói rõ phải làm gì
+      setError(hasStatus(err, 401, 404, 409, 429) ? err.message : ERROR_TOAST)
       setPhase('idle')
       return
     }
@@ -120,7 +130,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
             type="button"
             onClick={onBack}
             aria-label="Quay lại chọn kịch bản"
-            className="grid size-11 shrink-0 place-items-center rounded-chip text-xl text-ink hover:bg-surface-high"
+            className={ICON_BUTTON}
           >
             ←
           </button>
@@ -176,6 +186,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
       <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
         <HintPanel
           scenarioId={scenario.id}
+          gameId={game?.gameId}
           history={lines.map(({ role, text }) => ({ role, text }))}
           score={score}
           disabled={pending}
@@ -205,7 +216,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
         <button
           type="submit"
           disabled={!canSend}
-          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
         >
           Gửi
         </button>

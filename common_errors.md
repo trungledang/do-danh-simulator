@@ -29,7 +29,7 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## `npm run dev` báo lỗi `vite:command-lock`, hoặc e2e chạy nhầm server cũ (Windows)
 - Triệu chứng: `npm run dev` lỗi `vite:command-lock`, hoặc `localhost:3001` vẫn trả `[mock]` dù đã bỏ `LLM_MODE`. E2e có thể hỏng khó hiểu vì Playwright `reuseExistingServer` dùng lại server cũ (code cũ, có khi là AI thật).
 - Nguyên nhân: tắt `npm run dev` (concurrently + `tsx watch`) bằng cách kill tiến trình cha thì tiến trình con `vite` / `tsx` vẫn sống và giữ cổng 5173 / 3001.
-- Cách sửa: `netstat -ano | findstr LISTENING | findstr ":5173 :3001"` rồi `taskkill /F /T /PID <pid>`. PID của Vite cũng có trong `node_modules/.vite/lock/*.json`. Trước khi chạy `npm run e2e`, đảm bảo 2 cổng này đang trống.
+- Cách sửa: `netstat -ano | findstr LISTENING | findstr ":5173 :3001"` rồi `taskkill /F /T /PID <pid>`. PID của Vite cũng có trong `node_modules/.vite/lock/*.json`. E2e nay chạy cổng riêng (5183/3101) và không dùng lại server cũ, nên không còn chạy nhầm. Nếu Playwright báo cổng bận thì tắt tiến trình sót ở 2 cổng đó.
 
 ## Chơi thật bằng AI: sau một lượt thì mọi request bị 400 "history có tin nhắn không hợp lệ" (#25)
 - Triệu chứng: ván bị kẹt, gửi tin hay hỏi Quân sư đều lỗi. Chỉ xảy ra với AI thật, mock không tái hiện được.
@@ -40,3 +40,11 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: Quân sư gợi ý xưng "tao" với Khánh, bộ chấm gắn `contempt` + `respect: -1`, `isInstantBlock` cho điểm về 0.
 - Nguyên nhân: Quân sư không biết người chơi nên xưng hô thế nào; bộ chấm coi tự chê mình/xưng suồng sã là khinh miệt; luật block không xét lời xin lỗi.
 - Cách sửa: `PersonaProfile.playerAddress` đưa vào cả prompt Quân sư lẫn bộ chấm; định nghĩa `contempt` chỉ là coi thường NGƯỜI KIA; `isInstantBlock` không bao giờ block khi có `responsibility` hoặc `repair`. Kiểm tra bằng AI thật: 5/5 gợi ý của Quân sư gửi đi đều được cộng điểm, không block.
+
+## Windows báo EPERM khi xoá hoặc thay file `.db`
+- Nguyên nhân: kết nối `DatabaseSync` còn mở giữ khoá file, kể cả khi bước mở DB ném lỗi giữa chừng.
+- Cách sửa: luôn `db.close()` trong nhánh lỗi (xem `createSqliteStore`), và test phải đóng store trước khi dọn thư mục.
+
+## Rê chuột lên nút mà không thấy gì, nhìn như nút hỏng
+- Nguyên nhân: Tailwind 4 trả con trỏ của `<button>` về mũi tên mặc định; nhiều nút tự viết class mà quên `hover:`.
+- Cách sửa: đặt lại `cursor: pointer` trong `@layer base` (`src/index.css`), và lấy kiểu nút từ `src/lib/buttonStyles.ts` thay vì viết lại từng chỗ.

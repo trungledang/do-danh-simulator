@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
-import type { Scenario } from '../shared/contract'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Me, SavedGame, Scenario } from '../shared/contract'
 import App from './App'
+import { getCurrentGame, getMe, getScenarios, login, logout, postTurn, register, startGame } from './lib/api'
+import { ApiRequestError } from './lib/apiError'
+import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
 
 const scenario: Scenario = {
   id: 's1',
@@ -14,45 +17,284 @@ const scenario: Scenario = {
   situation: 'Bối cảnh',
   opening: 'Con ra đây.',
 }
-vi.mock('./lib/api', () => ({
-  getScenarios: vi.fn(async () => [scenario]),
-  postHint: vi.fn(),
-  postTurn: vi.fn(async () => ({
-    reply: 'Thôi được rồi, mẹ tha.',
-    delta: 30,
-    emotion: 'happy',
-    score: 100,
-    status: 'won',
-    reasons: ['✓ Nhận lỗi cụ thể'],
-    secretWish: 'Muốn con gọi điện hỏi han',
-  })),
-}))
+vi.mock('./lib/api')
+const won = {
+  reply: 'Thôi được rồi, mẹ tha.',
+  delta: 30,
+  emotion: 'happy',
+  score: 100,
+  status: 'won',
+  reasons: ['✓ Nhận lỗi cụ thể'],
+  secretWish: 'Muốn con gọi điện hỏi han',
+} as const
 vi.mock('./lib/pacing', () => ({
   REAL_PACING: { seenMs: 0, typingMs: () => 0 },
   sleep: (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms))),
 }))
 
-it('mở đầu ở màn chọn kịch bản', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
+const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com' }
+const savedGame: SavedGame = {
+  gameId: 'g1',
+  scenarioId: 'me-diem-thap',
+  difficulty: 'medium',
+  score: 49,
+  turnsUsed: 1,
+  history: [
+    { role: 'partner', text: 'Con ra đây.' },
+    { role: 'user', text: 'Con xin lỗi' },
+    { role: 'partner', text: 'Nói tiếp đi.', reasons: ['✓ Nhận lỗi cụ thể'] },
+  ],
+}
+const newGame: SavedGame = { ...savedGame, scenarioId: 's1', score: 30, turnsUsed: 0, history: [{ role: 'partner', text: 'Con ra đây.' }] }
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  localStorage.clear()
+  history.replaceState(null, '', '/')
+  vi.mocked(getScenarios).mockResolvedValue([scenario])
+  vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: true })
+  vi.mocked(getCurrentGame).mockResolvedValue({ game: null })
+  vi.mocked(postTurn).mockResolvedValue({ ...won, reasons: [...won.reasons] })
 })
 
-it('chọn kịch bản thì sang màn chat, bấm quay lại thì về màn chọn', async () => {
-  render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
-  expect(screen.getByRole('heading', { name: /mẹ/i })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
-  expect(screen.getByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
+const pickMom = async () => userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
+const sayTo = (text: string) => userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), `${text}{Enter}`)
+
+describe('vào game', () => {
+  it('lần đầu: màn chào, chọn khách thì chơi luôn và lần sau không hỏi lại', async () => {
+    const { unmount } = render(<App />)
+    expect(await screen.findByRole('button', { name: 'Tạo tài khoản' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /chơi với tư cách khách/i }))
+    expect(screen.getByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+    unmount()
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+  })
+
+  it('/api/me lỗi: vào chơi như khách, không mời đăng nhập', async () => {
+    vi.mocked(getMe).mockRejectedValue(new Error('500'))
+    render(<App />)
+    expect(await screen.findByRole('button', { name: /mẹ thấy điểm/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đăng nhập' })).not.toBeInTheDocument()
+  })
+
+  it('server tắt tài khoản: bỏ qua màn chào', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: false })
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đăng nhập' })).not.toBeInTheDocument()
+  })
+
+  it('đăng nhập từ góc người chơi, rồi đăng xuất về màn chào', async () => {
+    rememberGuest()
+    vi.mocked(login).mockResolvedValue({ status: 'ok', user: me })
+    vi.mocked(logout).mockResolvedValue({ ok: true })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Đăng nhập' }))
+    await userEvent.type(screen.getByLabelText('Email'), me.email)
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau-123{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: /tài khoản của phở bò/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
+    expect(hasChosenGuest()).toBe(false)
+  })
+
+  it('đăng xuất lỗi thì vẫn hiện là đang đăng nhập, có báo lỗi', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(logout).mockRejectedValue(new Error('Mất mạng'))
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /tài khoản của phở bò/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mất mạng')
+    expect(screen.getByRole('button', { name: /tài khoản của phở bò/i })).toBeInTheDocument()
+  })
 })
 
-it('thắng thì sang màn kết quả; Chơi lại bắt đầu ván mới cùng kịch bản', async () => {
-  render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
-  await userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), 'Con xin lỗi mẹ{Enter}')
-  expect(await screen.findByRole('heading', { name: /mẹ đã tha thứ sau 1 lượt/i })).toBeInTheDocument()
-  expect(screen.getByText('Muốn con gọi điện hỏi han')).toBeInTheDocument()
-  expect(screen.getByText(/điểm mạnh của bạn/i)).toHaveTextContent('✓ Nhận lỗi cụ thể ×1')
-  await userEvent.click(screen.getByRole('button', { name: /chơi lại/i }))
-  expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
-  expect(screen.getByRole('progressbar', { name: /điểm tha thứ/i })).toHaveAttribute('aria-valuenow', '30')
+describe('khách chơi', () => {
+  beforeEach(rememberGuest)
+
+  it('khách cũ: mở đầu ở màn chọn kịch bản', async () => {
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+  })
+
+  it('chọn kịch bản thì sang màn chat, bấm quay lại thì về màn chọn', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
+    expect(screen.getByRole('heading', { name: /mẹ/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
+    expect(await screen.findByRole('heading', { name: /dỗ dành simulator/i })).toBeInTheDocument()
+  })
+
+  it('thắng thì sang màn kết quả; Chơi lại bắt đầu ván mới cùng kịch bản', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
+    await userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), 'Con xin lỗi mẹ{Enter}')
+    expect(await screen.findByRole('heading', { name: /mẹ đã tha thứ sau 1 lượt/i })).toBeInTheDocument()
+    expect(screen.getByText('Muốn con gọi điện hỏi han')).toBeInTheDocument()
+    expect(screen.getByText(/điểm mạnh của bạn/i)).toHaveTextContent('✓ Nhận lỗi cụ thể ×1')
+    await userEvent.click(screen.getByRole('button', { name: /chơi lại/i }))
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /điểm tha thứ/i })).toHaveAttribute('aria-valuenow', '30')
+  })
+
+  it('khách không tạo ván trên server; hết ván được mời tạo tài khoản', async () => {
+    render(<App />)
+    await pickMom()
+    await sayTo('Con xin lỗi mẹ')
+    await userEvent.click(await screen.findByRole('button', { name: 'Tạo tài khoản' }))
+    expect(screen.getByRole('heading', { name: 'Tạo tài khoản' })).toBeInTheDocument()
+    expect(startGame).not.toHaveBeenCalled()
+  })
+})
+
+describe('đã đăng nhập', () => {
+  beforeEach(() => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(startGame).mockResolvedValue({ game: newGame })
+  })
+
+  it('chơi ván do server giữ: chỉ gửi gameId và tin nhắn, không mời tạo tài khoản', async () => {
+    render(<App />)
+    await pickMom()
+    await screen.findByText('Lượt 0/10')
+    await sayTo('Con xin lỗi mẹ')
+    await screen.findByRole('heading', { name: /đã tha thứ/i })
+    expect(postTurn).toHaveBeenCalledWith({ gameId: 'g1', message: 'Con xin lỗi mẹ' })
+    expect(screen.queryByRole('button', { name: 'Tạo tài khoản' })).not.toBeInTheDocument()
+  })
+
+  it('có ván dở: bấm Chơi tiếp thì thấy lại điểm, lượt, hội thoại, lý do', async () => {
+    vi.mocked(getCurrentGame).mockResolvedValue({ game: savedGame })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Chơi tiếp' }))
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /điểm tha thứ/i })).toHaveAttribute('aria-valuenow', '49')
+    expect(screen.getByText('Nói tiếp đi.')).toBeInTheDocument()
+    expect(screen.getByText(/nhận lỗi cụ thể/i)).toBeInTheDocument()
+  })
+
+  it('bắt đầu ván mới khi còn ván dở thì hỏi lại trước', async () => {
+    vi.mocked(startGame).mockRejectedValueOnce(new ApiRequestError(409, 'Bạn đang có một ván dở'))
+    render(<App />)
+    await pickMom()
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ ván cũ' }))
+    expect(await screen.findByText('Lượt 0/10')).toBeInTheDocument()
+    expect(startGame).toHaveBeenLastCalledWith(expect.objectContaining({ replaceCurrent: true }))
+  })
+
+  it('giữ ván cũ thì không gọi gì thêm', async () => {
+    vi.mocked(startGame).mockRejectedValueOnce(new ApiRequestError(409, 'Bạn đang có một ván dở'))
+    render(<App />)
+    await pickMom()
+    await userEvent.click(await screen.findByRole('button', { name: 'Giữ ván cũ' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(startGame).toHaveBeenCalledTimes(1)
+  })
+
+  it('phiên hết hạn: đưa về đăng nhập kèm lý do, không âm thầm thành khách', async () => {
+    vi.mocked(startGame).mockRejectedValue(new ApiRequestError(401, 'hết hạn'))
+    render(<App />)
+    await pickMom()
+    expect(await screen.findByText(/phiên đăng nhập đã hết hạn/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  })
+})
+
+describe('địa chỉ trang và nút Back của trình duyệt', () => {
+  const goBrowser = (delta: 1 | -1) =>
+    act(async () => {
+      const arrived = new Promise((r) => window.addEventListener('popstate', r, { once: true }))
+      history.go(delta)
+      await arrived
+    })
+  const pickTitle = () => screen.findByRole('heading', { name: 'Chọn kịch bản' })
+
+  it('địa chỉ đổi theo màn; Back và Forward đi đúng màn', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Đăng nhập' }))
+    expect(location.pathname).toBe('/login')
+    await userEvent.click(screen.getByRole('button', { name: 'Quên mật khẩu?' }))
+    expect(location.pathname).toBe('/forgot-password')
+    await goBrowser(-1)
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+    await goBrowser(-1)
+    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
+    expect(location.pathname).toBe('/welcome')
+    await goBrowser(1)
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  })
+
+  it('mở thẳng /register thì vào form tạo tài khoản; đã đăng nhập thì về màn chọn', async () => {
+    history.replaceState(null, '', '/register')
+    const { unmount } = render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Tạo tài khoản' })).toBeInTheDocument()
+    unmount()
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    history.replaceState(null, '', '/register')
+    render(<App />)
+    expect(await pickTitle()).toBeInTheDocument()
+    expect(location.pathname).toBe('/')
+  })
+
+  it('Back ở bước nhập mã thì về form, email đã gõ vẫn còn', async () => {
+    vi.mocked(register).mockResolvedValue({ pendingId: 'p1', email: me.email, resendAfterSeconds: 60 })
+    history.replaceState(null, '', '/register')
+    render(<App />)
+    await userEvent.type(await screen.findByLabelText('Tên hiển thị'), 'Phở Bò')
+    await userEvent.type(screen.getByLabelText('Email'), me.email)
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau-123{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Kiểm tra email' })).toBeInTheDocument()
+    expect(location.pathname).toBe('/verify')
+    await goBrowser(-1)
+    expect(await screen.findByLabelText('Email')).toHaveValue(me.email)
+  })
+
+  it('khách đã nhắn mà bấm Back: hỏi lại, chọn chơi tiếp thì ván còn nguyên, chọn bỏ thì về màn chọn', async () => {
+    rememberGuest()
+    vi.mocked(postTurn).mockResolvedValue({ ...won, status: 'playing', score: 49, reasons: [] })
+    render(<App />)
+    await pickMom()
+    expect(location.pathname).toBe('/play/s1')
+    await sayTo('Con xin lỗi mẹ')
+    await screen.findByText('Lượt 1/10')
+    await goBrowser(-1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Chơi tiếp' }))
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+    expect(location.pathname).toBe('/play/s1')
+    await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ ván' }))
+    expect(await pickTitle()).toBeInTheDocument()
+    expect(location.pathname).toBe('/')
+  })
+
+  it('đã đăng nhập, tải lại trang giữa ván: vào thẳng ván đó', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(getCurrentGame).mockResolvedValue({ game: savedGame })
+    history.replaceState(null, '', '/play/me-diem-thap')
+    render(<App />)
+    expect(await screen.findByText('Lượt 1/10')).toBeInTheDocument()
+  })
+
+  it('khách tải lại trang giữa ván, hoặc mở địa chỉ lạ: về màn chọn', async () => {
+    rememberGuest()
+    for (const path of ['/play/me-diem-thap', '/result', '/khong-co']) {
+      history.replaceState(null, '', path)
+      const { unmount } = render(<App />)
+      expect(await pickTitle()).toBeInTheDocument()
+      expect(location.pathname).toBe('/')
+      unmount()
+    }
+  })
+
+  it('xem kết quả rồi bấm Back thì về màn chọn, không về ván đã xong', async () => {
+    rememberGuest()
+    render(<App />)
+    await pickMom()
+    await sayTo('Con xin lỗi mẹ')
+    await screen.findByRole('heading', { name: /đã tha thứ/i })
+    expect(location.pathname).toBe('/result')
+    await goBrowser(-1)
+    expect(await pickTitle()).toBeInTheDocument()
+  })
 })

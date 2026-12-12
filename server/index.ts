@@ -1,5 +1,5 @@
 import { createMailerFromEnv } from './account/mailer'
-import { createApp } from './app'
+import { createApp, DEFAULT_AI_LIMITS } from './app'
 import { createLlmFromEnv } from './llm'
 import { createStoreFromEnv } from './store'
 
@@ -16,6 +16,10 @@ const app = createApp({
   store,
   mailer: store && createMailerFromEnv(),
   isSecure: process.env.NODE_ENV === 'production',
+  aiLimitsPerMinute: {
+    user: Number(process.env.AI_LIMIT_USER || DEFAULT_AI_LIMITS.user),
+    guestIp: Number(process.env.AI_LIMIT_GUEST_IP || DEFAULT_AI_LIMITS.guestIp),
+  },
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
 })
 app.listen(port, () => {

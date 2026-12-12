@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { displayNameError, emailError, passwordError } from '../../../shared/account'
 import { ACCOUNT, AVATARS, type Avatar, type CodeSentResponse, type Me } from '../../../shared/contract'
-import { login, register, requestPasswordReset } from '../../lib/api'
+import { login, loginWithGoogle, register, requestPasswordReset } from '../../lib/api'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import ScreenHeader from '../ScreenHeader'
 import AvatarPicker from './AvatarPicker'
+import GoogleButton from './GoogleButton'
 import TextField from './TextField'
 import VerifyCode from './VerifyCode'
 
@@ -15,6 +16,8 @@ interface Props {
   initialMode: AuthMode
   /** lý do bị đưa tới đây, ví dụ phiên hết hạn */
   notice?: string
+  /** không có = chưa cấu hình Google, ẩn nút */
+  googleClientId?: string
   onSignedIn: (user: Me) => void
   onBack: () => void
   onPlayAsGuest: () => void
@@ -28,7 +31,7 @@ const COPY: Record<AuthMode, { title: string; submit: string; sending: string }>
 
 type FieldErrors = { displayName?: string; email?: string; password?: string }
 
-export default function AuthScreen({ initialMode, notice, onSignedIn, onBack, onPlayAsGuest }: Props) {
+export default function AuthScreen({ initialMode, notice, googleClientId, onSignedIn, onBack, onPlayAsGuest }: Props) {
   const [mode, setMode] = useState(initialMode)
   const [displayName, setDisplayName] = useState('')
   const [avatar, setAvatar] = useState<Avatar>(AVATARS[0])
@@ -99,6 +102,16 @@ export default function AuthScreen({ initialMode, notice, onSignedIn, onBack, on
       } else setFormError(errorMessage(err))
     } finally {
       setIsSending(false)
+    }
+  }
+
+  async function handleGoogleCredential(credential: string) {
+    setFormError('')
+    try {
+      const { user } = await loginWithGoogle({ credential })
+      onSignedIn(user)
+    } catch (err) {
+      setFormError(errorMessage(err))
     }
   }
 
@@ -180,6 +193,13 @@ export default function AuthScreen({ initialMode, notice, onSignedIn, onBack, on
           {isSending ? copy.sending : copy.submit}
         </button>
       </form>
+
+      {googleClientId && mode !== 'forgot' && (
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-sm text-ink-muted">hoặc</p>
+          <GoogleButton clientId={googleClientId} onCredential={(credential) => void handleGoogleCredential(credential)} />
+        </div>
+      )}
 
       <div className="flex flex-col items-center">
         {mode !== 'forgot' && (

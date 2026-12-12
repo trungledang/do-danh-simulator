@@ -178,8 +178,8 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 
 ### V7 · E2E, rà bảo mật, bàn giao · `test/V7-e2e-v2`
-- [ ] Test tự động bằng Playwright (trình duyệt do máy điều khiển), dùng DB tạm trong RAM để không đụng dữ liệu thật. Hai kịch bản:
-  - **Khách:** chọn chơi khách → chơi hết một ván → DB không có thêm dòng nào.
+- [x] Test tự động bằng Playwright (trình duyệt do máy điều khiển), dùng DB tạm trong RAM để không đụng dữ liệu thật. Hai kịch bản:
+  - **Khách:** chọn chơi khách → chơi hết một ván → trang không gọi API tài khoản, ván hay hồ sơ, không có cookie.
   - **Có tài khoản:** đăng ký → nhập mã từ hộp thư giả → thắng một ván → hồ sơ có ván đó → tải lại vẫn đăng nhập → đăng xuất → đăng nhập lại → xoá tài khoản.
 - [ ] Chạy `/security-review`, kiểm tra bàn phím và khổ 360px, chơi thật với AI.
 - [ ] Cập nhật README và ảnh chụp. Gắn tag `v2.0` sau khi bạn đồng ý.

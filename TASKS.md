@@ -29,7 +29,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 🔨 | V2, V4 |
 | F14 | Quên mật khẩu qua email | 🔨 | V2, V4 |
 | F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 🔨 | V3, V6 |
-| F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 📅 | V5 |
+| F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 🔨 | V5 |
 | F17 | Đổi mật khẩu, xoá tài khoản | 🔨 | V2, V6 |
 | F18 | Lịch sử ván và 6 huy hiệu | 🔨 | V3, V6 |
 | F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 🔨 | V3 |
@@ -158,9 +158,9 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 - [x] F34: mỗi màn một địa chỉ, nút Back/Forward của trình duyệt dùng được, tải lại trang vẫn ở đúng màn.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
-- [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
+- [x] `src/lib/useSettings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
 - [ ] `src/lib/sound.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
-- [ ] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
+- [x] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
 - [ ] F25: `Tutorial.tsx`, 3 bước trong ván đầu (thanh điểm, chip lý do, nút Quân sư). Bỏ qua được, xem lại được từ cài đặt.
 
 **Test:** tải lại trang vẫn giữ cài đặt; tắt âm thì không phát; mở cài đặt giữa ván không mất ván; mất mạng vẫn đổi được cài đặt.

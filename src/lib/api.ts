@@ -4,6 +4,7 @@ import type {
   CurrentGameResponse,
   GameHintRequest,
   GameTurnRequest,
+  GameSettings,
   GoogleLoginRequest,
   HintRequest,
   HintResponse,
@@ -14,6 +15,7 @@ import type {
   RegisterRequest,
   ResetPasswordRequest,
   Scenario,
+  SettingsResponse,
   StartGameRequest,
   StartGameResponse,
   TurnRequest,
@@ -26,11 +28,15 @@ const DEFAULT_ERROR = 'Có lỗi xảy ra, thử lại nhé.'
 const NETWORK_ERROR = 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại nhé.'
 
 // Cookie phiên do trình duyệt tự gửi (cùng nguồn), FE không đọc và không lưu token.
-async function request<T>(url: string, body?: unknown): Promise<T> {
+async function request<T>(
+  url: string,
+  body?: unknown,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = body === undefined ? 'GET' : 'POST',
+): Promise<T> {
   let res: Response
   try {
     res = await fetch(url, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -66,3 +72,6 @@ export const resetPassword = (req: ResetPasswordRequest) => request<{ user: Me }
 
 export const startGame = (req: StartGameRequest) => request<StartGameResponse>('/api/games', req)
 export const getCurrentGame = () => request<CurrentGameResponse>('/api/games/current')
+
+export const getSettings = () => request<SettingsResponse>('/api/me/settings')
+export const saveSettings = (settings: GameSettings) => request<SettingsResponse>('/api/me/settings', settings, 'PUT')

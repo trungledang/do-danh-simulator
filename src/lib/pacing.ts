@@ -11,4 +11,7 @@ export const REAL_PACING: Pacing = {
   typingMs: (reply) => Math.min(600 + reply.length * 25, 2500),
 }
 
+/** "Nhanh": vẫn thấy có người trả lời, nhưng không phải chờ thêm */
+export const FAST_PACING: Pacing = { seenMs: 100, typingMs: () => 0 }
+
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)))

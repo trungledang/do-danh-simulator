@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { GAME, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
@@ -6,6 +6,7 @@ import { hasStatus } from '../lib/apiError'
 import { ICON_BUTTON } from '../lib/buttonStyles'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
+import { isMotionReduced } from '../lib/useSettings'
 import ChatBubble from './ChatBubble'
 import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
@@ -28,6 +29,8 @@ interface Props {
   onBack: () => void
   /** người chơi vừa gửi một tin: từ đây rời màn là mất công */
   onSend?: () => void
+  /** nút ⚙️ ở góc phải */
+  settingsButton?: ReactNode
   /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
   pacing?: Pacing
 }
@@ -36,7 +39,7 @@ type Phase = 'idle' | 'seen' | 'typing'
 
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
-export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, pacing = REAL_PACING }: Props) {
+export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, settingsButton, pacing = REAL_PACING }: Props) {
   const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
   const startScore = game?.score ?? startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
   const [score, setScore] = useState<number>(startScore)
@@ -59,7 +62,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, p
   const pending = phase !== 'idle'
 
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+    endRef.current?.scrollIntoView?.({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'end' })
   }, [lines.length, phase])
 
   const message = input.trim()
@@ -148,11 +151,9 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, p
               {mood.emoji} {mood.label}
             </span>
           </div>
-          <span className="shrink-0 rounded-chip bg-card px-3 py-1.5 text-sm font-bold text-ink shadow-card">
-            Lượt {turnsUsed}/{GAME.MAX_TURNS}
-          </span>
+          {settingsButton}
         </div>
-        <ForgivenessBar score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} />
+        <ForgivenessBar turnsUsed={turnsUsed} score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} />
       </header>
 
       <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">

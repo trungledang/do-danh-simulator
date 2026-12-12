@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me, SavedGame, Scenario } from '../shared/contract'
+import { DEFAULT_SETTINGS } from '../shared/settings'
 import App from './App'
-import { getCurrentGame, getMe, getScenarios, login, logout, postTurn, register, startGame } from './lib/api'
+import { getCurrentGame, getMe, getScenarios, getSettings, login, logout, postTurn, register, saveSettings, startGame } from './lib/api'
 import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
 
@@ -29,6 +30,7 @@ const won = {
 } as const
 vi.mock('./lib/pacing', () => ({
   REAL_PACING: { seenMs: 0, typingMs: () => 0 },
+  FAST_PACING: { seenMs: 0, typingMs: () => 0 },
   sleep: (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms))),
 }))
 
@@ -54,6 +56,8 @@ beforeEach(() => {
   vi.mocked(getScenarios).mockResolvedValue([scenario])
   vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: true })
   vi.mocked(getCurrentGame).mockResolvedValue({ game: null })
+  vi.mocked(getSettings).mockResolvedValue({ settings: DEFAULT_SETTINGS })
+  vi.mocked(saveSettings).mockResolvedValue({ settings: DEFAULT_SETTINGS })
   vi.mocked(postTurn).mockResolvedValue({ ...won, reasons: [...won.reasons] })
 })
 
@@ -296,5 +300,69 @@ describe('địa chỉ trang và nút Back của trình duyệt', () => {
     expect(location.pathname).toBe('/result')
     await goBrowser(-1)
     expect(await pickTitle()).toBeInTheDocument()
+  })
+})
+
+describe('cài đặt', () => {
+  const openSettings = async () => userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+
+  it('khách: đổi là áp dụng ngay, tải lại trang vẫn giữ, không gọi server', async () => {
+    rememberGuest()
+    const { unmount } = render(<App />)
+    await openSettings()
+    await userEvent.click(screen.getByRole('radio', { name: 'Lớn' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Khó' }))
+    expect(document.documentElement).toHaveAttribute('data-text-size', 'large')
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.getByRole('radio', { name: 'Khó' })).toHaveAttribute('aria-checked', 'true') // hàng độ khó ở màn chọn
+    unmount()
+    render(<App />)
+    await openSettings()
+    expect(screen.getByRole('radio', { name: 'Lớn' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Đặt lại mặc định' }))
+    expect(screen.getByRole('radio', { name: 'Vừa', checked: true })).toBeInTheDocument()
+    expect(document.documentElement).toHaveAttribute('data-text-size', 'normal')
+    expect(saveSettings).not.toHaveBeenCalled()
+  })
+
+  it('mở giữa ván không mất ván', async () => {
+    rememberGuest()
+    vi.mocked(postTurn).mockResolvedValue({ ...won, status: 'playing', score: 49, reasons: [] })
+    render(<App />)
+    await pickMom()
+    await sayTo('Con xin lỗi mẹ')
+    await screen.findByText('Lượt 1/10')
+    await openSettings()
+    await userEvent.click(screen.getByRole('radio', { name: 'Nhanh' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+  })
+
+  it('đăng nhập: cài đặt của tài khoản thắng cài đặt trên máy', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(getSettings).mockResolvedValue({ settings: { ...DEFAULT_SETTINGS, textSize: 'large' } })
+    render(<App />)
+    await vi.waitFor(() => expect(document.documentElement).toHaveAttribute('data-text-size', 'large'))
+    expect(saveSettings).not.toHaveBeenCalled()
+  })
+
+  it('tài khoản mới: lấy cài đặt đang có trên máy', async () => {
+    localStorage.setItem('do-danh:settings', JSON.stringify({ textSize: 'large', volume: 'hỏng' }))
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(getSettings).mockResolvedValue({ settings: null })
+    render(<App />)
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, textSize: 'large' }))
+  })
+
+  it('mất mạng: vẫn đổi được, nói rõ là chưa lưu lên tài khoản', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(saveSettings).mockRejectedValue(new Error('mất mạng'))
+    render(<App />)
+    await screen.findByRole('button', { name: /tài khoản của phở bò/i })
+    await openSettings()
+    await userEvent.click(screen.getByRole('radio', { name: 'Lớn' }))
+    expect(document.documentElement).toHaveAttribute('data-text-size', 'large')
+    expect(await screen.findByText(/chưa lưu được lên tài khoản/i)).toBeInTheDocument()
   })
 })

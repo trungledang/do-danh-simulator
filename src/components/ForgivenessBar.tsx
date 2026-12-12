@@ -1,7 +1,8 @@
-import type { Emotion } from '../../shared/contract'
+import { GAME, type Emotion } from '../../shared/contract'
 import { EMOTIONS } from '../lib/emotion'
 
 interface Props {
+  turnsUsed: number
   score: number
   /** emotion LẤY TỪ RESPONSE (backend tính), không tự chia ngưỡng ở FE */
   emotion: Emotion
@@ -11,16 +12,21 @@ interface Props {
   deltaKey?: number
 }
 
-export default function ForgivenessBar({ score, emotion, delta, deltaKey }: Props) {
+export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey }: Props) {
   const style = EMOTIONS[emotion]
   const width = Math.max(0, Math.min(100, score))
 
   return (
     <div className="rounded-card bg-card px-4 pt-3 pb-4 shadow-card">
-      <div className="flex items-baseline justify-between">
-        <span id="forgiveness-label" className="text-base font-bold text-ink">
-          Điểm tha thứ
-        </span>
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col">
+          <span id="forgiveness-label" className="text-base font-bold text-ink">
+            Điểm tha thứ
+          </span>
+          <span className="text-sm font-semibold text-ink-muted">
+            Lượt {turnsUsed}/{GAME.MAX_TURNS}
+          </span>
+        </div>
         <span data-testid="score-row" className="flex items-baseline gap-2">
           {delta !== undefined && (
             <span

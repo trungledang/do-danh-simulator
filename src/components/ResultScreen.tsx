@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Scenario } from '../../shared/contract'
+import { PRIMARY_BUTTON } from '../lib/buttonStyles'
 import { guessedWish, resultShareText, titleForTurns, topReason } from '../lib/summary'
 
 export interface ResultData {
@@ -49,16 +50,16 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
         muted: 'text-ink-muted',
         card: 'bg-card shadow-card',
         bubble: 'bg-card text-ink shadow-card',
-        secondary: 'border-2 border-primary text-primary',
-        link: 'text-primary',
+        secondary: 'border-2 border-primary text-primary hover:bg-primary-soft',
+        link: 'text-primary hover:bg-primary-soft',
       }
     : {
         main: 'bg-night text-night-ink',
         muted: 'text-night-muted',
         card: 'bg-night-card',
         bubble: 'bg-night-card text-night-muted',
-        secondary: 'border-2 border-night-muted text-night-ink',
-        link: 'text-night-accent',
+        secondary: 'border-2 border-night-muted text-night-ink hover:bg-night-card',
+        link: 'text-night-accent hover:bg-night-card',
       }
 
   return (
@@ -138,14 +139,14 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
           <button
             type="button"
             onClick={onReplay}
-            className="min-h-12 rounded-chip bg-primary px-6 text-base font-bold text-card shadow-press active:translate-y-1 active:shadow-none"
+            className={PRIMARY_BUTTON}
           >
             Chơi lại
           </button>
-          <button type="button" onClick={onPick} className={`min-h-12 rounded-chip px-6 text-base font-bold ${c.secondary}`}>
+          <button type="button" onClick={onPick} className={`min-h-12 rounded-chip px-6 text-base font-bold transition-colors ${c.secondary}`}>
             Chọn kịch bản khác
           </button>
-          <button type="button" onClick={handleCopy} className={`min-h-11 px-6 text-base font-semibold ${c.link}`}>
+          <button type="button" onClick={handleCopy} className={`min-h-11 rounded-chip px-6 text-base font-semibold transition-colors ${c.link}`}>
             Copy kết quả
           </button>
           <p aria-live="polite" className={`min-h-5 text-sm ${c.muted}`}>
@@ -157,7 +158,7 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
         {onRegister && (
           <p className={`w-full rounded-card p-4 text-base ${c.card}`}>
             Muốn giữ chuỗi thắng và huy hiệu cho những ván sau?
-            <button type="button" onClick={onRegister} className={`block min-h-11 w-full font-bold ${c.link}`}>
+            <button type="button" onClick={onRegister} className={`block min-h-11 w-full rounded-chip font-bold transition-colors ${c.link}`}>
               Tạo tài khoản
             </button>
           </p>

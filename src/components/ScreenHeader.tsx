@@ -1,3 +1,5 @@
+import { ICON_BUTTON } from '../lib/buttonStyles'
+
 interface Props {
   title?: string
   backLabel: string
@@ -12,7 +14,7 @@ export default function ScreenHeader({ title, backLabel, onBack }: Props) {
         type="button"
         onClick={onBack}
         aria-label={backLabel}
-        className="grid size-11 place-items-center rounded-chip text-xl text-ink hover:bg-surface-high"
+        className={ICON_BUTTON}
       >
         ←
       </button>

@@ -50,7 +50,7 @@ export default function WelcomeScreen({ onRegister, onLogin, onPlayAsGuest }: Pr
         <button type="button" onClick={onLogin} className={SECONDARY_BUTTON}>
           Đăng nhập
         </button>
-        <button type="button" onClick={onPlayAsGuest} className="min-h-11 text-base font-semibold text-ink">
+        <button type="button" onClick={onPlayAsGuest} className="min-h-11 rounded-chip text-base font-semibold text-ink transition-colors hover:bg-surface-high">
           Chơi với tư cách khách
         </button>
         <p className="text-center text-sm text-ink-muted">Khách không lưu được thành tích.</p>

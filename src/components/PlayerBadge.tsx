@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Me } from '../../shared/contract'
+import { SECONDARY_BUTTON } from '../lib/buttonStyles'
 
 interface Props {
   /** null = khách */
@@ -37,7 +38,7 @@ export default function PlayerBadge({ user, onLogin, onLogout }: Props) {
       <button
         type="button"
         onClick={onLogin}
-        className="min-h-11 rounded-chip bg-card px-4 text-sm font-bold text-primary shadow-card"
+        className="min-h-11 rounded-chip bg-card px-4 text-sm font-bold text-primary shadow-card transition-colors hover:bg-primary-soft"
       >
         Đăng nhập
       </button>
@@ -52,7 +53,7 @@ export default function PlayerBadge({ user, onLogin, onLogout }: Props) {
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
         aria-label={`Tài khoản của ${user.displayName}`}
-        className="flex min-h-11 items-center gap-2 rounded-chip bg-card py-1 pr-4 pl-1 text-sm font-bold text-ink shadow-card"
+        className="flex min-h-11 items-center gap-2 rounded-chip bg-card py-1 pr-4 pl-1 text-sm font-bold text-ink shadow-card transition-colors hover:bg-primary-soft"
       >
         <span aria-hidden="true" className="grid size-9 place-items-center rounded-chip bg-primary-soft text-xl">
           {user.avatar}
@@ -65,7 +66,7 @@ export default function PlayerBadge({ user, onLogin, onLogout }: Props) {
           <button
             type="button"
             onClick={onLogout}
-            className="min-h-11 rounded-chip border-2 border-primary text-base font-bold text-primary"
+            className={SECONDARY_BUTTON}
           >
             Đăng xuất
           </button>

@@ -38,7 +38,7 @@ export default function AvatarPicker({ value, onChange }: Props) {
             />
             <span
               aria-hidden="true"
-              className="grid size-12 place-items-center rounded-chip border-2 border-transparent bg-card text-2xl shadow-card peer-checked:border-primary peer-checked:bg-primary-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+              className="grid size-12 place-items-center rounded-chip border-2 border-transparent bg-card text-2xl shadow-card transition-colors hover:border-outline peer-checked:border-primary peer-checked:bg-primary-soft peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
             >
               {avatar}
             </span>

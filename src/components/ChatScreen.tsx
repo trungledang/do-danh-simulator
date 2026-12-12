@@ -3,6 +3,7 @@ import { GAME, type ChatMessage, type Emotion, type GameStatus, type SavedGame, 
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
 import { hasStatus } from '../lib/apiError'
+import { ICON_BUTTON } from '../lib/buttonStyles'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
 import ChatBubble from './ChatBubble'
@@ -126,7 +127,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, pacing = 
             type="button"
             onClick={onBack}
             aria-label="Quay lại chọn kịch bản"
-            className="grid size-11 shrink-0 place-items-center rounded-chip text-xl text-ink hover:bg-surface-high"
+            className={ICON_BUTTON}
           >
             ←
           </button>
@@ -212,7 +213,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, pacing = 
         <button
           type="submit"
           disabled={!canSend}
-          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
         >
           Gửi
         </button>

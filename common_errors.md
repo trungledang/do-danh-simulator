@@ -44,3 +44,7 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## Windows báo EPERM khi xoá hoặc thay file `.db`
 - Nguyên nhân: kết nối `DatabaseSync` còn mở giữ khoá file, kể cả khi bước mở DB ném lỗi giữa chừng.
 - Cách sửa: luôn `db.close()` trong nhánh lỗi (xem `createSqliteStore`), và test phải đóng store trước khi dọn thư mục.
+
+## Rê chuột lên nút mà không thấy gì, nhìn như nút hỏng
+- Nguyên nhân: Tailwind 4 trả con trỏ của `<button>` về mũi tên mặc định; nhiều nút tự viết class mà quên `hover:`.
+- Cách sửa: đặt lại `cursor: pointer` trong `@layer base` (`src/index.css`), và lấy kiểu nút từ `src/lib/buttonStyles.ts` thay vì viết lại từng chỗ.

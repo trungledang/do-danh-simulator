@@ -10,9 +10,13 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
 
 | Chọn kịch bản | Quân sư gợi ý | Đang dỗ | Được tha thứ | Bị block |
 |---|---|---|---|---|
-| ![Màn chọn kịch bản: chọn độ khó, câu mở đầu của nhân vật như tin nhắn chưa đọc](docs/screens/img/app-picker.png) | ![Quân sư gợi ý một câu kèm lý do](docs/screens/img/app-hint.png) | ![Màn chat: thanh điểm tha thứ 90, delta +30, chip vì sao được điểm và chạm điều thầm mong](docs/screens/img/app-chat.png) | ![Màn thắng: Thánh dỗ, điều Khánh thầm mong, điểm mạnh](docs/screens/img/app-won.png) | ![Màn thua: bị Linh block, hoá ra Linh chỉ mong](docs/screens/img/app-lost.png) |
+| ![Màn chọn kịch bản: chọn độ khó, câu mở đầu của nhân vật như tin nhắn chưa đọc](docs/screens/img/app-picker.png) | ![Quân sư gợi ý một câu kèm lý do](docs/screens/img/app-hint.png) | ![Màn chat: thanh điểm tha thứ 70, các nhãn vì sao được điểm](docs/screens/img/app-chat.png) | ![Màn thắng: Thánh dỗ, điều Khánh thầm mong, điểm mạnh](docs/screens/img/app-won.png) | ![Màn thua: bị Linh block, hoá ra Linh chỉ mong](docs/screens/img/app-lost.png) |
 
 <sub>Ảnh chụp ván chơi thật với AI (Groq qwen), khổ 390px.</sub>
+
+| Màn chào | Hướng dẫn ván đầu | Hồ sơ | Cài đặt |
+|---|---|---|---|
+| ![Màn chào: tạo tài khoản, đăng nhập, hoặc chơi với tư cách khách](docs/screens/img/app-welcome.png) | ![Hướng dẫn bước 1 trên 3, chỉ vào thanh điểm](docs/screens/img/app-tutorial.png) | ![Hồ sơ: danh hiệu, số ván, tỉ lệ thắng, chuỗi thắng](docs/screens/img/app-profile.png) | ![Cài đặt: âm thanh, chuyển động, cỡ chữ, độ khó](docs/screens/img/app-settings.png) |
 
 ---
 
@@ -23,6 +27,8 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
    `✓ Nhận lỗi cụ thể · ✓ Bù đắp cụ thể · ✗ Viện cớ, đổ lỗi`
 4. Bí thì bấm **💡 Hỏi Quân sư** để nhận gợi ý một câu và lý do câu đó hiệu quả.
 5. Lên **100** là được tha thứ 🎉. Về **0** hoặc hết lượt thì bị block 🚫.
+
+**Khách hay tài khoản?** Khách chơi được ngay và không lưu gì trên server. Có tài khoản (email hoặc Google) thì có thống kê, 6 huy hiệu, chơi tiếp ván dở ở máy khác, và cài đặt đi theo tài khoản.
 
 | Nhân vật | Tình huống |
 |---|---|
@@ -103,12 +109,24 @@ cp .env.example .env     # điền GROQ_API_KEY (và GEMINI_API_KEY nếu có); 
 npm run dev              # web http://localhost:5173 · api http://localhost:3001
 ```
 
+### Bật thêm (không bắt buộc)
+Điền vào `.env`, cách lấy nằm trong `.env.example`. Bỏ trống thì game vẫn chạy.
+- `GOOGLE_CLIENT_ID`: hiện nút đăng nhập Google.
+- `SMTP_USER`, `SMTP_PASSWORD`: gửi mã xác nhận qua email thật. Bỏ trống khi dev thì mã in ra terminal.
+
+### Trước khi đưa lên mạng
+- Đặt `NODE_ENV=production` và chạy qua HTTPS. Thiếu bước này thì cookie đăng nhập đi qua kết nối không mã hoá, và mã xác nhận bị in ra log.
+- Ở production mà thiếu SMTP thì phần tài khoản tự tắt, kể cả nút Google.
+- Có proxy đứng trước thì đặt `TRUST_PROXY`, để giới hạn số lần thử theo đúng IP.
+- Server web phải trả `index.html` cho mọi địa chỉ không phải `/api`.
+- Dữ liệu người chơi nằm ở `data/app.db`. Mỗi lần nâng cấp cấu trúc, server để lại một bản sao `.bak` cạnh đó: bản sao vẫn còn tài khoản đã xoá sau này, nên xoá nó khi bản mới đã chạy ổn.
+
 ## Test
 ```bash
 npm run check   # lint + typecheck + unit/API test (không cần API key)
 npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 ```
-- **~190 test** unit, API và component (Vitest + Supertest). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
+- **~400 test** unit, API và component (Vitest + Supertest). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
 - Luật điểm được test kỹ ở các biên: 99+1, sàn 0, lượt thứ 10, JSON hỏng, AI cố ghi `delta: 999`, bí mật không lộ ra API.
 - GitHub Actions chạy lint, typecheck, test và e2e trên mỗi PR. `main` đã được bảo vệ: phải qua PR và CI xanh mới merge được.
 
@@ -121,7 +139,7 @@ npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 | Skills | `.claude/skills/do-danh-ui` (từ Stitch đến component có test), `.claude/skills/add-scenario` (thêm và cân bằng nhân vật); `.claude/skills/do-danh-account` (luật bảo mật tài khoản); cùng `stitch::generate-design` và `frontend-design` |
 | MCP | [`.mcp.json`](.mcp.json): Stitch (thiết kế), Playwright (kiểm tra UI), Context7 (tra docs) |
 | Design system theo Stitch | `docs/design-rules.md` + `docs/screens/*.md` → Stitch → `.stitch/DESIGN.md` → token Tailwind |
-| Chia việc, nhánh riêng | Issue #1–#8, mỗi task một nhánh và một PR, squash merge |
+| Chia việc, nhánh riêng | Issue #1–#8, mỗi task một nhánh và một PR; từ v2 mỗi tính năng một commit, merge bằng merge commit |
 | Test tự động | Vitest, Supertest, Playwright, CI |
 | Chatbot AI hỗ trợ người dùng | Quân sư AI (`/api/hint`) |
 
@@ -129,9 +147,9 @@ npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 
 ## Cấu trúc
 ```
-shared/   contract.ts (hợp đồng FE↔BE) · game.ts (luật điểm, hàm thuần) · scenarios.ts (phần công khai)
-server/   app.ts (routes) · prompt.ts · personas.ts (hồ sơ + bí mật) · llm.ts (Groq/Gemini/mock + chuỗi dự phòng) · validate.ts
-src/      React UI
+shared/   contract.ts (hợp đồng FE↔BE) · game.ts (luật điểm) · stats.ts (thống kê, huy hiệu) · scenarios.ts (phần công khai)
+server/   account/ (đăng ký, đăng nhập, phiên, hồ sơ) · game/ (ván chơi) · store.ts (SQLite) · app.ts (routes) · prompt.ts · personas.ts (hồ sơ + bí mật) · llm.ts (Groq/Gemini/mock + chuỗi dự phòng) · validate.ts
+src/      React UI: components/ (auth, profile, settings) · lib/ (gọi API, địa chỉ trang, cài đặt, âm thanh)
 e2e/      Playwright
 docs/     flows, screens, design rules, API contract
 ```

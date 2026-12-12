@@ -25,12 +25,12 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | Mã | Chức năng | Tình trạng | Task |
 |---|---|---|---|
 | F11 | Màn chào, chơi với tư cách khách | 📅 | V4 |
-| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 📅 | V2, V4 |
-| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 📅 | V2, V4 |
-| F14 | Quên mật khẩu qua email | 📅 | V2, V4 |
+| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 🔨 | V2, V4 |
+| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 🔨 | V2, V4 |
+| F14 | Quên mật khẩu qua email | 🔨 | V2, V4 |
 | F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 📅 | V3, V6 |
 | F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 📅 | V5 |
-| F17 | Đổi mật khẩu, xoá tài khoản | 📅 | V2, V6 |
+| F17 | Đổi mật khẩu, xoá tài khoản | 🔨 | V2, V6 |
 | F18 | Lịch sử ván và 6 huy hiệu | 📅 | V3, V6 |
 | F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 📅 | V3 |
 | F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 📅 | V3 |
@@ -117,10 +117,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** email trùng khác hoa/thường bị chặn, xoá user thì mất hết dữ liệu liên quan, mở lại file DB thì dữ liệu còn; tắt công tắc thì API v1 chạy nguyên như cũ.
 
 ### V2 · Gửi email + API tài khoản · `feat/V2-auth-api`
-- [ ] `server/mailer.ts`: interface `Mailer`, bản SMTP (`nodemailer`), bản in ra terminal cho dev, bản giả cho test.
-- [ ] `server/auth.ts`: băm mật khẩu, mã 6 số, phiên, cookie, giới hạn số lần thử và số email gửi.
-- [ ] Các route `/api/auth/*`, `/api/me`, `/api/me/password`, `/api/me/settings`, kèm validate.
-- [ ] `.env.example` thêm cấu hình SMTP và hướng dẫn tạo App Password.
+- [x] `server/account/mailer.ts`: interface `Mailer`, bản SMTP (`nodemailer`), bản in ra terminal cho dev, bản giả cho test.
+- [x] `server/account/`: băm mật khẩu, mã 6 số, phiên, cookie, giới hạn số lần thử và số email gửi.
+- [x] Các route `/api/auth/*`, `/api/me`, `/api/me/password`, `/api/me/settings`, kèm validate.
+- [x] `.env.example` thêm cấu hình SMTP và hướng dẫn tạo App Password.
 
 **Test:** chưa nhập mã thì chưa có tài khoản; mã sai 5 lần, hết hạn hoặc đã dùng đều bị từ chối; gửi lại trước 60 giây trả 429; email đã có tài khoản và email mới nhận cùng một response; email lạ và sai mật khẩu nhận cùng một lỗi; lần đăng nhập sai thứ 6 trả 429; đổi hoặc đặt lại mật khẩu làm phiên khác mất hiệu lực; gửi email lỗi trả 502; response không bao giờ chứa hash hay mã.
 

@@ -154,7 +154,9 @@ Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 
 ### V7 · E2E, rà bảo mật, bàn giao · `test/V7-e2e-v2`
-- [ ] Playwright với DB trong bộ nhớ: vào làm khách và chơi → đăng ký → nhập mã từ hộp thư giả → thắng một ván → hồ sơ có ván đó → tải lại vẫn đăng nhập → đăng xuất → đăng nhập lại → xoá tài khoản.
+- [ ] Test tự động bằng Playwright (trình duyệt do máy điều khiển), dùng DB tạm trong RAM để không đụng dữ liệu thật. Hai kịch bản:
+  - **Khách:** chọn chơi khách → chơi hết một ván → DB không có thêm dòng nào.
+  - **Có tài khoản:** đăng ký → nhập mã từ hộp thư giả → thắng một ván → hồ sơ có ván đó → tải lại vẫn đăng nhập → đăng xuất → đăng nhập lại → xoá tài khoản.
 - [ ] Chạy `/security-review`, kiểm tra bàn phím và khổ 360px, chơi thật với AI.
 - [ ] Cập nhật README và ảnh chụp. Gắn tag `v2.0` sau khi bạn đồng ý.
 

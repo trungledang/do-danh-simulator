@@ -175,6 +175,7 @@ Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất t
 - **Chống lạm dụng:** giới hạn số email gửi theo địa chỉ và theo IP, để không ai dùng game để spam người khác hoặc làm cạn hạn mức.
 - **Công tắc an toàn:** `ACCOUNTS_ENABLED=false` tắt toàn bộ phần tài khoản, game chạy như v1 mà không cần revert code.
 - **Phiên:** token ngẫu nhiên trong cookie `HttpOnly`, `SameSite=Lax`, thêm `Secure` khi chạy production. DB chỉ lưu bản băm của token. Không để token trong `localStorage`.
+- **Khách không có gì trong DB.** Ván đang chơi nằm trong bộ nhớ của trang, đóng tab là mất. Cài đặt và lựa chọn "chơi khách" nằm trong `localStorage` của trình duyệt.
 - **Chống gian lận:** hiện FE gửi `score` và `history` lên mỗi lượt, nên ai cũng sửa được điểm. Với người đã đăng nhập, server tạo ván và tự giữ điểm, lượt, hội thoại; request chỉ cần `gameId` + `message`. Khách vẫn dùng luồng cũ, không đổi.
 - **Triển khai:** nếu host có ổ đĩa tạm thời thì dữ liệu mất mỗi lần deploy, cần gắn ổ đĩa bền.
 

@@ -13,6 +13,7 @@ import {
 } from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
+import { createLoginRoutes } from './account/loginRoutes'
 import type { Mailer } from './account/mailer'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
@@ -83,6 +84,7 @@ export function createApp(deps: AppDeps) {
   })
   if (account) {
     app.use('/api/auth', createRegisterRoutes(account))
+    app.use('/api/auth', createLoginRoutes(account))
   }
 
   app.post('/api/turn', async (req, res) => {

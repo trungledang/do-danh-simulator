@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    testTimeout: 20_000, // băm mật khẩu cố tình chậm (~0,5s/lần); không giảm độ khó chỉ để test nhanh
     include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'shared/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
   },

@@ -49,6 +49,10 @@ export interface TurnResponse extends AiTurn {
 
 export interface ApiError {
   error: string
+  // Ô nhập bị sai, để FE hiện lỗi đúng chỗ. Thêm 2026-12-12 (v2).
+  field?: 'email' | 'password' | 'currentPassword' | 'displayName' | 'avatar' | 'code'
+  // Phải chờ bao lâu mới thử lại được (429). Thêm 2026-12-12 (v2).
+  retryAfterSeconds?: number
 }
 
 export const GAME = {
@@ -101,4 +105,68 @@ export interface Me {
 export interface MeResponse {
   user: Me | null // null = khách
   accountsEnabled: boolean // false = server tắt phần tài khoản, FE ẩn nút đăng nhập
+}
+
+// POST /api/auth/register, /resend, /forgot: đã gửi mã. Nội dung giống nhau dù email có tài khoản hay chưa.
+export interface RegisterRequest {
+  email: string
+  password: string
+  displayName: string
+  avatar: Avatar
+}
+
+export interface CodeSentResponse {
+  pendingId: string // gửi kèm khi nhập mã
+  email: string
+  resendAfterSeconds: number
+}
+
+// POST /api/auth/verify
+export interface VerifyRequest {
+  pendingId: string
+  code: string
+}
+
+// POST /api/auth/login
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export type LoginResponse =
+  | { status: 'ok'; user: Me }
+  | { status: 'verify'; pending: CodeSentResponse } // đúng mật khẩu nhưng chưa xác nhận email
+
+// POST /api/auth/reset
+export interface ResetPasswordRequest {
+  pendingId: string
+  code: string
+  password: string
+}
+
+// PATCH /api/me
+export interface UpdateProfileRequest {
+  displayName: string
+  avatar: Avatar
+}
+
+// POST /api/me/password
+export interface ChangePasswordRequest {
+  currentPassword: string
+  password: string
+}
+
+// GET, PUT /api/me/settings. Khách lưu cùng cấu trúc này trong localStorage.
+export interface GameSettings {
+  isSoundOn: boolean
+  volume: number // 0..100
+  isVibrationOn: boolean
+  motion: 'system' | 'reduced'
+  textSize: 'normal' | 'large'
+  difficulty: Difficulty | null // null = theo nhân vật
+  replyPace: 'natural' | 'fast'
+}
+
+export interface SettingsResponse {
+  settings: GameSettings | null // null = tài khoản chưa lưu cài đặt lần nào
 }

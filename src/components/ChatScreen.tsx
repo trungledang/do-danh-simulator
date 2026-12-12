@@ -26,6 +26,8 @@ interface Props {
   game?: SavedGame
   onFinish: (result: GameResult) => void
   onBack: () => void
+  /** người chơi vừa gửi một tin: từ đây rời màn là mất công */
+  onSend?: () => void
   /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
   pacing?: Pacing
 }
@@ -34,7 +36,7 @@ type Phase = 'idle' | 'seen' | 'typing'
 
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
-export default function ChatScreen({ scenario, game, onFinish, onBack, pacing = REAL_PACING }: Props) {
+export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, pacing = REAL_PACING }: Props) {
   const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
   const startScore = game?.score ?? startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
   const [score, setScore] = useState<number>(startScore)
@@ -71,6 +73,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, pacing = 
     setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
     setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
+    onSend?.()
     const request = postTurn(
       game
         ? { gameId: game.gameId, message }

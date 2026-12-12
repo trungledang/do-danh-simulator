@@ -37,7 +37,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
 | F33 | Đăng nhập bằng Google | 🔨 | V4b |
-| F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 📅 | V4c |
+| F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 🔨 | V4c |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -155,7 +155,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 ### V4c · Sửa theo phản hồi chơi thử · `feat/V4c-hover-routes`
 - [x] Nút có con trỏ bàn tay và đổi màu khi rê chuột, ở mọi màn.
-- [ ] F34: mỗi màn một địa chỉ, nút Back/Forward của trình duyệt dùng được, tải lại trang vẫn ở đúng màn.
+- [x] F34: mỗi màn một địa chỉ, nút Back/Forward của trình duyệt dùng được, tải lại trang vẫn ở đúng màn.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
 - [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
@@ -171,7 +171,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 - [x] `ChatScreen` dùng `gameId` khi đã đăng nhập (làm sớm ở V4: đăng nhập mà không lưu ván thì vô nghĩa).
 - [ ] Màn kết quả báo huy hiệu mới.
 - [x] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở (làm ở V4).
-- [ ] F24: khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
+- [x] F24: khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván (làm ở V4c, cùng nút Back).
 
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 

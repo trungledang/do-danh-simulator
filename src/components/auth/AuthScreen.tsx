@@ -4,16 +4,20 @@ import { ACCOUNT, AVATARS, type Avatar, type CodeSentResponse, type Me } from '.
 import { login, loginWithGoogle, register, requestPasswordReset } from '../../lib/api'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import type { AuthMode } from '../../lib/routes'
 import ScreenHeader from '../ScreenHeader'
 import AvatarPicker from './AvatarPicker'
 import GoogleButton from './GoogleButton'
 import TextField from './TextField'
 import VerifyCode from './VerifyCode'
 
-export type AuthMode = 'login' | 'register' | 'forgot'
-
 interface Props {
-  initialMode: AuthMode
+  /** form nào đang mở: App giữ, để khớp với địa chỉ trang */
+  mode: AuthMode
+  onModeChange: (mode: AuthMode) => void
+  /** đang ở bước nhập mã */
+  isVerifying: boolean
+  onVerifyStart: () => void
   /** lý do bị đưa tới đây, ví dụ phiên hết hạn */
   notice?: string
   /** không có = chưa cấu hình Google, ẩn nút */
@@ -31,8 +35,18 @@ const COPY: Record<AuthMode, { title: string; submit: string; sending: string }>
 
 type FieldErrors = { displayName?: string; email?: string; password?: string }
 
-export default function AuthScreen({ initialMode, notice, googleClientId, onSignedIn, onBack, onPlayAsGuest }: Props) {
-  const [mode, setMode] = useState(initialMode)
+export default function AuthScreen({
+  mode,
+  onModeChange,
+  isVerifying,
+  onVerifyStart,
+  notice,
+  googleClientId,
+  onSignedIn,
+  onBack,
+  onPlayAsGuest,
+}: Props) {
+  const [shownMode, setShownMode] = useState(mode)
   const [displayName, setDisplayName] = useState('')
   const [avatar, setAvatar] = useState<Avatar>(AVATARS[0])
   const [email, setEmail] = useState('')
@@ -45,10 +59,16 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
 
-  function switchMode(next: AuthMode) {
-    setMode(next)
+  // Đổi form (bấm nút hay Back của trình duyệt) thì bỏ lỗi cũ, giữ email và mật khẩu đã gõ
+  if (mode !== shownMode) {
+    setShownMode(mode)
     setErrors({})
     setFormError('')
+  }
+
+  function goToCodeStep(purpose: 'register' | 'reset', pending: CodeSentResponse) {
+    setCodeStep({ purpose, pending })
+    onVerifyStart()
   }
 
   /** Hiện lỗi dưới từng ô và đưa con trỏ về ô lỗi đầu tiên */
@@ -89,11 +109,11 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
       if (mode === 'login') {
         const res = await login({ email, password })
         if (res.status === 'ok') return onSignedIn(res.user)
-        setCodeStep({ purpose: 'register', pending: res.pending })
+        goToCodeStep('register', res.pending)
       } else if (mode === 'register') {
-        setCodeStep({ purpose: 'register', pending: await register({ email, password, displayName, avatar }) })
+        goToCodeStep('register', await register({ email, password, displayName, avatar }))
       } else {
-        setCodeStep({ purpose: 'reset', pending: await requestPasswordReset(email) })
+        goToCodeStep('reset', await requestPasswordReset(email))
       }
     } catch (err) {
       const field = hasStatus(err, 400) ? err.field : undefined
@@ -115,13 +135,14 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
     }
   }
 
-  if (codeStep) {
+  if (isVerifying && codeStep) {
     return (
       <VerifyCode
+        key={codeStep.pending.pendingId}
         purpose={codeStep.purpose}
         pending={codeStep.pending}
         onVerified={onSignedIn}
-        onChangeEmail={() => setCodeStep(null)} // các ô đã gõ vẫn còn
+        onChangeEmail={onBack} // các ô đã gõ vẫn còn
       />
     )
   }
@@ -129,7 +150,7 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
   const copy = COPY[mode]
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-5 px-4 pt-3 pb-8">
-      <ScreenHeader title={copy.title} backLabel="Quay lại" onBack={mode === 'forgot' ? () => switchMode('login') : onBack} />
+      <ScreenHeader title={copy.title} backLabel="Quay lại" onBack={onBack} />
 
       {notice && (
         <p role="status" className="rounded-card bg-emotion-angry-soft px-4 py-3 text-sm font-semibold text-emotion-angry">
@@ -178,7 +199,7 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
             />
           )}
           {mode === 'login' && (
-            <button type="button" onClick={() => switchMode('forgot')} className={`-ml-4 self-start ${TEXT_BUTTON}`}>
+            <button type="button" onClick={() => onModeChange('forgot')} className={`-ml-4 self-start ${TEXT_BUTTON}`}>
               Quên mật khẩu?
             </button>
           )}
@@ -205,7 +226,7 @@ export default function AuthScreen({ initialMode, notice, googleClientId, onSign
         {mode !== 'forgot' && (
           <p className="text-base text-ink-muted">
             {mode === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}
-            <button type="button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')} className={TEXT_BUTTON}>
+            <button type="button" onClick={() => onModeChange(mode === 'login' ? 'register' : 'login')} className={TEXT_BUTTON}>
               {mode === 'login' ? 'Tạo tài khoản' : 'Đăng nhập'}
             </button>
           </p>

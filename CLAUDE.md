@@ -26,7 +26,7 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và 
 - Test **không** gọi Gemini thật. Test prompt bằng tay qua `npm run dev` với key thật.
 - UI theo skill `frontend-design` và `docs/design-rules.md`, trong khuôn `.stitch/DESIGN.md`: mỗi màn một điểm nhấn, chữ trên nút nói đúng việc sẽ xảy ra, lỗi nói rõ cách sửa.
 - UI: chỉ dùng token trong `@theme` (`src/index.css`), không hard-code mã màu. Mỗi component một file trong `src/components/`, kèm `*.test.tsx`. Văn bản hiển thị bằng tiếng Việt.
-- Giữ nhỏ: không thêm thư viện state hay router (3 màn dùng `useState` là đủ). Muốn thêm dependency thì ghi lý do vào `DECISIONS.md`.
+- Giữ nhỏ: không thêm thư viện state hay router. Màn nằm trong `useState` của `App.tsx`, địa chỉ trang do `src/lib/routes.ts` lo: thêm màn mới thì thêm địa chỉ ở đó. Muốn thêm dependency thì ghi lý do vào `DECISIONS.md`.
 
 ## Quy ước đặt tên
 - **Thư mục:** chữ thường, gom theo chức năng: `server/account/`, `src/components/auth/`. Code dùng chung FE và BE để ở `shared/`.

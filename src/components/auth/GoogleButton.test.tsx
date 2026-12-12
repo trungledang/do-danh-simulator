@@ -22,7 +22,10 @@ async function setup(googleClientId?: string) {
   await act(async () => {
     render(
       <AuthScreen
-        initialMode="login"
+        mode="login"
+        onModeChange={() => {}}
+        isVerifying={false}
+        onVerifyStart={() => {}}
         googleClientId={googleClientId}
         onSignedIn={onSignedIn}
         onBack={() => {}}

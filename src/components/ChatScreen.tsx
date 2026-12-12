@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { GAME, type ChatMessage, type Emotion, type GameStatus, type Scenario, type TurnResponse } from '../../shared/contract'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { GAME, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
+import { hasStatus } from '../lib/apiError'
+import { ICON_BUTTON } from '../lib/buttonStyles'
+import { playEffect, type Effect } from '../lib/feedback'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
+import { isMotionReduced } from '../lib/useSettings'
 import ChatBubble from './ChatBubble'
 import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
+import Tutorial, { type TutorialStep } from './Tutorial'
 
 export interface GameResult {
   status: Exclude<GameStatus, 'playing'>
@@ -20,23 +25,34 @@ export interface GameResult {
 
 interface Props {
   scenario: Scenario
+  /** ván do server giữ điểm (đã đăng nhập), mới hoặc chơi tiếp; không có = khách */
+  game?: SavedGame
   onFinish: (result: GameResult) => void
   onBack: () => void
+  /** người chơi vừa gửi một tin: từ đây rời màn là mất công */
+  onSend?: () => void
+  /** có = đang cần hướng dẫn; gọi khi xem hết, bỏ qua, hoặc người chơi tự chơi luôn */
+  onTutorialDone?: () => void
+  /** nút ⚙️ ở góc phải */
+  settingsButton?: ReactNode
   /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
   pacing?: Pacing
 }
 
 type Phase = 'idle' | 'seen' | 'typing'
 
-type Line = ChatMessage & { reasons?: string[] }
-
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
-export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_PACING }: Props) {
-  const [lines, setLines] = useState<Line[]>([{ role: 'partner', text: scenario.opening }])
-  const startScore = startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
+function effectOf({ status, delta }: TurnResponse): Effect {
+  if (status !== 'playing') return status
+  return delta >= 0 ? 'gain' : 'loss'
+}
+
+export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, onTutorialDone, settingsButton, pacing = REAL_PACING }: Props) {
+  const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
+  const startScore = game?.score ?? startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
   const [score, setScore] = useState<number>(startScore)
-  const [turnsUsed, setTurnsUsed] = useState(0)
+  const [turnsUsed, setTurnsUsed] = useState(game?.turnsUsed ?? 0)
   // Lượt đầu chưa có response: dùng đúng hàm của backend (shared/game.ts). Sau đó LẤY TỪ RESPONSE.
   const [emotion, setEmotion] = useState<Emotion>(emotionFromScore(startScore))
   const [lastDelta, setLastDelta] = useState<number | undefined>()
@@ -52,10 +68,12 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
       alive.current = false
     }
   }, [])
+  const [tutorialStep, setTutorialStep] = useState<TutorialStep>('score')
+  const shownStep = onTutorialDone && tutorialStep
   const pending = phase !== 'idle'
 
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+    endRef.current?.scrollIntoView?.({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'end' })
   }, [lines.length, phase])
 
   const message = input.trim()
@@ -69,7 +87,14 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     setLines((prev) => [...prev, { role: 'user', text: message }]) // hiện ngay, bỏ nếu lỗi
     setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
-    const request = postTurn({ scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty })
+    onSend?.()
+    onTutorialDone?.()
+    playEffect('send')
+    const request = postTurn(
+      game
+        ? { gameId: game.gameId, message }
+        : { scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty },
+    )
     request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
 
     await sleep(pacing.seenMs)
@@ -80,11 +105,12 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     let res: TurnResponse
     try {
       res = await request
-    } catch {
+    } catch (err) {
       if (!alive.current) return
       setLines((prev) => prev.slice(0, -1)) // không trừ lượt, trả tin về ô nhập
       setInput((cur) => cur || message)
-      setError(ERROR_TOAST)
+      // Nhắn quá nhanh, phiên hết hạn, ván không còn: câu của server nói rõ phải làm gì
+      setError(hasStatus(err, 401, 404, 409, 429) ? err.message : ERROR_TOAST)
       setPhase('idle')
       return
     }
@@ -98,6 +124,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
     setLastDelta(res.delta)
     setTurnsUsed(used)
     setPhase('idle')
+    playEffect(effectOf(res))
     if (res.status !== 'playing') {
       onFinish({
         status: res.status,
@@ -115,12 +142,12 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
   return (
     <div className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-surface">
       <header className="sticky top-0 z-10 flex flex-col gap-3 bg-surface px-4 pt-3 pb-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Quay lại chọn kịch bản"
-            className="grid size-11 shrink-0 place-items-center rounded-chip text-xl text-ink hover:bg-surface-high"
+            className={ICON_BUTTON}
           >
             ←
           </button>
@@ -131,18 +158,16 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
             {scenario.emoji}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="truncate text-xl font-bold text-ink">{scenario.partnerName}</h1>
+            <h1 className="text-xl font-bold text-ink">{scenario.partnerName}</h1>
             <span
               className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}
             >
               {mood.emoji} {mood.label}
             </span>
           </div>
-          <span className="shrink-0 rounded-chip bg-card px-3 py-1.5 text-sm font-bold text-ink shadow-card">
-            Lượt {turnsUsed}/{GAME.MAX_TURNS}
-          </span>
+          {settingsButton}
         </div>
-        <ForgivenessBar score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} />
+        <ForgivenessBar turnsUsed={turnsUsed} score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} isHighlighted={shownStep === 'score'} />
       </header>
 
       <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
@@ -174,11 +199,15 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
       )}
 
       <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+        {shownStep && onTutorialDone && <Tutorial step={shownStep} onStep={setTutorialStep} onDone={onTutorialDone} />}
         <HintPanel
           scenarioId={scenario.id}
+          gameId={game?.gameId}
           history={lines.map(({ role, text }) => ({ role, text }))}
           score={score}
           disabled={pending}
+          isHighlighted={shownStep === 'hint'}
+          onAsk={onTutorialDone}
           onUse={(suggestion) => {
             setInput(suggestion.slice(0, GAME.MAX_MESSAGE_LENGTH))
             inputRef.current?.focus()
@@ -205,7 +234,7 @@ export default function ChatScreen({ scenario, onFinish, onBack, pacing = REAL_P
         <button
           type="submit"
           disabled={!canSend}
-          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
         >
           Gửi
         </button>

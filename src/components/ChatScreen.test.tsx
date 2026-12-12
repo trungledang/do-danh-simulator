@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Scenario, TurnResponse } from '../../shared/contract'
 import { postHint, postTurn } from '../lib/api'
+import { ApiRequestError } from '../lib/apiError'
+import { playEffect } from '../lib/feedback'
 import ChatScreen from './ChatScreen'
+
+vi.mock('../lib/feedback')
 
 vi.mock('../lib/api', () => ({ postTurn: vi.fn(), postHint: vi.fn() }))
 const postTurnMock = vi.mocked(postTurn)
@@ -45,6 +49,7 @@ const score = () => screen.getByRole('progressbar', { name: /điểm tha thứ/i
 
 beforeEach(() => {
   postTurnMock.mockReset()
+  vi.mocked(playEffect).mockReset()
   postHintMock.mockReset()
 })
 
@@ -135,6 +140,15 @@ describe('ChatScreen', () => {
     expect(screen.getByTestId('bar-fill')).toHaveClass('bg-emotion-happy')
   })
 
+  it('nhắn quá nhanh (429): hiện đúng câu của server, không mất lượt, giữ tin đang gõ', async () => {
+    postTurnMock.mockRejectedValue(new ApiRequestError(429, 'Bạn nhắn nhanh quá, chờ 12 giây nhé'))
+    const { input } = setup()
+    await userEvent.type(input, 'Con xin lỗi{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('chờ 12 giây')
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+    expect(input).toHaveValue('Con xin lỗi')
+  })
+
   it('API lỗi: toast, lượt và điểm giữ nguyên, tin nhắn còn trong ô nhập', async () => {
     postTurnMock.mockRejectedValue(new Error('AI lỗi'))
     const { input } = setup()
@@ -177,6 +191,21 @@ describe('ChatScreen', () => {
         reasons: ['✓ Nhận lỗi cụ thể'],
       }),
     )
+  })
+
+  it('có tiếng khi gửi, khi được cộng điểm, bị trừ điểm và khi hết ván', async () => {
+    postTurnMock
+      .mockResolvedValueOnce(turn({ delta: 10 }))
+      .mockResolvedValueOnce(turn({ delta: -10 }))
+      .mockResolvedValueOnce(turn({ delta: 30, status: 'won' }))
+    const { input, onFinish } = setup()
+    await userEvent.type(input, 'Một{Enter}')
+    await screen.findByText('Lượt 1/10')
+    await userEvent.type(input, 'Hai{Enter}')
+    await screen.findByText('Lượt 2/10')
+    await userEvent.type(input, 'Ba{Enter}')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalled())
+    expect(vi.mocked(playEffect).mock.calls.flat()).toEqual(['send', 'gain', 'send', 'loss', 'send', 'won'])
   })
 
   it('nút ← gọi onBack', async () => {

@@ -1,6 +1,6 @@
 ---
 name: do-danh-account
-description: Luật bảo mật và cách test cho phần tài khoản của Dỗ Dành Simulator (đăng ký, đăng nhập, mã xác nhận email, phiên, hồ sơ, cài đặt, ván do server giữ điểm). Dùng khi tạo hoặc sửa server/auth, server/store, server/mailer, các route /api/auth, /api/me, /api/games, hoặc màn hình liên quan.
+description: Luật bảo mật và cách test cho phần tài khoản của Dỗ Dành Simulator (đăng ký, đăng nhập, mã xác nhận email, phiên, hồ sơ, cài đặt, ván do server giữ điểm). Dùng khi tạo hoặc sửa server/account/, server/store.ts, các route /api/auth, /api/me, /api/games, hoặc màn hình liên quan.
 ---
 
 # Làm phần tài khoản

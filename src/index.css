@@ -13,8 +13,11 @@
   --color-ink: #1c1c18;
   --color-ink-muted: #574048;
   --color-outline: #debec8;
+  --color-field: #8c737c; /* viền ô nhập, 4.3:1 trên nền trắng */
   --color-primary: #b10e6b;
+  --color-primary-hover: #8f0b56; /* nút chính khi rê chuột, chữ trắng 9:1 */
   --color-primary-soft: #ffd9e4;
+  --color-primary-soft-hover: #ffc4d6;
   --color-danger: #ba1a1a;
 
   /* Màn thua (nền tối) */
@@ -61,6 +64,8 @@
 
   /* Chuyển động (dùng kèm motion-safe:) */
   --animate-delta-float: delta-float 600ms ease-out forwards;
+  --animate-message-in: message-in 320ms ease-out backwards;
+  --animate-sheet-in: sheet-in 220ms ease-out;
   --animate-confetti: confetti-fall 1800ms ease-in forwards;
 
   @keyframes delta-float {
@@ -75,6 +80,23 @@
     100% {
       opacity: 0;
       transform: translateY(-24px) scale(1);
+    }
+  }
+
+  @keyframes message-in {
+    0% {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes sheet-in {
+    0% {
+      transform: translateY(100%);
     }
   }
 
@@ -94,4 +116,24 @@
   body {
     @apply bg-surface font-sans text-base text-ink antialiased;
   }
+
+  /* Cài đặt "Cỡ chữ: Lớn". Mọi cỡ chữ dùng rem nên đổi một chỗ là đủ. */
+  html[data-text-size='large'] {
+    font-size: 118.75%;
+  }
+
+  /* Tailwind 4 để con trỏ mũi tên trên nút, nhìn như không bấm được */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Cài đặt "Luôn giảm chuyển động". Ngoài @layer để thắng các class motion-safe: */
+html[data-motion='reduced'] :is(*, ::before, ::after, ::backdrop) {
+  animation: none !important;
+  transition: none !important;
 }

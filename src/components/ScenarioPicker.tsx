@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
 import type { Difficulty } from "../../shared/contract";
 import { DIFFICULTY } from "../../shared/game";
 import { getScenarios } from "../lib/api";
+import { PRIMARY_BUTTON } from "../lib/buttonStyles";
 
 const DIFFICULTY_CHIP = {
   easy: "bg-emotion-happy-soft text-emotion-happy",
@@ -12,6 +13,14 @@ const DIFFICULTY_CHIP = {
 
 interface Props {
   onSelect: (scenario: Scenario) => void;
+  /** góc phải trên: nút Đăng nhập hoặc avatar */
+  playerBadge?: ReactNode;
+  /** nút ⚙️, cạnh góc người chơi */
+  settingsButton?: ReactNode;
+  /** độ khó mặc định trong cài đặt; null = theo nhân vật */
+  defaultLevel?: Difficulty | null;
+  /** ván đang dở, nằm trên danh sách */
+  resumeCard?: ReactNode;
 }
 
 type State =
@@ -19,10 +28,22 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "ready"; scenarios: Scenario[] };
 
-export default function ScenarioPicker({ onSelect }: Props) {
+export default function ScenarioPicker({
+  onSelect,
+  playerBadge,
+  settingsButton,
+  defaultLevel = null,
+  resumeCard,
+}: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
-  const [level, setLevel] = useState<Difficulty | null>(null);
+  const [level, setLevel] = useState<Difficulty | null>(defaultLevel);
+  const [shownDefault, setShownDefault] = useState(defaultLevel);
+  if (defaultLevel !== shownDefault) {
+    // vừa đổi trong cài đặt thì hàng nút đổi theo
+    setShownDefault(defaultLevel);
+    setLevel(defaultLevel);
+  }
   const effective = (sc: Scenario): Difficulty =>
     level ?? sc.difficulty ?? "medium";
 
@@ -42,6 +63,12 @@ export default function ScenarioPicker({ onSelect }: Props) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
+      {(playerBadge || settingsButton) && (
+        <div className="-mb-2 flex items-center gap-2 self-end">
+          {playerBadge}
+          {settingsButton}
+        </div>
+      )}
       <header className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-3xl font-extrabold tracking-tight text-primary">
           Dỗ Dành Simulator
@@ -50,6 +77,8 @@ export default function ScenarioPicker({ onSelect }: Props) {
           10 lượt để được tha thứ
         </p>
       </header>
+
+      {resumeCard}
 
       <section aria-labelledby="pick-title" className="flex flex-col gap-4">
         <h2 id="pick-title" className="text-xl font-bold text-ink">
@@ -68,10 +97,10 @@ export default function ScenarioPicker({ onSelect }: Props) {
               role="radio"
               aria-checked={level === d}
               onClick={() => setLevel(d)}
-              className={`min-h-11 rounded-chip px-4 text-sm font-semibold ${
+              className={`min-h-11 rounded-chip px-4 text-sm font-semibold transition-colors ${
                 level === d
                   ? "bg-primary text-card shadow-press"
-                  : "bg-surface-high text-ink-muted"
+                  : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
               }`}
             >
               {d ? DIFFICULTY[d].label : "Theo nhân vật"}
@@ -102,7 +131,7 @@ export default function ScenarioPicker({ onSelect }: Props) {
             <button
               type="button"
               onClick={load}
-              className="min-h-11 rounded-chip bg-primary px-6 font-bold text-card shadow-press active:translate-y-1 active:shadow-none"
+              className={PRIMARY_BUTTON}
             >
               Thử lại
             </button>
@@ -122,7 +151,7 @@ export default function ScenarioPicker({ onSelect }: Props) {
                 <button
                   type="button"
                   onClick={() => onSelect({ ...s, difficulty: effective(s) })}
-                  className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press transition-transform hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
+                  className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
                 >
                   <span aria-hidden="true" className="relative shrink-0">
                     <span className="grid size-14 place-items-center rounded-input bg-primary-soft text-3xl">

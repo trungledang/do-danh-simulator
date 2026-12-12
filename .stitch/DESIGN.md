@@ -23,6 +23,7 @@ colors:
   ink: '#1c1c18'                # chữ chính (16.3:1 trên surface)
   ink-muted: '#574048'          # chữ phụ (9.0:1)
   outline: '#debec8'
+  field: '#8c737c'              # viền ô nhập (4.3:1 trên card), thêm ở V4
   primary: '#b10e6b'            # nút chính, bubble người chơi (chữ trắng 6.7:1)
   primary-soft: '#ffd9e4'       # nút phụ "Dùng câu này"
   danger: '#ba1a1a'

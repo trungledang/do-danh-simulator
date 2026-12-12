@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Scenario, TurnResponse } from '../../shared/contract'
 import { postHint, postTurn } from '../lib/api'
+import { ApiRequestError } from '../lib/apiError'
 import ChatScreen from './ChatScreen'
 
 vi.mock('../lib/api', () => ({ postTurn: vi.fn(), postHint: vi.fn() }))
@@ -133,6 +134,15 @@ describe('ChatScreen', () => {
     await userEvent.type(input, 'Hi{Enter}')
     expect(await screen.findByText(/vui rồi/i)).toBeInTheDocument()
     expect(screen.getByTestId('bar-fill')).toHaveClass('bg-emotion-happy')
+  })
+
+  it('nhắn quá nhanh (429): hiện đúng câu của server, không mất lượt, giữ tin đang gõ', async () => {
+    postTurnMock.mockRejectedValue(new ApiRequestError(429, 'Bạn nhắn nhanh quá, chờ 12 giây nhé'))
+    const { input } = setup()
+    await userEvent.type(input, 'Con xin lỗi{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('chờ 12 giây')
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+    expect(input).toHaveValue('Con xin lỗi')
   })
 
   it('API lỗi: toast, lượt và điểm giữ nguyên, tin nhắn còn trong ô nhập', async () => {

@@ -162,8 +162,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 ### V6 · UI hồ sơ, tài khoản, huy hiệu · `feat/V6-profile`
 - [ ] `ProfileScreen.tsx`: thẻ người chơi, thống kê, tiến độ 5 nhân vật, lịch sử, huy hiệu, sửa tên và avatar.
 - [ ] Đổi mật khẩu, đăng xuất, xoá tài khoản có bước xác nhận.
-- [ ] `ChatScreen` dùng `gameId` khi đã đăng nhập; màn kết quả báo huy hiệu mới.
-- [ ] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở. Khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
+- [x] `ChatScreen` dùng `gameId` khi đã đăng nhập (làm sớm ở V4: đăng nhập mà không lưu ván thì vô nghĩa).
+- [ ] Màn kết quả báo huy hiệu mới.
+- [x] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở (làm ở V4).
+- [ ] F24: khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
 
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 

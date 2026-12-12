@@ -49,9 +49,12 @@ export interface TurnUpdate {
 
 export interface Store {
   /** null nếu email đã có tài khoản */
-  createUser(u: Omit<User, 'id' | 'createdAt'>, now: number): User | null
+  createUser(u: Omit<User, 'id' | 'createdAt'> & { googleSub?: string }, now: number): User | null
   findUserByEmail(email: string): User | null
   findUserById(id: string): User | null
+  findUserByGoogleSub(googleSub: string): User | null
+  /** false = tài khoản này đã nối với một Google khác */
+  linkGoogle(userId: string, googleSub: string): boolean
   updateProfile(id: string, p: { displayName: string; avatar: Avatar }): void
   setPasswordHash(id: string, hash: string): void
   /** Xoá tài khoản và mọi dữ liệu liên quan (khoá ngoại ON DELETE CASCADE) */
@@ -141,6 +144,8 @@ export const MIGRATIONS: string[] = [
    ) STRICT;
    CREATE INDEX games_user ON games(user_id, updated_at);
    CREATE UNIQUE INDEX games_one_playing ON games(user_id) WHERE status = 'playing';`,
+  `ALTER TABLE users ADD COLUMN google_sub TEXT;
+   CREATE UNIQUE INDEX users_google_sub ON users(google_sub);`,
 ]
 
 // Hết hạn mã vẫn giữ thêm một ngày, để người chơi quay lại bấm "Gửi lại mã" được.
@@ -241,11 +246,12 @@ export function createSqliteStore(path: string): Store {
 
   return {
     createUser(u, now) {
-      const user: User = { ...u, id: randomUUID(), createdAt: now }
+      const { googleSub, ...fields } = u
+      const user: User = { ...fields, id: randomUUID(), createdAt: now }
       try {
         db.prepare(
-          'INSERT INTO users (id, email, display_name, avatar, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        ).run(user.id, user.email, user.displayName, user.avatar, user.passwordHash, now)
+          'INSERT INTO users (id, email, display_name, avatar, password_hash, created_at, google_sub) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ).run(user.id, user.email, user.displayName, user.avatar, user.passwordHash, now, googleSub ?? null)
       } catch (err) {
         if (isUniqueViolation(err)) return null
         throw err
@@ -254,6 +260,9 @@ export function createSqliteStore(path: string): Store {
     },
     findUserByEmail: (email) => toUser(db.prepare('SELECT * FROM users WHERE email = ?').get(email)),
     findUserById: (id) => toUser(db.prepare('SELECT * FROM users WHERE id = ?').get(id)),
+    findUserByGoogleSub: (sub) => toUser(db.prepare('SELECT * FROM users WHERE google_sub = ?').get(sub)),
+    linkGoogle: (userId, sub) =>
+      db.prepare('UPDATE users SET google_sub = ? WHERE id = ? AND google_sub IS NULL').run(sub, userId).changes === 1,
     updateProfile(id, p) {
       db.prepare('UPDATE users SET display_name = ?, avatar = ? WHERE id = ?').run(p.displayName, p.avatar, id)
     },

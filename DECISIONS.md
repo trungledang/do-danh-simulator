@@ -29,3 +29,5 @@
 | 2026-12-12 | Quên mật khẩu không báo khi gửi email lỗi | Báo lỗi sẽ làm lộ email nào có tài khoản. Đăng ký thì báo được vì email nào cũng được gửi |
 | 2026-12-12 | Giới hạn gọi AI: 10 lần/phút mỗi tài khoản, 30 lần/phút mỗi IP khách | Một người chơi nhanh cũng chỉ khoảng 6 lượt/phút. IP để rộng hơn vì cả lớp có thể chung một mạng. Groq miễn phí chỉ chịu được ~4 lượt/phút mỗi model, nên đây là chống phá, không phải chống hết quota. Đổi bằng `AI_LIMIT_USER`, `AI_LIMIT_GUEST_IP` |
 | 2026-12-12 | Bỏ ván giữa chừng không tính thua | Theo PRD US15. Đánh đổi: sắp thua thì bỏ ván để giữ chuỗi thắng được. Chấp nhận vì không có bảng xếp hạng |
+| 2026-12-13 | Đăng nhập Google bằng ID token, kiểm tra ở server với `google-auth-library` | Chỉ cần Client ID công khai, không phải giữ Client Secret. Thư viện đã có sẵn trong `node_modules` (đi kèm `@google/genai`) nên không tải thêm gì |
+| 2026-12-13 | Nhận người theo mã Google `sub`; chỉ nhận email Google bảo đảm chủ sở hữu (Gmail, Workspace) | Google khuyến cáo: email khác có thể đã đổi chủ. Nếu cứ nối theo email thì người lạ chiếm được tài khoản có sẵn |

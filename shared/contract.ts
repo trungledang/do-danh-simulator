@@ -107,6 +107,8 @@ export interface Me {
 export interface MeResponse {
   user: Me | null // null = khách
   accountsEnabled: boolean // false = server tắt phần tài khoản, FE ẩn nút đăng nhập
+  // Mã công khai để hiện nút Google. Không có = chưa cấu hình, FE ẩn nút. Thêm 2026-12-13.
+  googleClientId?: string
 }
 
 // POST /api/auth/register, /resend, /forgot: đã gửi mã. Nội dung giống nhau dù email có tài khoản hay chưa.
@@ -144,6 +146,11 @@ export interface ResetPasswordRequest {
   pendingId: string
   code: string
   password: string
+}
+
+// POST /api/auth/google. credential là ID token Google trả cho trình duyệt.
+export interface GoogleLoginRequest {
+  credential: string
 }
 
 // PATCH /api/me

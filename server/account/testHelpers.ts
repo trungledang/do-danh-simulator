@@ -3,6 +3,7 @@ import type { RegisterRequest } from '../../shared/contract'
 import { createApp, type AiLimits } from '../app'
 import { createMockLlm, type Llm } from '../llm'
 import { createSqliteStore } from '../store'
+import type { GoogleVerifier } from './googleVerifier'
 import type { Mail } from './mailer'
 
 export const PHO_BO: RegisterRequest = {
@@ -13,7 +14,7 @@ export const PHO_BO: RegisterRequest = {
 }
 
 /** App với DB trong bộ nhớ, hộp thư giả và đồng hồ chỉnh được. */
-export function createTestApp(opts: { llm?: Llm; isSecure?: boolean; aiLimitsPerMinute?: AiLimits } = {}) {
+export function createTestApp(opts: { llm?: Llm; isSecure?: boolean; aiLimitsPerMinute?: AiLimits; google?: GoogleVerifier } = {}) {
   const store = createSqliteStore(':memory:')
   const inbox: Mail[] = []
   const clock = { now: 1_800_000_000_000 }
@@ -27,6 +28,7 @@ export function createTestApp(opts: { llm?: Llm; isSecure?: boolean; aiLimitsPer
         inbox.push(m)
       },
     },
+    google: opts.google,
     now: () => clock.now,
     isSecure: opts.isSecure,
     aiLimitsPerMinute: opts.aiLimitsPerMinute,

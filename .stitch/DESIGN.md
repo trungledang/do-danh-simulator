@@ -23,6 +23,7 @@ colors:
   ink: '#1c1c18'                # chữ chính (16.3:1 trên surface)
   ink-muted: '#574048'          # chữ phụ (9.0:1)
   outline: '#debec8'
+  field: '#8c737c'              # viền ô nhập (4.3:1 trên card), thêm ở V4
   primary: '#b10e6b'            # nút chính, bubble người chơi (chữ trắng 6.7:1)
   primary-soft: '#ffd9e4'       # nút phụ "Dùng câu này"
   danger: '#ba1a1a'
@@ -107,7 +108,7 @@ Nút trên màn kết quả: Chơi lại (`primary`), Chọn kịch bản khác 
 | "Độ kiên nhẫn" sau lớp phủ | "Điểm tha thứ" như màn chat thật |
 
 ## Không làm (Stitch tự thêm, ngoài phạm vi PRD)
-Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter, nút đăng nhập mạng xã hội. Không dùng router.
+Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter. Không dùng router. (Nút Google vào phạm vi từ 2026-12-12, F33.)
 Hồ sơ và nút cài đặt từng nằm ở đây, đã vào phạm vi từ v2 (PRD §8).
 
 ## Chuyển động

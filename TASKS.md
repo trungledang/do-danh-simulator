@@ -25,17 +25,18 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | Mã | Chức năng | Tình trạng | Task |
 |---|---|---|---|
 | F11 | Màn chào, chơi với tư cách khách | 📅 | V4 |
-| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 📅 | V2, V4 |
-| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 📅 | V2, V4 |
-| F14 | Quên mật khẩu qua email | 📅 | V2, V4 |
-| F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 📅 | V3, V6 |
+| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 🔨 | V2, V4 |
+| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 🔨 | V2, V4 |
+| F14 | Quên mật khẩu qua email | 🔨 | V2, V4 |
+| F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 🔨 | V3, V6 |
 | F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 📅 | V5 |
-| F17 | Đổi mật khẩu, xoá tài khoản | 📅 | V2, V6 |
-| F18 | Lịch sử ván và 6 huy hiệu | 📅 | V3, V6 |
-| F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 📅 | V3 |
-| F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 📅 | V3 |
-| F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 📅 | V3, V6 |
+| F17 | Đổi mật khẩu, xoá tài khoản | 🔨 | V2, V6 |
+| F18 | Lịch sử ván và 6 huy hiệu | 🔨 | V3, V6 |
+| F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 🔨 | V3 |
+| F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 🔨 | V3 |
+| F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
+| F33 | Đăng nhập bằng Google | 📅 | V4b |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -71,13 +72,14 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 1. `npm run check` xanh, xem lại `git diff --staged`: không có file lạ, key, email thật hay `data/`.
 2. Mỗi commit một việc. Message nói **vì sao**, kèm mã chức năng, ví dụ `feat(auth): xác nhận email bằng mã 6 số (F12)`.
 
-**Trước khi merge:** CI xanh, `npm run e2e` xanh, mọi comment trên PR đã được trả lời. Squash merge để mỗi task là đúng một commit trên `main`.
+**Trước khi merge:** CI xanh, `npm run e2e` xanh, mọi comment trên PR đã được trả lời. Merge bằng merge commit, không squash: `main` giữ từng commit theo tính năng.
 
 **Khi có sự cố, từ nhẹ tới nặng**
 | Mức | Cách làm | Mất gì |
 |---|---|---|
 | 1. Tắt | Đặt `ACCOUNTS_ENABLED=false`, khởi động lại | Tài khoản tạm ngưng, khách vẫn chơi |
-| 2. Gỡ một task | `git revert <commit squash>` trên nhánh mới rồi PR. Gỡ từ task mới nhất ngược về | Chỉ chức năng đó |
+| 2a. Gỡ một tính năng | `git revert <commit>` trên nhánh mới rồi PR | Chỉ tính năng đó |
+| 2b. Gỡ cả một task | `git revert -m 1 <merge commit>`. Gỡ từ task mới nhất ngược về | Cả task đó |
 | 3. Về bản ổn định | Chạy lại tag gần nhất (`v1.0`, `v2.0-beta.1`…) | Mọi thay đổi sau tag |
 
 - Cấu trúc DB chỉ **thêm**, không xoá hay đổi tên cột, nên code cũ vẫn đọc được DB mới. Server tự sao lưu `data/app.db` trước khi nâng cấp cấu trúc.
@@ -108,38 +110,46 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Xong khi:** bạn xem ảnh các màn và đồng ý. Chưa đồng ý thì chưa code UI.
 
 ### V1 · Hợp đồng + lưu trữ · `feat/V1-contract-store`
-- [ ] Thêm type v2 vào `shared/contract.ts` và `docs/api-contract.md` trong cùng PR; chỉ thêm, không phá API cũ.
-- [ ] `server/store.ts`: interface `Store`, bản SQLite, tự tạo bảng khi khởi động. `createApp({ llm, store })`.
-- [ ] Nâng cấp cấu trúc DB theo phiên bản, tự sao lưu trước khi nâng. Công tắc `ACCOUNTS_ENABLED`.
-- [ ] `.gitignore` thêm `data/`, `.env.example` thêm `DB_PATH`, `engines` lên `>=22.13`, ghi các quyết định vào `DECISIONS.md`.
+- [x] Thêm type v2 vào `shared/contract.ts` và `docs/api-contract.md` trong cùng PR; chỉ thêm, không phá API cũ.
+- [x] `server/store.ts`: interface `Store`, bản SQLite, tự tạo bảng khi khởi động. `createApp({ llm, store })`.
+- [x] Nâng cấp cấu trúc DB theo phiên bản, tự sao lưu trước khi nâng. Công tắc `ACCOUNTS_ENABLED`.
+- [x] `.gitignore` thêm `data/`, `.env.example` thêm `DB_PATH`, `engines` lên `>=22.13`, ghi các quyết định vào `DECISIONS.md`.
 
 **Test:** email trùng khác hoa/thường bị chặn, xoá user thì mất hết dữ liệu liên quan, mở lại file DB thì dữ liệu còn; tắt công tắc thì API v1 chạy nguyên như cũ.
 
 ### V2 · Gửi email + API tài khoản · `feat/V2-auth-api`
-- [ ] `server/mailer.ts`: interface `Mailer`, bản SMTP (`nodemailer`), bản in ra terminal cho dev, bản giả cho test.
-- [ ] `server/auth.ts`: băm mật khẩu, mã 6 số, phiên, cookie, giới hạn số lần thử và số email gửi.
-- [ ] Các route `/api/auth/*`, `/api/me`, `/api/me/password`, `/api/me/settings`, kèm validate.
-- [ ] `.env.example` thêm cấu hình SMTP và hướng dẫn tạo App Password.
+- [x] `server/account/mailer.ts`: interface `Mailer`, bản SMTP (`nodemailer`), bản in ra terminal cho dev, bản giả cho test.
+- [x] `server/account/`: băm mật khẩu, mã 6 số, phiên, cookie, giới hạn số lần thử và số email gửi.
+- [x] Các route `/api/auth/*`, `/api/me`, `/api/me/password`, `/api/me/settings`, kèm validate.
+- [x] `.env.example` thêm cấu hình SMTP và hướng dẫn tạo App Password.
 
 **Test:** chưa nhập mã thì chưa có tài khoản; mã sai 5 lần, hết hạn hoặc đã dùng đều bị từ chối; gửi lại trước 60 giây trả 429; email đã có tài khoản và email mới nhận cùng một response; email lạ và sai mật khẩu nhận cùng một lỗi; lần đăng nhập sai thứ 6 trả 429; đổi hoặc đặt lại mật khẩu làm phiên khác mất hiệu lực; gửi email lỗi trả 502; response không bao giờ chứa hash hay mã.
 
 **Cần từ bạn:** một Gmail riêng cho game và App Password của nó, tự điền vào `.env`. Chưa có thì vẫn làm và test được, mã in ở terminal.
 
 ### V3 · Ván do server giữ + thống kê · `feat/V3-server-games`
-- [ ] `POST /api/games`; `/api/turn` và `/api/hint` nhận `gameId`, lấy điểm và hội thoại từ DB, bỏ qua `score`/`history` do FE gửi.
-- [ ] Hết ván: lưu kết quả, xoá nội dung chat. Ván bỏ dở quá 24 giờ thì dọn, không tính thua.
-- [ ] F24: `GET /api/games/current` trả ván đang dở (điểm, lượt, hội thoại) của chính người đó.
-- [ ] F23: giới hạn `/api/turn` và `/api/hint` theo tài khoản, khách thì theo IP. Quá giới hạn trả 429 kèm câu thân thiện, **không trừ lượt**. Con số đặt trong `.env`, chọn theo quota đo được.
-- [ ] `shared/stats.ts`: thống kê và huy hiệu bằng hàm thuần. `GET /api/me/stats`.
+- [x] `POST /api/games`; `/api/turn` và `/api/hint` nhận `gameId`, lấy điểm và hội thoại từ DB, bỏ qua `score`/`history` do FE gửi.
+- [x] Hết ván: lưu kết quả, xoá nội dung chat. Ván bỏ dở quá 24 giờ thì dọn, không tính thua.
+- [x] F24: `GET /api/games/current` trả ván đang dở (điểm, lượt, hội thoại) của chính người đó.
+- [x] F23: giới hạn `/api/turn` và `/api/hint` theo tài khoản, khách thì theo IP. Quá giới hạn trả 429 kèm câu thân thiện, **không trừ lượt**. Con số đặt trong `.env`, chọn theo quota đo được.
+- [x] `shared/stats.ts`: thống kê và huy hiệu bằng hàm thuần. `GET /api/me/stats`.
 
 **Test:** gửi `score: 99` giả kèm `gameId` không có tác dụng; không chơi được ván của người khác; AI lỗi 502 thì không mất lượt; hai request cùng lúc chỉ tính một lượt; chuỗi thắng và từng huy hiệu đúng ở biên; luồng khách cũ vẫn xanh nguyên.
 
 ### V4 · UI đăng ký, đăng nhập · `feat/V4-auth-ui`
-- [ ] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
-- [ ] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth`, `profile` bằng `useState`, không thêm router.
-- [ ] Màn kết quả của khách có lời mời tạo tài khoản.
+- [x] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
+- [x] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth` (`profile` làm ở V6) bằng `useState`, không thêm router.
+- [x] Màn kết quả của khách có lời mời tạo tài khoản.
 
 **Test:** lỗi hiện đúng ô và giữ nội dung đã gõ; `/api/me` lỗi thì vào chế độ khách; nhập đúng mã thì vào thẳng game; dán cả 6 số vào được; chọn khách thì lần sau không hỏi lại.
+
+### V4b · Đăng nhập bằng Google · `feat/V4b-google-login`
+- [ ] Server kiểm tra chữ ký token của Google, nhận người chơi theo mã Google (`sub`), không theo email.
+- [ ] Email trùng tài khoản có sẵn: chỉ tự nối khi Google bảo đảm chủ email (`@gmail.com` hoặc Google Workspace), còn lại bắt đăng nhập bằng mật khẩu.
+- [ ] Nút Google trên màn đăng nhập và đăng ký. Chưa cấu hình `GOOGLE_CLIENT_ID` thì ẩn nút.
+
+**Cần từ Phong:** Google OAuth Client ID (không cần Client Secret).
+**Test:** token giả hoặc của app khác bị từ chối; không chiếm được tài khoản có sẵn bằng email; lần sau vào đúng tài khoản cũ.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
 - [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
@@ -152,8 +162,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 ### V6 · UI hồ sơ, tài khoản, huy hiệu · `feat/V6-profile`
 - [ ] `ProfileScreen.tsx`: thẻ người chơi, thống kê, tiến độ 5 nhân vật, lịch sử, huy hiệu, sửa tên và avatar.
 - [ ] Đổi mật khẩu, đăng xuất, xoá tài khoản có bước xác nhận.
-- [ ] `ChatScreen` dùng `gameId` khi đã đăng nhập; màn kết quả báo huy hiệu mới.
-- [ ] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở. Khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
+- [x] `ChatScreen` dùng `gameId` khi đã đăng nhập (làm sớm ở V4: đăng nhập mà không lưu ván thì vô nghĩa).
+- [ ] Màn kết quả báo huy hiệu mới.
+- [x] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở (làm ở V4).
+- [ ] F24: khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
 
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 

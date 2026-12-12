@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n web,api -c cyan,magenta \"vite\" \"tsx watch server/index.ts\"",
+    "dev:e2e": "concurrently -k -n web,api \"vite --bypass-lock\" \"tsx server/index.ts\"",
     "dev:web": "vite",
     "dev:api": "tsx watch server/index.ts",
     "build": "tsc -b && vite build",
@@ -48,6 +49,6 @@
     "esbuild@0.28.2": true
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   }
 }

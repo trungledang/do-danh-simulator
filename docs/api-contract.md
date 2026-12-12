@@ -8,6 +8,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 | GET | `/api/scenarios` | – | `Scenario[]` | – |
 | POST | `/api/turn` | `TurnRequest` | `TurnResponse` | 400 `{error}` khi input sai · 404 khi scenario không tồn tại · 502 `{error}` khi AI lỗi hoặc trả JSON hỏng |
 | POST | `/api/hint` | `HintRequest` | `HintResponse` | 400 · 404 · 502 |
+| GET | `/api/me` | – | `MeResponse` | – |
 
 ## Ví dụ `/api/turn`
 ```json
@@ -34,3 +35,29 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 
 ## Lượt có hợp lệ không
 Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
+
+## Tài khoản (v2, thêm 2026-12-12)
+- `GET /api/me` luôn trả 200. `user: null` là khách. `accountsEnabled: false` nghĩa là server đang tắt phần tài khoản (`ACCOUNTS_ENABLED=false` hoặc DB lỗi): FE ẩn mọi lối vào đăng nhập, game chạy như v1.
+- Giới hạn độ dài, thời hạn mã và danh sách avatar nằm trong `ACCOUNT` và `AVATARS` (`shared/contract.ts`). Kiểm tra dữ liệu dùng chung FE và BE ở `shared/account.ts`.
+
+| Method | Path | Body | 200 | Lỗi riêng |
+|---|---|---|---|---|
+| POST | `/api/auth/register` | `RegisterRequest` | `CodeSentResponse` | 502 không gửi được email |
+| POST | `/api/auth/verify` | `VerifyRequest` | `{ user: Me }` + cookie | 409 email vừa có tài khoản |
+| POST | `/api/auth/resend` | `{ pendingId }` | `CodeSentResponse` | 404 quá cũ · 429 chưa đủ 60 giây |
+| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` + cookie | 401 sai email hoặc mật khẩu |
+| POST | `/api/auth/logout` | – | `{ ok: true }` | – |
+| POST | `/api/auth/forgot` | `{ email }` | `CodeSentResponse` | – |
+| POST | `/api/auth/reset` | `ResetPasswordRequest` | `{ user: Me }` + cookie | – |
+| PATCH | `/api/me` | `UpdateProfileRequest` | `{ user: Me }` | 401 |
+| POST | `/api/me/password` | `ChangePasswordRequest` | `{ ok: true }` | 401 |
+| DELETE | `/api/me` | `{ currentPassword }` | `{ ok: true }` | 401 |
+| GET | `/api/me/settings` | – | `SettingsResponse` | 401 |
+| PUT | `/api/me/settings` | `GameSettings` | `SettingsResponse` | 401 |
+
+- Mọi lỗi có dạng `ApiError`. 400 kèm `field` để hiện lỗi đúng ô; 429 kèm `retryAfterSeconds`.
+- **401 ở `/api/me/*`** nghĩa là phiên hết hạn: FE báo và đưa về đăng nhập, không âm thầm chuyển sang khách.
+- `register` và `forgot` trả về giống hệt nhau dù email có tài khoản hay chưa. FE không được suy đoán từ response.
+- Giới hạn: đăng nhập sai 5 lần/15 phút theo email + IP; 5 email/giờ cho một địa chỉ; mã sai 5 lần, sống 10 phút.
+- Phiên nằm trong cookie `sid` (`HttpOnly`), trình duyệt tự gửi. FE không đọc và không lưu token.
+- Server tắt tài khoản thì các route này trả 404.

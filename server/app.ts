@@ -1,5 +1,5 @@
-import express from 'express'
-import type { HintResponse, TurnResponse } from '../shared/contract'
+import express, { type ErrorRequestHandler } from 'express'
+import type { HintResponse, MeResponse, TurnResponse } from '../shared/contract'
 import { GAME } from '../shared/contract'
 import {
   applyTurn,
@@ -12,6 +12,13 @@ import {
   parseJudgeTurn,
 } from '../shared/game'
 import { findScenario, SCENARIOS } from '../shared/scenarios'
+import { createAccountContext } from './account/context'
+import { createLoginRoutes } from './account/loginRoutes'
+import type { Mailer } from './account/mailer'
+import { createPasswordResetRoutes } from './account/passwordResetRoutes'
+import { createProfileRoutes } from './account/profileRoutes'
+import { createRegisterRoutes } from './account/registerRoutes'
+import { toMe } from './account/session'
 import type { Llm } from './llm'
 import { getPersona } from './personas'
 import {
@@ -22,6 +29,7 @@ import {
   toLlmHistory,
   TURN_JSON_SCHEMA,
 } from './prompt'
+import type { Store } from './store'
 import { countTurnsUsed, parseHintRequest, parseTurnRequest } from './validate'
 
 const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
@@ -29,10 +37,28 @@ const QUAN_SU_BUSY = 'Quân sư đang uống trà, hỏi lại sau nhé'
 
 export interface AppDeps {
   llm: Llm
+  /** thiếu store hoặc mailer = tắt phần tài khoản, chỉ chơi khách */
+  store?: Store | null
+  mailer?: Mailer | null
+  now?: () => number
+  /** cookie chỉ đi qua HTTPS; bật ở production */
+  isSecure?: boolean
+  /** số proxy đứng trước server, để req.ip là IP thật của người chơi */
+  trustProxy?: number
+}
+
+// Lỗi ngoài dự kiến: trả JSON gọn, không lộ stack. Không log body vì có thể chứa mật khẩu.
+const handleError: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err)
+  const status = Number((err as { status?: number }).status)
+  if (status >= 400 && status < 500) return void res.status(status).json({ error: 'Yêu cầu không hợp lệ' })
+  console.error(`[api] ${req.method} ${req.path} lỗi:`, (err as Error).message)
+  res.status(500).json({ error: 'Có lỗi xảy ra, thử lại nhé' })
 }
 
 export function createApp(deps: AppDeps) {
   const app = express()
+  if (deps.trustProxy) app.set('trust proxy', deps.trustProxy)
   app.use(express.json({ limit: '50kb' }))
 
   app.get('/api/health', (_req, res) => {
@@ -42,6 +68,28 @@ export function createApp(deps: AppDeps) {
   app.get('/api/scenarios', (_req, res) => {
     res.json(SCENARIOS)
   })
+
+  const account =
+    deps.store && deps.mailer
+      ? createAccountContext({
+          store: deps.store,
+          mailer: deps.mailer,
+          now: deps.now ?? Date.now,
+          isSecure: deps.isSecure ?? false,
+        })
+      : null
+
+  app.get('/api/me', (req, res) => {
+    const user = account?.sessions.findUser(req)
+    const body: MeResponse = { user: user ? toMe(user) : null, accountsEnabled: account !== null }
+    res.json(body)
+  })
+  if (account) {
+    app.use('/api/auth', createRegisterRoutes(account))
+    app.use('/api/auth', createLoginRoutes(account))
+    app.use('/api/auth', createPasswordResetRoutes(account))
+    app.use('/api/me', createProfileRoutes(account))
+  }
 
   app.post('/api/turn', async (req, res) => {
     const parsed = parseTurnRequest(req.body)
@@ -122,6 +170,8 @@ export function createApp(deps: AppDeps) {
     }
     res.json(hint)
   })
+
+  app.use(handleError)
 
   return app
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ChatMessage, HintResponse } from '../../shared/contract'
 import { postHint } from '../lib/api'
 import { hasStatus } from '../lib/apiError'
+import { ICON_BUTTON, TEXT_BUTTON } from '../lib/buttonStyles'
 
 interface Props {
   scenarioId: string
@@ -43,7 +44,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
         aria-expanded={open}
         aria-label="Hỏi Quân sư"
         title="Hỏi Quân sư"
-        className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl shadow-card disabled:opacity-50 ${
+        className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl shadow-card transition-colors enabled:hover:bg-primary-soft disabled:opacity-50 ${
           open ? 'bg-primary-soft' : 'bg-card'
         }`}
       >
@@ -61,7 +62,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
               type="button"
               onClick={() => setState({ kind: 'closed' })}
               aria-label="Đóng Quân sư"
-              className="grid size-11 place-items-center rounded-chip text-ink-muted hover:bg-surface-high"
+              className={ICON_BUTTON}
             >
               ✕
             </button>
@@ -78,7 +79,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
               <p role="alert" className="text-sm text-emotion-furious">
                 {state.message}
               </p>
-              <button type="button" onClick={ask} className="min-h-11 rounded-chip px-4 font-semibold text-primary">
+              <button type="button" onClick={ask} className={TEXT_BUTTON}>
                 Thử lại
               </button>
             </div>
@@ -96,7 +97,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
                   onUse(state.hint.suggestion)
                   setState({ kind: 'closed' })
                 }}
-                className="min-h-11 rounded-input bg-primary-soft px-4 font-bold text-primary"
+                className="min-h-11 rounded-input bg-primary-soft px-4 font-bold text-primary transition-colors hover:bg-primary-soft-hover"
               >
                 Dùng câu này
               </button>

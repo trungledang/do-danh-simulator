@@ -15,7 +15,9 @@
   --color-outline: #debec8;
   --color-field: #8c737c; /* viền ô nhập, 4.3:1 trên nền trắng */
   --color-primary: #b10e6b;
+  --color-primary-hover: #8f0b56; /* nút chính khi rê chuột, chữ trắng 9:1 */
   --color-primary-soft: #ffd9e4;
+  --color-primary-soft-hover: #ffc4d6;
   --color-danger: #ba1a1a;
 
   /* Màn thua (nền tối) */
@@ -106,5 +108,14 @@
 @layer base {
   body {
     @apply bg-surface font-sans text-base text-ink antialiased;
+  }
+
+  /* Tailwind 4 để con trỏ mũi tên trên nút, nhìn như không bấm được */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 }

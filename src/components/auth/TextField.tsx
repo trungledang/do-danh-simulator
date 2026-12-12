@@ -38,7 +38,7 @@ export default function TextField({ label, onChange, error, hint, ref, type = 't
             type="button"
             onClick={() => setIsRevealed((v) => !v)}
             aria-label={isRevealed ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            className="absolute inset-y-0 right-1 min-w-14 rounded-input text-sm font-semibold text-primary"
+            className="absolute inset-y-1 right-1 min-w-14 rounded-input text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
           >
             {isRevealed ? 'Ẩn' : 'Hiện'}
           </button>

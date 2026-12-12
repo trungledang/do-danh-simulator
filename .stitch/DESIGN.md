@@ -25,6 +25,8 @@ colors:
   outline: '#debec8'
   field: '#8c737c'              # viền ô nhập (4.3:1 trên card), thêm ở V4
   primary: '#b10e6b'            # nút chính, bubble người chơi (chữ trắng 6.7:1)
+  primary-hover: '#8f0b56'      # nút chính khi rê chuột
+  primary-soft-hover: '#ffc4d6' # nút phụ khi rê chuột
   primary-soft: '#ffd9e4'       # nút phụ "Dùng câu này"
   danger: '#ba1a1a'
   # Màn THUA (nền tối)
@@ -110,6 +112,9 @@ Nút trên màn kết quả: Chơi lại (`primary`), Chọn kịch bản khác 
 ## Không làm (Stitch tự thêm, ngoài phạm vi PRD)
 Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter. Không dùng router. (Nút Google vào phạm vi từ 2026-12-12, F33.)
 Hồ sơ và nút cài đặt từng nằm ở đây, đã vào phạm vi từ v2 (PRD §8).
+
+## Trạng thái nút
+Kiểu chung ở `src/lib/buttonStyles.ts`. Rê chuột: con trỏ bàn tay và đổi màu nền (nút chính → `primary-hover`, nút viền và nút chữ → nền `primary-soft`, thẻ kịch bản → viền `primary`). Ấn: lún xuống. Khoá: mờ, con trỏ cấm, không đổi màu.
 
 ## Chuyển động
 - Delta "+15" / "−10" bay lên và mờ dần ≤ 600ms (`animate-delta-float`).

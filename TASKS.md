@@ -37,6 +37,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
 | F33 | Đăng nhập bằng Google | 🔨 | V4b |
+| F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 📅 | V4c |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -151,6 +152,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 **Cần từ Phong:** Google OAuth Client ID (không cần Client Secret).
 **Test:** token giả hoặc của app khác bị từ chối; không chiếm được tài khoản có sẵn bằng email; lần sau vào đúng tài khoản cũ.
+
+### V4c · Sửa theo phản hồi chơi thử · `feat/V4c-hover-routes`
+- [x] Nút có con trỏ bàn tay và đổi màu khi rê chuột, ở mọi màn.
+- [ ] F34: mỗi màn một địa chỉ, nút Back/Forward của trình duyệt dùng được, tải lại trang vẫn ở đúng màn.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
 - [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.

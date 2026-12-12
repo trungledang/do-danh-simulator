@@ -3,6 +3,7 @@ import type { Scenario } from "../../shared/contract";
 import type { Difficulty } from "../../shared/contract";
 import { DIFFICULTY } from "../../shared/game";
 import { getScenarios } from "../lib/api";
+import { PRIMARY_BUTTON } from "../lib/buttonStyles";
 
 const DIFFICULTY_CHIP = {
   easy: "bg-emotion-happy-soft text-emotion-happy",
@@ -79,10 +80,10 @@ export default function ScenarioPicker({
               role="radio"
               aria-checked={level === d}
               onClick={() => setLevel(d)}
-              className={`min-h-11 rounded-chip px-4 text-sm font-semibold ${
+              className={`min-h-11 rounded-chip px-4 text-sm font-semibold transition-colors ${
                 level === d
                   ? "bg-primary text-card shadow-press"
-                  : "bg-surface-high text-ink-muted"
+                  : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
               }`}
             >
               {d ? DIFFICULTY[d].label : "Theo nhân vật"}
@@ -113,7 +114,7 @@ export default function ScenarioPicker({
             <button
               type="button"
               onClick={load}
-              className="min-h-11 rounded-chip bg-primary px-6 font-bold text-card shadow-press active:translate-y-1 active:shadow-none"
+              className={PRIMARY_BUTTON}
             >
               Thử lại
             </button>
@@ -133,7 +134,7 @@ export default function ScenarioPicker({
                 <button
                   type="button"
                   onClick={() => onSelect({ ...s, difficulty: effective(s) })}
-                  className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press transition-transform hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
+                  className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
                 >
                   <span aria-hidden="true" className="relative shrink-0">
                     <span className="grid size-14 place-items-center rounded-input bg-primary-soft text-3xl">

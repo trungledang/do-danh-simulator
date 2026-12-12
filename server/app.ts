@@ -8,6 +8,7 @@ import { createPasswordResetRoutes } from './account/passwordResetRoutes'
 import { createProfileRoutes } from './account/profileRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
+import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
 import { createRateLimiter } from './rateLimiter'
@@ -77,6 +78,7 @@ export function createApp(deps: AppDeps) {
     app.use('/api/auth', createLoginRoutes(account))
     app.use('/api/auth', createPasswordResetRoutes(account))
     app.use('/api/me', createProfileRoutes(account))
+    app.use('/api/games', createGameRoutes(account))
   }
 
   const now = deps.now ?? Date.now

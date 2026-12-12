@@ -1,11 +1,16 @@
 import { Router, type Request, type Response } from 'express'
 import { displayNameError, isAvatar, passwordError } from '../../shared/account'
-import type { SettingsResponse } from '../../shared/contract'
+import type { SettingsResponse, StatsResponse } from '../../shared/contract'
+import { SCENARIOS } from '../../shared/scenarios'
 import { parseSettings } from '../../shared/settings'
+import { computeStats, getEarnedBadges } from '../../shared/stats'
 import type { User } from '../store'
 import { requireUser, sendInvalid, sendTooMany, type AccountContext } from './context'
 import { hashPassword, verifyPassword } from './password'
 import { toMe } from './session'
+
+const RECENT_GAMES = 20
+const SCENARIO_IDS = SCENARIOS.map((s) => s.id)
 
 // Các route /api/me/*: chỉ đụng tới dữ liệu của chính người đang đăng nhập.
 export function createProfileRoutes(ctx: AccountContext): Router {
@@ -63,6 +68,18 @@ export function createProfileRoutes(ctx: AccountContext): Router {
     store.deleteUser(user.id)
     sessions.end(req, res)
     res.json({ ok: true })
+  })
+
+  router.get('/stats', (req, res) => {
+    const user = requireUser(ctx, req, res)
+    if (!user) return
+    const games = store.listFinishedGames(user.id)
+    const body: StatsResponse = {
+      stats: computeStats(games, SCENARIO_IDS),
+      badges: getEarnedBadges(games, SCENARIO_IDS),
+      recentGames: games.slice(-RECENT_GAMES).reverse(),
+    }
+    res.json(body)
   })
 
   router.get('/settings', (req, res) => {

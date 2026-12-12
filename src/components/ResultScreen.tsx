@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { Scenario } from '../../shared/contract'
+import type { BadgeId, Scenario } from '../../shared/contract'
+import { BADGES } from '../../shared/stats'
 import { PRIMARY_BUTTON } from '../lib/buttonStyles'
 import { guessedWish, resultShareText, titleForTurns, topReason } from '../lib/summary'
 
@@ -10,6 +11,8 @@ export interface ResultData {
   lastReply: string
   /** chỉ có khi hết ván (#17) */
   secretWish?: string
+  /** huy hiệu vừa đạt (đã đăng nhập) */
+  newBadges?: BadgeId[]
   /** reasons của cả ván, để tổng kết */
   reasons: string[]
 }
@@ -30,6 +33,7 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
   const won = result.status === 'won'
   const name = scenario.partnerName
   const highlight = topReason(result.reasons, won ? 'good' : 'bad')
+  const newBadges = BADGES.filter((b) => result.newBadges?.includes(b.id))
   const guessed = guessedWish(result.reasons)
 
   async function handleCopy() {
@@ -94,6 +98,25 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
           <p className={c.muted}>
             Điểm cuối: {result.score}/100 sau {result.turnsUsed} lượt
           </p>
+        )}
+
+        {newBadges.length > 0 && (
+          <section aria-label="Huy hiệu mới" className={`flex w-full flex-col gap-3 rounded-card p-4 text-left ${c.card}`}>
+            <h2 className="text-base font-bold">Huy hiệu mới</h2>
+            <ul className="flex flex-col gap-2">
+              {newBadges.map(({ id, emoji, name: badgeName, howTo }) => (
+                <li key={id} className="flex items-center gap-3">
+                  <span aria-hidden="true" className="text-3xl">
+                    {emoji}
+                  </span>
+                  <span>
+                    <strong className="block text-base">{badgeName}</strong>
+                    <span className={`text-sm ${c.muted}`}>{howTo}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <figure className="flex w-full flex-col items-start gap-1">

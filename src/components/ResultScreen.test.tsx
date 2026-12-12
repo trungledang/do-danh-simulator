@@ -89,6 +89,18 @@ describe('ResultScreen: thua', () => {
   })
 })
 
+describe('ResultScreen: huy hiệu mới', () => {
+  it('liệt kê huy hiệu vừa đạt, kể cả khi thua', () => {
+    setup({ ...lost, newBadges: ['blockedExpert'] })
+    expect(screen.getByRole('region', { name: 'Huy hiệu mới' })).toHaveTextContent('Chuyên gia bị block')
+  })
+
+  it('khách, hoặc không có gì mới, thì không hiện', () => {
+    setup({ ...won, newBadges: [] })
+    expect(screen.queryByRole('region', { name: 'Huy hiệu mới' })).not.toBeInTheDocument()
+  })
+})
+
 describe('ResultScreen: nút', () => {
   it('Chơi lại và Chọn kịch bản khác', async () => {
     const { onReplay, onPick } = setup(won)

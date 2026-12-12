@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { GAME, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
+import { GAME, type BadgeId, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
 import { hasStatus } from '../lib/apiError'
@@ -19,6 +19,8 @@ export interface GameResult {
   turnsUsed: number
   lastReply: string
   secretWish?: string
+  /** huy hiệu vừa đạt, chỉ có khi đã đăng nhập */
+  newBadges?: BadgeId[]
   /** reasons của mọi lượt, để màn kết quả tổng kết */
   reasons: string[]
 }
@@ -132,6 +134,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         turnsUsed: used,
         lastReply: res.reply,
         secretWish: res.secretWish,
+        newBadges: res.newBadges,
         reasons: [...lines.flatMap((l) => l.reasons ?? []), ...(res.reasons ?? [])],
       })
     }

@@ -1,3 +1,4 @@
+import { createMailerFromEnv } from './account/mailer'
 import { createApp } from './app'
 import { createLlmFromEnv } from './llm'
 import { createStoreFromEnv } from './store'
@@ -9,6 +10,14 @@ try {
 }
 
 const port = Number(process.env.PORT ?? 3001)
-createApp({ llm: createLlmFromEnv(), store: createStoreFromEnv() }).listen(port, () => {
+const store = createStoreFromEnv()
+const app = createApp({
+  llm: createLlmFromEnv(),
+  store,
+  mailer: store && createMailerFromEnv(),
+  isSecure: process.env.NODE_ENV === 'production',
+  trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+})
+app.listen(port, () => {
   console.log(`[api] http://localhost:${port}`)
 })

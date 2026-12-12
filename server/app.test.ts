@@ -24,7 +24,22 @@ describe('API skeleton', () => {
   it('GET /api/me: chưa đăng nhập là khách; không có store thì báo tài khoản đang tắt', async () => {
     const off = await request(app).get('/api/me')
     expect(off.body).toEqual({ user: null, accountsEnabled: false })
-    const on = await request(createApp({ llm: createMockLlm(), store: createSqliteStore(':memory:') })).get('/api/me')
+    const on = await request(createApp({ llm: createMockLlm(), store: createSqliteStore(':memory:'), mailer: { send: async () => {} } })).get('/api/me')
     expect(on.body).toEqual({ user: null, accountsEnabled: true })
+  })
+
+  it('tắt tài khoản: route đăng nhập không tồn tại, khách vẫn chơi được', async () => {
+    const login = await request(app).post('/api/auth/login').send({ email: 'ban@example.com', password: 'x' })
+    expect(login.status).toBe(404)
+    const turn = await request(app)
+      .post('/api/turn')
+      .send({ scenarioId: 'me-diem-thap', score: 30, history: [], message: 'con xin lỗi mẹ' })
+    expect(turn.status).toBe(200)
+  })
+
+  it('JSON hỏng: 400 gọn, không lộ stack', async () => {
+    const res = await request(app).post('/api/turn').set('Content-Type', 'application/json').send('{hỏng')
+    expect(res.status).toBe(400)
+    expect(res.body).toEqual({ error: 'Yêu cầu không hợp lệ' })
   })
 })

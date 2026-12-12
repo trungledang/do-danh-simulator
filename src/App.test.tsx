@@ -325,6 +325,16 @@ describe('cài đặt', () => {
     expect(saveSettings).not.toHaveBeenCalled()
   })
 
+  it('tắt âm thì khoá thanh âm lượng; máy tính không có mục Rung', async () => {
+    rememberGuest()
+    render(<App />)
+    await openSettings()
+    expect(screen.getByRole('slider', { name: 'Âm lượng' })).toHaveValue('60')
+    await userEvent.click(screen.getByRole('switch', { name: 'Âm thanh hiệu ứng' }))
+    expect(screen.getByRole('slider', { name: 'Âm lượng' })).toBeDisabled()
+    expect(screen.queryByRole('switch', { name: 'Rung' })).not.toBeInTheDocument()
+  })
+
   it('mở giữa ván không mất ván', async () => {
     rememberGuest()
     vi.mocked(postTurn).mockResolvedValue({ ...won, status: 'playing', score: 49, reasons: [] })

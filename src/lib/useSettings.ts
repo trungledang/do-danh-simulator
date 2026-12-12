@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GameSettings, Me } from '../../shared/contract'
 import { parseSettings } from '../../shared/settings'
 import { getSettings, saveSettings } from './api'
+import { configureFeedback } from './feedback'
 import { readLocal, writeLocal } from './localStore'
 
 const KEY = 'do-danh:settings'
@@ -37,7 +38,10 @@ export function useSettings(user: Me | null) {
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const email = user?.email
 
-  useEffect(() => applyDisplay(settings), [settings])
+  useEffect(() => {
+    applyDisplay(settings)
+    configureFeedback(settings)
+  }, [settings])
 
   function keep(next: GameSettings) {
     latest.current = next

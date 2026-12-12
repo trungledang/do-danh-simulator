@@ -3,7 +3,9 @@ import type { GameSettings } from '../../../shared/contract'
 import { DIFFICULTY } from '../../../shared/game'
 import { DEFAULT_SETTINGS } from '../../../shared/settings'
 import { ICON_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import { canVibrate, playEffect } from '../../lib/feedback'
 import ChoiceGroup from './ChoiceGroup'
+import Switch from './Switch'
 
 interface Props {
   settings: GameSettings
@@ -49,6 +51,31 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, ha
             ✕
           </button>
         </header>
+
+        <Group title="Âm thanh">
+          <Switch label="Âm thanh hiệu ứng" isOn={settings.isSoundOn} onChange={(isSoundOn) => set({ isSoundOn })} />
+          <label className={`flex flex-col gap-2 text-base font-semibold ${settings.isSoundOn ? 'text-ink' : 'text-ink-muted'}`}>
+            <span className="flex justify-between">
+              Âm lượng <output className="text-primary">{settings.volume}%</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              aria-label="Âm lượng"
+              value={settings.volume}
+              disabled={!settings.isSoundOn}
+              onChange={(e) => set({ volume: Number(e.target.value) })}
+              onPointerUp={() => playEffect('gain')} // nghe thử ngay mức vừa chọn
+              onKeyUp={() => playEffect('gain')}
+              className="h-11 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
+            />
+          </label>
+          {canVibrate() && (
+            <Switch label="Rung" isOn={settings.isVibrationOn} onChange={(isVibrationOn) => set({ isVibrationOn })} />
+          )}
+        </Group>
 
         <Group title="Hiển thị">
           <ChoiceGroup

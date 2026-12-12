@@ -159,7 +159,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
 - [x] `src/lib/useSettings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
-- [ ] `src/lib/sound.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
+- [x] `src/lib/feedback.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
 - [x] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
 - [ ] F25: `Tutorial.tsx`, 3 bước trong ván đầu (thanh điểm, chip lý do, nút Quân sư). Bỏ qua được, xem lại được từ cài đặt.
 

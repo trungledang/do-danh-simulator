@@ -45,6 +45,8 @@ export interface TurnResponse extends AiTurn {
   reasons?: string[]
   // Chỉ có khi status != 'playing': tiết lộ "điều thầm mong" ở màn kết quả. Thêm 2026-12-10.
   secretWish?: string
+  // Chỉ có khi hết ván có lưu: huy hiệu vừa đạt. Thêm 2026-12-12 (v2).
+  newBadges?: BadgeId[]
 }
 
 export interface ApiError {
@@ -169,4 +171,82 @@ export interface GameSettings {
 
 export interface SettingsResponse {
   settings: GameSettings | null // null = tài khoản chưa lưu cài đặt lần nào
+}
+
+// ───────────────── v2: ván do server giữ (người đã đăng nhập) ─────────────────
+
+// Khách vẫn gửi TurnRequest / HintRequest như cũ. Có gameId thì server bỏ qua score và history.
+export interface GameTurnRequest {
+  gameId: string
+  message: string
+}
+
+export interface GameHintRequest {
+  gameId: string
+}
+
+// POST /api/games. Đang có ván dở mà không gửi replaceCurrent thì trả 409.
+export interface StartGameRequest {
+  scenarioId: string
+  difficulty?: Difficulty
+  replaceCurrent?: boolean
+}
+
+export interface SavedMessage extends ChatMessage {
+  reasons?: string[] // chỉ có ở tin của nhân vật
+}
+
+export interface SavedGame {
+  gameId: string
+  scenarioId: string
+  difficulty: Difficulty
+  score: number
+  turnsUsed: number
+  history: SavedMessage[] // gồm cả câu mở đầu
+}
+
+export interface StartGameResponse {
+  game: SavedGame
+}
+
+// GET /api/games/current
+export interface CurrentGameResponse {
+  game: SavedGame | null
+}
+
+export interface FinishedGame {
+  scenarioId: string
+  difficulty: Difficulty
+  status: 'won' | 'lost'
+  score: number
+  turnsUsed: number
+  hintsUsed: number
+  hasGuessedWish: boolean
+  endedAt: number // mốc thời gian, mili giây
+}
+
+export interface CharacterProgress {
+  scenarioId: string
+  played: number
+  won: number
+  fastestWinTurns: number | null
+}
+
+export interface PlayerStats {
+  played: number
+  won: number
+  currentStreak: number
+  bestStreak: number
+  fastestWinTurns: number | null // null = chưa thắng ván nào
+  characters: CharacterProgress[]
+}
+
+// Tên, emoji và cách đạt: BADGES trong shared/stats.ts
+export type BadgeId = 'firstWin' | 'fastWin' | 'mindReader' | 'soloWin' | 'wonEveryone' | 'blockedExpert'
+
+// GET /api/me/stats
+export interface StatsResponse {
+  stats: PlayerStats
+  badges: BadgeId[] // đã đạt
+  recentGames: FinishedGame[] // 20 ván gần nhất, mới nhất trước
 }

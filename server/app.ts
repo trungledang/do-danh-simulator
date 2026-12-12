@@ -15,6 +15,7 @@ import { findScenario, SCENARIOS } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
 import { createLoginRoutes } from './account/loginRoutes'
 import type { Mailer } from './account/mailer'
+import { createPasswordResetRoutes } from './account/passwordResetRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
 import type { Llm } from './llm'
@@ -85,6 +86,7 @@ export function createApp(deps: AppDeps) {
   if (account) {
     app.use('/api/auth', createRegisterRoutes(account))
     app.use('/api/auth', createLoginRoutes(account))
+    app.use('/api/auth', createPasswordResetRoutes(account))
   }
 
   app.post('/api/turn', async (req, res) => {

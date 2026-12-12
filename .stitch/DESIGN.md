@@ -29,6 +29,7 @@ colors:
   primary-soft-hover: '#ffc4d6' # nút phụ khi rê chuột
   primary-soft: '#ffd9e4'       # nút phụ "Dùng câu này"
   danger: '#ba1a1a'
+  danger-hover: '#93000a'
   # Màn THUA (nền tối)
   night: '#1a1615'
   night-card: '#31302d'

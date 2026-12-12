@@ -1,7 +1,9 @@
 import type {
   ApiError,
+  ChangePasswordRequest,
   CodeSentResponse,
   CurrentGameResponse,
+  DeleteAccountRequest,
   GameHintRequest,
   GameTurnRequest,
   GameSettings,
@@ -79,3 +81,5 @@ export const getSettings = () => request<SettingsResponse>('/api/me/settings')
 export const saveSettings = (settings: GameSettings) => request<SettingsResponse>('/api/me/settings', settings, 'PUT')
 export const getStats = () => request<StatsResponse>('/api/me/stats')
 export const updateProfile = (req: UpdateProfileRequest) => request<{ user: Me }>('/api/me', req, 'PATCH')
+export const changePassword = (req: ChangePasswordRequest) => request<{ ok: true }>('/api/me/password', req)
+export const deleteAccount = (req: DeleteAccountRequest) => request<{ ok: true }>('/api/me', req, 'DELETE')

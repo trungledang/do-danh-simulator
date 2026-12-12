@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { AVATARS, type Avatar } from '../../../shared/contract'
 
 interface Props {
@@ -22,15 +23,16 @@ const NAMES: Record<Avatar, string> = {
 
 // Dùng radio thật của trình duyệt: có sẵn phím mũi tên và trình đọc màn hình.
 export default function AvatarPicker({ value, onChange }: Props) {
+  const name = useId()
   return (
     <fieldset>
       <legend className="mb-3 text-base font-semibold text-ink">Chọn avatar</legend>
-      <div className="grid grid-cols-6 justify-items-center gap-y-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] justify-items-center gap-y-2">
         {AVATARS.map((avatar) => (
           <label key={avatar} className="relative cursor-pointer">
             <input
               type="radio"
-              name="avatar"
+              name={name}
               aria-label={NAMES[avatar]}
               checked={value === avatar}
               onChange={() => onChange(avatar)}

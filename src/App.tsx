@@ -275,6 +275,7 @@ function App() {
           user && (
             <ProfileScreen
               user={user}
+              onUserChange={setUser}
               onBack={() => goBack({ name: 'pick' })}
               onPlay={() => goBack({ name: 'pick' })}
               onSessionExpired={handleSessionExpired}

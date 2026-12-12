@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../lib/buttonStyles'
+import Dialog from './Dialog'
 
 interface Props {
   title: string
@@ -10,26 +10,10 @@ interface Props {
   onCancel: () => void
 }
 
-/** Hỏi lại trước việc không hoàn tác được. Dùng <dialog> có sẵn: tự giữ focus, Esc để đóng. */
+/** Hỏi lại trước việc không hoàn tác được. Nút an toàn nằm trên và nổi hơn. */
 export default function ConfirmDialog({ title, description, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal()
-  }, [])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="confirm-title"
-      onCancel={(e) => {
-        e.preventDefault() // để React gỡ hộp thoại, không cho trình duyệt tự đóng
-        onCancel()
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-card bg-card p-6 text-ink backdrop:bg-night/60"
-    >
-      <h2 id="confirm-title" className="text-xl font-bold">
-        {title}
-      </h2>
+    <Dialog title={title} onClose={onCancel}>
       <p className="mt-2 text-base text-ink-muted">{description}</p>
       <div className="mt-5 flex flex-col gap-3">
         <button type="button" onClick={onCancel} className={PRIMARY_BUTTON}>
@@ -39,6 +23,6 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
           {confirmLabel}
         </button>
       </div>
-    </dialog>
+    </Dialog>
   )
 }

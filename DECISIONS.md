@@ -32,3 +32,4 @@
 | 2026-12-13 | Đăng nhập Google bằng ID token, kiểm tra ở server với `google-auth-library` | Chỉ cần Client ID công khai, không phải giữ Client Secret. Thư viện đã có sẵn trong `node_modules` (đi kèm `@google/genai`) nên không tải thêm gì |
 | 2026-12-13 | Nhận người theo mã Google `sub`; chỉ nhận email Google bảo đảm chủ sở hữu (Gmail, Workspace) | Google khuyến cáo: email khác có thể đã đổi chủ. Nếu cứ nối theo email thì người lạ chiếm được tài khoản có sẵn |
 | 2026-12-13 | Mỗi màn một địa chỉ bằng History API, không thêm thư viện router (F34) | Phong chơi thử thấy địa chỉ không đổi và nút Back thoát khỏi game. Chỉ có 8 địa chỉ, khoảng 40 dòng code là đủ. Khi đưa lên mạng, server phải trả `index.html` cho mọi địa chỉ không phải `/api` |
+| 2026-12-13 | Đổi mật khẩu, xoá tài khoản: xác nhận bằng mật khẩu hoặc bằng Google đã nối | Người vào bằng Google không biết mật khẩu nào, mà "Quên mật khẩu" lại cần server gửi được email |

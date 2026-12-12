@@ -14,6 +14,8 @@ export interface User {
   displayName: string
   avatar: Avatar
   passwordHash: string
+  /** mã tài khoản Google đã nối, null = chưa nối */
+  googleSub: string | null
   createdAt: number
 }
 
@@ -49,7 +51,7 @@ export interface TurnUpdate {
 
 export interface Store {
   /** null nếu email đã có tài khoản */
-  createUser(u: Omit<User, 'id' | 'createdAt'> & { googleSub?: string }, now: number): User | null
+  createUser(u: Omit<User, 'id' | 'createdAt' | 'googleSub'> & { googleSub?: string }, now: number): User | null
   findUserByEmail(email: string): User | null
   findUserById(id: string): User | null
   findUserByGoogleSub(googleSub: string): User | null
@@ -184,6 +186,7 @@ const toUser = (r: Row | undefined): User | null =>
         displayName: r.display_name as string,
         avatar: r.avatar as Avatar,
         passwordHash: r.password_hash as string,
+        googleSub: r.google_sub as string | null,
         createdAt: r.created_at as number,
       }
     : null
@@ -246,12 +249,11 @@ export function createSqliteStore(path: string): Store {
 
   return {
     createUser(u, now) {
-      const { googleSub, ...fields } = u
-      const user: User = { ...fields, id: randomUUID(), createdAt: now }
+      const user: User = { ...u, googleSub: u.googleSub ?? null, id: randomUUID(), createdAt: now }
       try {
         db.prepare(
           'INSERT INTO users (id, email, display_name, avatar, password_hash, created_at, google_sub) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        ).run(user.id, user.email, user.displayName, user.avatar, user.passwordHash, now, googleSub ?? null)
+        ).run(user.id, user.email, user.displayName, user.avatar, user.passwordHash, now, user.googleSub)
       } catch (err) {
         if (isUniqueViolation(err)) return null
         throw err

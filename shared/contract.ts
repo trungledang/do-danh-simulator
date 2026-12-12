@@ -101,6 +101,8 @@ export interface Me {
   displayName: string
   avatar: Avatar
   email: string
+  // Đã nối với Google: được xác nhận việc quan trọng bằng nút Google thay mật khẩu. Thêm 2026-12-13.
+  hasGoogle: boolean
 }
 
 // GET /api/me
@@ -159,11 +161,19 @@ export interface UpdateProfileRequest {
   avatar: Avatar
 }
 
+// Xác nhận lại danh tính trước việc quan trọng: một trong hai. googleCredential phải là của đúng Google đã nối.
+export interface IdentityProof {
+  currentPassword?: string
+  googleCredential?: string
+}
+
 // POST /api/me/password
-export interface ChangePasswordRequest {
-  currentPassword: string
+export interface ChangePasswordRequest extends IdentityProof {
   password: string
 }
+
+// DELETE /api/me
+export type DeleteAccountRequest = IdentityProof
 
 // GET, PUT /api/me/settings. Khách lưu cùng cấu trúc này trong localStorage.
 export interface GameSettings {

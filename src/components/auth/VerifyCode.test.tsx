@@ -21,7 +21,7 @@ const setup = (resendAfterSeconds = 60) => {
 }
 
 it('dán cả mã có dấu cách: tự gửi', async () => {
-  vi.mocked(verifyEmail).mockResolvedValue({ user: { displayName: 'a', avatar: '🍜', email: 'b' } })
+  vi.mocked(verifyEmail).mockResolvedValue({ user: { displayName: 'a', avatar: '🍜', email: 'b', hasGoogle: false } })
   const { input } = setup()
   await userEvent.click(input)
   await userEvent.paste('Mã: 482 019')

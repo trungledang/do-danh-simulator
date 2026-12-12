@@ -10,7 +10,7 @@ import type { AuthMode } from '../../lib/routes'
 import AuthScreen from './AuthScreen'
 
 vi.mock('../../lib/api')
-const me: Me = { displayName: 'Phở Bò', avatar: '🐱', email: 'ban@example.com' }
+const me: Me = { displayName: 'Phở Bò', avatar: '🐱', email: 'ban@example.com', hasGoogle: false }
 const pending = { pendingId: 'p1', email: 'ban@example.com', resendAfterSeconds: 60 }
 
 beforeEach(() => vi.resetAllMocks())

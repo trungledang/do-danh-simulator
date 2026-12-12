@@ -9,7 +9,7 @@ import AuthScreen from './AuthScreen'
 
 vi.mock('../../lib/api')
 vi.mock('../../lib/googleIdentity')
-const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@gmail.com' }
+const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@gmail.com', hasGoogle: false }
 const google = { initialize: vi.fn(), renderButton: vi.fn() }
 
 beforeEach(() => {

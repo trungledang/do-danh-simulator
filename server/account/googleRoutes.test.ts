@@ -55,6 +55,7 @@ describe('đăng nhập Google', () => {
   it('email trùng tài khoản có sẵn và Google bảo đảm chủ email: nối vào, mật khẩu cũ vẫn dùng được', async () => {
     await t.signUp({ email: 'ban@gmail.com' })
     expect((await loginGoogle()).body.user.displayName).toBe('Phở Bò')
+    expect(t.store.findUserByEmail('ban@gmail.com')!.googleSub).toBe('g-1')
     const login = await t.openBrowser().post('/api/auth/login').send({ email: 'ban@gmail.com', password: PHO_BO.password })
     expect(login.status).toBe(200)
   })
@@ -75,6 +76,29 @@ describe('đăng nhập Google', () => {
     profiles['token-3'] = { ...GMAIL, sub: 'g-khac' }
     expect((await loginGoogle('token-3')).status).toBe(409)
     expect(t.store.findUserByGoogleSub('g-khac')).toBeNull()
+  })
+
+  it('chỉ có Google: đổi mật khẩu và xoá tài khoản bằng cách xác nhận qua Google', async () => {
+    const browser = t.openBrowser()
+    expect((await loginGoogle('token-1', browser)).body.user.hasGoogle).toBe(true)
+    const change = await browser.post('/api/me/password').send({ googleCredential: 'token-1', password: 'mat-khau-moi' })
+    expect(change.status).toBe(200)
+    const login = await t.openBrowser().post('/api/auth/login').send({ email: 'ban@gmail.com', password: 'mat-khau-moi' })
+    expect(login.body.status).toBe('ok')
+    expect((await browser.delete('/api/me').send({ googleCredential: 'token-1' })).status).toBe(200)
+    expect(t.store.findUserByEmail('ban@gmail.com')).toBeNull()
+  })
+
+  it('Google của người khác, token giả, hoặc tài khoản chưa nối Google: không xác nhận được', async () => {
+    const browser = t.openBrowser()
+    await loginGoogle('token-1', browser)
+    profiles['token-x'] = { sub: 'g-x', email: 'x@gmail.com', name: 'X', isEmailOwner: true }
+    for (const googleCredential of ['token-x', 'token-gia', '', null])
+      expect((await browser.delete('/api/me').send({ googleCredential })).status).toBe(400)
+    const passwordOnly = await t.signUp()
+    expect((await passwordOnly.delete('/api/me').send({ googleCredential: 'token-x' })).status).toBe(400)
+    expect(t.store.findUserByEmail('ban@gmail.com')).not.toBeNull()
+    expect(t.store.findUserByEmail(PHO_BO.email)).not.toBeNull()
   })
 
   it('bấm hai lần liền: chỉ tạo một tài khoản, cả hai đều vào được', async () => {

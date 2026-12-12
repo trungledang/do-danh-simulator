@@ -55,4 +55,4 @@ export function createSessionManager(deps: { store: Store; now: () => number; is
 }
 
 // Chỉ những trường này được ra khỏi server, không bao giờ trả cả User (có passwordHash).
-export const toMe = (u: User): Me => ({ displayName: u.displayName, avatar: u.avatar, email: u.email })
+export const toMe = (u: User): Me => ({ displayName: u.displayName, avatar: u.avatar, email: u.email, hasGoogle: u.googleSub !== null })

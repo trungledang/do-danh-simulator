@@ -15,6 +15,10 @@ interface Props {
   onSelect: (scenario: Scenario) => void;
   /** góc phải trên: nút Đăng nhập hoặc avatar */
   playerBadge?: ReactNode;
+  /** nút ⚙️, cạnh góc người chơi */
+  settingsButton?: ReactNode;
+  /** độ khó mặc định trong cài đặt; null = theo nhân vật */
+  defaultLevel?: Difficulty | null;
   /** ván đang dở, nằm trên danh sách */
   resumeCard?: ReactNode;
 }
@@ -27,11 +31,19 @@ type State =
 export default function ScenarioPicker({
   onSelect,
   playerBadge,
+  settingsButton,
+  defaultLevel = null,
   resumeCard,
 }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
-  const [level, setLevel] = useState<Difficulty | null>(null);
+  const [level, setLevel] = useState<Difficulty | null>(defaultLevel);
+  const [shownDefault, setShownDefault] = useState(defaultLevel);
+  if (defaultLevel !== shownDefault) {
+    // vừa đổi trong cài đặt thì hàng nút đổi theo
+    setShownDefault(defaultLevel);
+    setLevel(defaultLevel);
+  }
   const effective = (sc: Scenario): Difficulty =>
     level ?? sc.difficulty ?? "medium";
 
@@ -51,7 +63,12 @@ export default function ScenarioPicker({
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
-      {playerBadge && <div className="-mb-2 self-end">{playerBadge}</div>}
+      {(playerBadge || settingsButton) && (
+        <div className="-mb-2 flex items-center gap-2 self-end">
+          {playerBadge}
+          {settingsButton}
+        </div>
+      )}
       <header className="flex flex-col items-center gap-1 text-center">
         <h1 className="text-3xl font-extrabold tracking-tight text-primary">
           Dỗ Dành Simulator

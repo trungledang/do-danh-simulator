@@ -107,6 +107,7 @@ Nút trên màn kết quả: Chơi lại (`primary`), Chọn kịch bản khác 
 | Tên bị cắt "Thầy …", "Cô P…" | Cho xuống dòng, không cắt tên |
 | Huy hiệu khoá không nói cách đạt | Có dòng cách đạt dưới tên |
 | Hai kiểu thanh trên khác nhau | Một kiểu: nút ← tròn, tiêu đề giữa, không đổ bóng |
+| "Lượt 3/10" ở thanh trên màn chat | Nằm dưới chữ "Điểm tha thứ", nhường góc phải cho nút ⚙️ để tên nhân vật không bị cắt |
 | "Độ kiên nhẫn" sau lớp phủ | "Điểm tha thứ" như màn chat thật |
 
 ## Không làm (Stitch tự thêm, ngoài phạm vi PRD)

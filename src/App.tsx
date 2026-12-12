@@ -9,10 +9,14 @@ import PlayerBadge from './components/PlayerBadge'
 import ResultScreen from './components/ResultScreen'
 import ResumeCard from './components/ResumeCard'
 import ScenarioPicker from './components/ScenarioPicker'
+import SettingsPanel from './components/settings/SettingsPanel'
 import { getCurrentGame, getMe, logout, startGame } from './lib/api'
 import { errorMessage, hasStatus } from './lib/apiError'
+import { ICON_BUTTON } from './lib/buttonStyles'
 import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
+import { FAST_PACING, REAL_PACING } from './lib/pacing'
+import { useSettings } from './lib/useSettings'
 
 // Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
 type Screen =
@@ -42,6 +46,8 @@ function App() {
   const [currentGame, setCurrentGame] = useState<SavedGame | null>(null)
   const [scenarioToConfirm, setScenarioToConfirm] = useState<Scenario | null>(null)
   const [alert, setAlert] = useState('')
+  const { settings, changeSettings, hasSaveError } = useSettings(user)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   const [isLeavingGame, setIsLeavingGame] = useState(false)
   const hasUnsavedGame = useRef(false) // khách đã nhắn ít nhất một tin
@@ -54,6 +60,7 @@ function App() {
     addressVersion.current++
     setAlert('')
     setScenarioToConfirm(null)
+    setIsSettingsOpen(false)
     setScreen(next)
     const route = toRoute(next)
     if (route) setAddress(route, isReplacing)
@@ -103,6 +110,7 @@ function App() {
     if (addressVersion.current === 0) return // /api/me chưa trả lời, lát nữa đọc địa chỉ sau
     if (screen.name === 'chat' && hasUnsavedGame.current) {
       setAddress({ name: 'chat', scenarioId: screen.scenario.id }) // Back đã đổi địa chỉ, trả lại rồi mới hỏi
+      setIsSettingsOpen(false)
       setIsLeavingGame(true)
       return
     }
@@ -192,6 +200,12 @@ function App() {
     return <ResumeCard scenario={scenario} game={currentGame} onResume={resume} />
   }
 
+  const settingsButton = (
+    <button type="button" onClick={() => setIsSettingsOpen(true)} aria-label="Cài đặt" className={ICON_BUTTON}>
+      ⚙️
+    </button>
+  )
+
   function renderScreen() {
     switch (screen.name) {
       case 'loading':
@@ -235,6 +249,8 @@ function App() {
             playerBadge={
               hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onLogout={() => void handleLogout()} />
             }
+            settingsButton={settingsButton}
+            defaultLevel={settings.difficulty}
             resumeCard={renderResumeCard()}
           />
         )
@@ -244,6 +260,8 @@ function App() {
             key={screen.round}
             scenario={screen.scenario}
             game={screen.game}
+            settingsButton={settingsButton}
+            pacing={settings.replyPace === 'fast' ? FAST_PACING : REAL_PACING}
             onSend={() => {
               hasUnsavedGame.current = !user
             }}
@@ -280,6 +298,15 @@ function App() {
         >
           ⚠️ {alert}
         </p>
+      )}
+      {isSettingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          onChange={changeSettings}
+          onClose={() => setIsSettingsOpen(false)}
+          isGuest={!user}
+          hasSaveError={hasSaveError}
+        />
       )}
       {isLeavingGame && (
         <ConfirmDialog

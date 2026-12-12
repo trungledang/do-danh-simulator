@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from 'react'
+import type { GameSettings, Me } from '../../shared/contract'
+import { parseSettings } from '../../shared/settings'
+import { getSettings, saveSettings } from './api'
+import { readLocal, writeLocal } from './localStore'
+
+const KEY = 'do-danh:settings'
+const SAVE_DELAY_MS = 400 // kéo thanh âm lượng không gọi server mỗi nấc
+
+function readSettings(): GameSettings {
+  try {
+    return parseSettings(JSON.parse(readLocal(KEY) ?? 'null'))
+  } catch {
+    return parseSettings(null)
+  }
+}
+
+/** Cỡ chữ và chuyển động đặt ở <html>, phần còn lại do src/index.css lo. */
+function applyDisplay({ textSize, motion }: GameSettings): void {
+  document.documentElement.dataset.textSize = textSize
+  document.documentElement.dataset.motion = motion
+}
+
+export const isMotionReduced = () =>
+  document.documentElement.dataset.motion === 'reduced' ||
+  (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+
+/**
+ * Cài đặt luôn nằm trên máy, đổi là áp dụng ngay. Đã đăng nhập thì chép thêm lên tài khoản:
+ * tài khoản có sẵn cài đặt thì dùng bản đó, chưa có thì lấy bản trên máy (PRD US9).
+ */
+export function useSettings(user: Me | null) {
+  const [settings, setSettings] = useState(readSettings)
+  const [hasSaveError, setHasSaveError] = useState(false)
+  const latest = useRef(settings)
+  const editCount = useRef(0)
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const email = user?.email
+
+  useEffect(() => applyDisplay(settings), [settings])
+
+  function keep(next: GameSettings) {
+    latest.current = next
+    setSettings(next)
+    writeLocal(KEY, JSON.stringify(next))
+  }
+
+  useEffect(() => {
+    if (!email) return
+    let isStale = false
+    const editsBefore = editCount.current
+    getSettings()
+      .then(({ settings: saved }) => {
+        if (isStale) return
+        if (saved && editCount.current === editsBefore) keep(saved)
+        else return saveSettings(latest.current) // tài khoản mới, hoặc vừa đổi trong lúc chờ
+      })
+      .catch(() => {}) // mất mạng: dùng bản trên máy
+    return () => {
+      isStale = true
+      clearTimeout(saveTimer.current)
+      setHasSaveError(false)
+    }
+  }, [email])
+
+  function changeSettings(next: GameSettings) {
+    editCount.current++
+    keep(next)
+    if (!email) return
+    clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      saveSettings(next).then(
+        () => setHasSaveError(false),
+        () => setHasSaveError(true),
+      )
+    }, SAVE_DELAY_MS)
+  }
+
+  return { settings, changeSettings, hasSaveError }
+}

@@ -13,6 +13,9 @@ export const toCodeSent = (p: PendingCode, now: number): CodeSentResponse => ({
   resendAfterSeconds: Math.max(0, Math.ceil((p.sentAt + ACCOUNT.RESEND_AFTER_MS - now) / 1000)),
 })
 
+// Chỉ lấy mã lỗi (EAUTH, ETIMEDOUT…): nội dung lỗi SMTP thường kèm địa chỉ người nhận, không được vào log.
+const describeMailError = (err: unknown) => (err as { code?: string })?.code ?? 'không rõ'
+
 // Tạo và gửi mã 6 số, dùng chung cho đăng ký, đăng nhập và quên mật khẩu.
 // Nguyên tắc: response và thời gian phản hồi không được cho biết email nào đã có tài khoản.
 export function createCodeSender({ mailer, now, limits }: AccountContext) {
@@ -40,7 +43,7 @@ export function createCodeSender({ mailer, now, limits }: AccountContext) {
       await mailer.send(mail)
       return true
     } catch (err) {
-      console.error('[mail] gửi lỗi:', (err as Error).message)
+      console.error('[mail] gửi lỗi:', describeMailError(err))
       return false
     }
   }
@@ -50,7 +53,7 @@ export function createCodeSender({ mailer, now, limits }: AccountContext) {
     if (!pending.userId) return
     mailer
       .send(buildResetMail(pending.email, code))
-      .catch((err: Error) => console.error('[mail] gửi lỗi:', err.message))
+      .catch((err: unknown) => console.error('[mail] gửi lỗi:', describeMailError(err)))
   }
 
   return { checkMailLimit, buildCode, trySendRegistration, sendResetInBackground }

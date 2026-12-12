@@ -23,7 +23,7 @@ export function createTestApp(opts: { llm?: Llm; isSecure?: boolean } = {}) {
     store,
     mailer: {
       async send(m) {
-        if (mail.isBroken) throw new Error('SMTP chết')
+        if (mail.isBroken) throw Object.assign(new Error(`550 hộp thư ${m.to} không tồn tại`), { code: 'EENVELOPE' })
         inbox.push(m)
       },
     },

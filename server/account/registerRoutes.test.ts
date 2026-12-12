@@ -133,6 +133,9 @@ describe('đăng ký và xác nhận email', () => {
     const res = await register()
     expect(res.status).toBe(502)
     expect(res.body.error).toMatch(/khách/)
+    const log = vi.mocked(console.error).mock.calls.flat().join(' ')
+    expect(log).toContain('EENVELOPE')
+    expect(log).not.toContain(PHO_BO.email) // không để email lọt vào log
   })
 
   it('tối đa 5 email mỗi giờ cho một địa chỉ', async () => {

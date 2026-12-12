@@ -61,3 +61,18 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 - Giới hạn: đăng nhập sai 5 lần/15 phút theo email + IP; 5 email/giờ cho một địa chỉ; mã sai 5 lần, sống 10 phút.
 - Phiên nằm trong cookie `sid` (`HttpOnly`), trình duyệt tự gửi. FE không đọc và không lưu token.
 - Server tắt tài khoản thì các route này trả 404.
+
+### Ván do server giữ (người đã đăng nhập)
+
+| Method | Path | Body | 200 | Lỗi riêng |
+|---|---|---|---|---|
+| POST | `/api/games` | `StartGameRequest` | `StartGameResponse` | 401 · 404 kịch bản lạ · 409 đang có ván dở |
+| GET | `/api/games/current` | – | `CurrentGameResponse` | 401 |
+| POST | `/api/turn` | `GameTurnRequest` | `TurnResponse` (hết ván có `newBadges`) | 401 · 404 ván không còn · 409 tin trước đang xử lý, hoặc ván bị bỏ ở máy khác |
+| POST | `/api/hint` | `GameHintRequest` | `HintResponse` | 401 · 404 |
+| GET | `/api/me/stats` | – | `StatsResponse` | 401 |
+
+- Có `gameId` thì server bỏ qua `score`, `history`, `difficulty` gửi kèm. Không có `gameId` thì chạy như v1.
+- Mỗi người một ván dở. Muốn bỏ ván cũ thì gửi `replaceCurrent: true`; ván bỏ không tính thua.
+- Ván dở giữ 24 giờ kể từ lượt cuối. Hết ván thì nội dung chat bị xoá.
+- **429 ở `/api/turn`, `/api/hint`** (cả khách): gọi AI quá nhanh. Không mất lượt, FE giữ nguyên tin đang gõ và hiện `error`.

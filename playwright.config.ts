@@ -13,6 +13,6 @@ export default defineConfig({
     command: 'npm run dev:e2e',
     url: `http://localhost:${WEB_PORT}`,
     reuseExistingServer: false,
-    env: { LLM_MODE: 'mock', DB_PATH: ':memory:', WEB_PORT, PORT: API_PORT }, // e2e luôn dùng mock LLM: tất định, không tốn quota
+    env: { LLM_MODE: 'mock', DB_PATH: ':memory:', WEB_PORT, PORT: API_PORT, AI_LIMIT_GUEST_IP: '1000' }, // e2e luôn dùng mock LLM: tất định, không tốn quota
   },
 })

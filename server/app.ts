@@ -1,17 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express'
-import type { HintResponse, MeResponse, TurnResponse } from '../shared/contract'
-import { GAME } from '../shared/contract'
-import {
-  applyTurn,
-  buildReasons,
-  computeDelta,
-  emotionFromScore,
-  getStatus,
-  isInstantBlock,
-  parseHint,
-  parseJudgeTurn,
-} from '../shared/game'
-import { findScenario, SCENARIOS } from '../shared/scenarios'
+import type { MeResponse } from '../shared/contract'
+import { SCENARIOS } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
 import { createLoginRoutes } from './account/loginRoutes'
 import type { Mailer } from './account/mailer'
@@ -19,21 +8,18 @@ import { createPasswordResetRoutes } from './account/passwordResetRoutes'
 import { createProfileRoutes } from './account/profileRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
+import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
-import { getPersona } from './personas'
-import {
-  buildHintSystemPrompt,
-  buildTurnSystemPrompt,
-  formatTranscript,
-  HINT_JSON_SCHEMA,
-  toLlmHistory,
-  TURN_JSON_SCHEMA,
-} from './prompt'
+import { createRateLimiter } from './rateLimiter'
 import type { Store } from './store'
-import { countTurnsUsed, parseHintRequest, parseTurnRequest } from './validate'
 
-const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
-const QUAN_SU_BUSY = 'Quân sư đang uống trà, hỏi lại sau nhé'
+export interface AiLimits {
+  user: number
+  /** cho mỗi IP, không phải mỗi người: cả lớp học có thể chung một mạng */
+  guestIp: number
+}
+
+export const DEFAULT_AI_LIMITS: AiLimits = { user: 10, guestIp: 30 }
 
 export interface AppDeps {
   llm: Llm
@@ -41,6 +27,8 @@ export interface AppDeps {
   store?: Store | null
   mailer?: Mailer | null
   now?: () => number
+  /** số lần gọi AI mỗi phút, tính cả lượt chơi và Quân sư */
+  aiLimitsPerMinute?: AiLimits
   /** cookie chỉ đi qua HTTPS; bật ở production */
   isSecure?: boolean
   /** số proxy đứng trước server, để req.ip là IP thật của người chơi */
@@ -91,85 +79,17 @@ export function createApp(deps: AppDeps) {
     app.use('/api/me', createProfileRoutes(account))
   }
 
-  app.post('/api/turn', async (req, res) => {
-    const parsed = parseTurnRequest(req.body)
-    if (!parsed.ok) return void res.status(400).json({ error: parsed.error })
-    const { scenarioId, score, history, message, difficulty } = parsed.value
-
-    const scenario = findScenario(scenarioId)
-    if (!scenario) return void res.status(404).json({ error: 'Không tìm thấy kịch bản' })
-
-    const turnsUsed = countTurnsUsed(history)
-    if (turnsUsed >= GAME.MAX_TURNS) return void res.status(400).json({ error: 'Đã hết lượt' })
-
-    let raw: string
-    try {
-      raw = await deps.llm.generateJson({
-        system: buildTurnSystemPrompt(scenario, score, GAME.MAX_TURNS - turnsUsed),
-        history: toLlmHistory(history),
-        message,
-        jsonSchema: TURN_JSON_SCHEMA,
-      })
-    } catch (err) {
-      console.error('[turn] LLM lỗi:', (err as Error).message)
-      return void res.status(502).json({ error: AI_BUSY })
-    }
-
-    const judged = parseJudgeTurn(raw)
-    if (!judged) {
-      console.error('[turn] output hỏng:', raw.slice(0, 200))
-      return void res.status(502).json({ error: AI_BUSY })
-    }
-
-    // LLM nhận diện tín hiệu, code tính điểm (shared/game.ts).
-    const blocked = isInstantBlock(judged.signals)
-    const delta = blocked ? -score : computeDelta(judged.signals, score, difficulty ?? scenario.difficulty)
-    const newScore = blocked ? 0 : applyTurn(score, delta) // block vượt giới hạn ±30/lượt
-    const reasons = buildReasons(judged.signals)
-    if (blocked) reasons.push('✗ Quá đáng: bị block ngay 🚫')
-    const response: TurnResponse = {
-      reply: judged.reply,
-      delta,
-      emotion: emotionFromScore(newScore),
-      score: newScore,
-      status: getStatus(newScore, turnsUsed + 1),
-      reasons,
-    }
-    // Hết ván mới tiết lộ bí mật (để màn kết quả có "à hoá ra là thế", người chơi muốn chơi lại).
-    if (response.status !== 'playing') response.secretWish = getPersona(scenario.id)?.secretWish
-    res.json(response)
-  })
-
-  // Quân sư AI: chatbot hỗ trợ người chơi. Hội thoại gửi dạng transcript trong 1 tin
-  // (Quân sư là người ngoài cuộc, không phải 1 bên của cuộc chat).
-  app.post('/api/hint', async (req, res) => {
-    const parsed = parseHintRequest(req.body)
-    if (!parsed.ok) return void res.status(400).json({ error: parsed.error })
-    const { scenarioId, score, history } = parsed.value
-
-    const scenario = findScenario(scenarioId)
-    if (!scenario) return void res.status(404).json({ error: 'Không tìm thấy kịch bản' })
-
-    let raw: string
-    try {
-      raw = await deps.llm.generateJson({
-        system: buildHintSystemPrompt(scenario, score),
-        history: [],
-        message: `Hội thoại đến giờ:\n${formatTranscript(history, scenario.partnerName)}\n\nGợi ý câu tiếp theo cho người chơi.`,
-        jsonSchema: HINT_JSON_SCHEMA,
-      })
-    } catch (err) {
-      console.error('[hint] LLM lỗi:', (err as Error).message)
-      return void res.status(502).json({ error: QUAN_SU_BUSY })
-    }
-
-    const hint: HintResponse | null = parseHint(raw)
-    if (!hint) {
-      console.error('[hint] output hỏng:', raw.slice(0, 200))
-      return void res.status(502).json({ error: QUAN_SU_BUSY })
-    }
-    res.json(hint)
-  })
+  const now = deps.now ?? Date.now
+  const aiLimits = deps.aiLimitsPerMinute ?? DEFAULT_AI_LIMITS
+  const createAiLimiter = (max: number) => createRateLimiter({ max, windowMs: 60_000, now })
+  app.use(
+    '/api',
+    createPlayRoutes({
+      llm: deps.llm,
+      account,
+      limits: { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) },
+    }),
+  )
 
   app.use(handleError)
 

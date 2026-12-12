@@ -71,3 +71,34 @@ export interface HintResponse {
   suggestion: string // câu người chơi có thể gửi
   why: string // 1 câu giải thích vì sao câu đó hiệu quả
 }
+
+// ───────────────── v2: tài khoản (PRD §8, thêm 2026-12-12). Chỉ thêm, không đổi API v1. ─────────────────
+
+export const ACCOUNT = {
+  PASSWORD_MIN: 8,
+  PASSWORD_MAX: 72,
+  NAME_MAX: 20,
+  EMAIL_MAX: 254,
+  CODE_LENGTH: 6,
+  CODE_TTL_MS: 10 * 60_000,
+  CODE_MAX_ATTEMPTS: 5,
+  RESEND_AFTER_MS: 60_000,
+  SESSION_TTL_MS: 30 * 24 * 60 * 60_000,
+} as const
+
+// Avatar là emoji có sẵn, không cho tải ảnh lên.
+export const AVATARS = ['🍜', '😊', '🥺', '🧋', '🐱', '🐶', '🦊', '🐼', '🍓', '🌸', '🔥', '💖'] as const
+export type Avatar = (typeof AVATARS)[number]
+
+// Người chơi đang đăng nhập, chỉ trả cho chính người đó (có email).
+export interface Me {
+  displayName: string
+  avatar: Avatar
+  email: string
+}
+
+// GET /api/me
+export interface MeResponse {
+  user: Me | null // null = khách
+  accountsEnabled: boolean // false = server tắt phần tài khoản, FE ẩn nút đăng nhập
+}

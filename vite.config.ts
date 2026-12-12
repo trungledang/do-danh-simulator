@@ -4,10 +4,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // e2e (WEB_PORT) chạy song song với dev được: cổng riêng và cache riêng
+  cacheDir: process.env.WEB_PORT ? 'node_modules/.vite-e2e' : undefined,
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
-    proxy: { '/api': 'http://localhost:3001' },
+    port: Number(process.env.WEB_PORT ?? 5173),
+    strictPort: Boolean(process.env.WEB_PORT),
+    proxy: { '/api': `http://localhost:${process.env.PORT ?? 3001}` },
   },
   test: {
     environment: 'node',

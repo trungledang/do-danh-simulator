@@ -33,6 +33,9 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F17 | Đổi mật khẩu, xoá tài khoản | 📅 | V2, V6 |
 | F18 | Lịch sử ván và 6 huy hiệu | 📅 | V3, V6 |
 | F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 📅 | V3 |
+| F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 📅 | V3 |
+| F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 📅 | V3, V6 |
+| F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -44,10 +47,9 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 ## Đề xuất thêm, chờ duyệt
 Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó mới được chuyển lên bảng trên.
 
-**Nên làm ngay trong v2**
-- [ ] **F23 · Giới hạn lượt gọi AI** theo tài khoản và theo IP. Hiện ai cũng gọi API không giới hạn, mà quota miễn phí chỉ khoảng 4 lượt/phút mỗi model: một người spam là cả game đứng. *Bắt buộc trước khi đưa lên mạng.*
-- [ ] **F24 · Chơi tiếp ván dở.** Hiện lỡ tải lại trang hoặc bấm ← là mất ván, không hỏi lại. Người đã đăng nhập chơi tiếp được từ server; khách thì có hộp xác nhận khi bấm ←.
-- [ ] **F25 · Hướng dẫn lần đầu.** 3 bước ngắn ngay trong ván đầu: thanh điểm, chip lý do, nút Quân sư. Bỏ qua được.
+F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
+
+**Luật chơi**
 - [ ] **F26 · Giới hạn Quân sư 3 lần mỗi ván.** Hiện hỏi không giới hạn nên có thể thắng mà không cần nghĩ. Đây là thay đổi luật chơi, cần chơi thử để chọn con số.
 
 **Giữ chân người chơi (v2.1)**
@@ -59,8 +61,6 @@ Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó
 - [ ] **F30 · Đưa game lên mạng.** Cần chỗ chạy có ổ đĩa bền cho SQLite, HTTPS, và F23 làm trước.
 - [ ] **F31 · Cài như app (PWA).** Thêm vào màn hình chính điện thoại.
 - [ ] **F32 · Báo câu trả lời AI không phù hợp.** Nút báo trên tin nhắn của nhân vật, để sửa prompt.
-
-**Đề xuất của tôi:** duyệt F23, F24, F25 cho v2. F26 thử riêng vì đổi cân bằng game. Phần còn lại làm sau khi v2 ổn định.
 
 ## Quy trình commit và revert
 **Trước khi tạo nhánh**
@@ -128,6 +128,8 @@ Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó
 ### V3 · Ván do server giữ + thống kê · `feat/V3-server-games`
 - [ ] `POST /api/games`; `/api/turn` và `/api/hint` nhận `gameId`, lấy điểm và hội thoại từ DB, bỏ qua `score`/`history` do FE gửi.
 - [ ] Hết ván: lưu kết quả, xoá nội dung chat. Ván bỏ dở quá 24 giờ thì dọn, không tính thua.
+- [ ] F24: `GET /api/games/current` trả ván đang dở (điểm, lượt, hội thoại) của chính người đó.
+- [ ] F23: giới hạn `/api/turn` và `/api/hint` theo tài khoản, khách thì theo IP. Quá giới hạn trả 429 kèm câu thân thiện, **không trừ lượt**. Con số đặt trong `.env`, chọn theo quota đo được.
 - [ ] `shared/stats.ts`: thống kê và huy hiệu bằng hàm thuần. `GET /api/me/stats`.
 
 **Test:** gửi `score: 99` giả kèm `gameId` không có tác dụng; không chơi được ván của người khác; AI lỗi 502 thì không mất lượt; hai request cùng lúc chỉ tính một lượt; chuỗi thắng và từng huy hiệu đúng ở biên; luồng khách cũ vẫn xanh nguyên.
@@ -143,6 +145,7 @@ Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó
 - [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
 - [ ] `src/lib/sound.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
 - [ ] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
+- [ ] F25: `Tutorial.tsx`, 3 bước trong ván đầu (thanh điểm, chip lý do, nút Quân sư). Bỏ qua được, xem lại được từ cài đặt.
 
 **Test:** tải lại trang vẫn giữ cài đặt; tắt âm thì không phát; mở cài đặt giữa ván không mất ván; mất mạng vẫn đổi được cài đặt.
 
@@ -150,6 +153,7 @@ Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó
 - [ ] `ProfileScreen.tsx`: thẻ người chơi, thống kê, tiến độ 5 nhân vật, lịch sử, huy hiệu, sửa tên và avatar.
 - [ ] Đổi mật khẩu, đăng xuất, xoá tài khoản có bước xác nhận.
 - [ ] `ChatScreen` dùng `gameId` khi đã đăng nhập; màn kết quả báo huy hiệu mới.
+- [ ] F24: màn chọn kịch bản có thẻ "Chơi tiếp" khi còn ván dở. Khách bấm ← giữa ván thì hỏi lại trước khi bỏ ván.
 
 **Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
 

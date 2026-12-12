@@ -109,6 +109,9 @@ Cho người chơi lý do quay lại: có tên, có thành tích, có cài đặ
 | US11 | Lịch sử ván và huy hiệu | Should |
 | US12 | Quên mật khẩu qua email | Must |
 | US13 | Giao diện tối | Để sau |
+| US14 | Giới hạn lượt gọi AI (F23) | Must |
+| US15 | Chơi tiếp ván dở (F24) | Must |
+| US16 | Hướng dẫn lần đầu (F25) | Should |
 
 #### US7: Chơi khách, đăng ký, đăng nhập bằng email (Must)
 - **Màn chào** hiện khi mở game lần đầu, có 3 lối: "Đăng nhập", "Tạo tài khoản", "Chơi với tư cách khách". Máy nhớ lựa chọn khách nên lần sau vào thẳng màn chọn kịch bản.
@@ -162,6 +165,16 @@ Khách cũng dùng được. Lưu trên máy (`localStorage`), đăng nhập th�
 #### US13: Giao diện tối (để sau)
 - Theo máy / Sáng / Tối. Để sau vì phải làm thêm bộ token tối và kiểm lại tương phản của cả 5 màu cảm xúc.
 
+#### US14: Giới hạn lượt gọi AI (Must)
+- Giới hạn theo tài khoản, khách thì theo IP. Vượt thì báo "Bạn nhắn nhanh quá, chờ chút nhé", không trừ lượt và giữ nguyên tin đang gõ.
+
+#### US15: Chơi tiếp ván dở (Must)
+- Đã đăng nhập: tải lại trang hoặc đổi máy vẫn thấy thẻ "Chơi tiếp" trong 24 giờ. Mỗi người chỉ có một ván dở; bắt đầu ván mới thì hỏi có bỏ ván cũ không.
+- Khách: bấm ← giữa ván thì hỏi lại. Tải lại trang vẫn mất ván.
+
+#### US16: Hướng dẫn lần đầu (Should)
+- 3 bước ngay trong ván đầu: thanh điểm, chip lý do, nút Quân sư. Bỏ qua được, xem lại từ cài đặt.
+
 ### 8.3 Ngoài phạm vi lần này
 Đăng nhập Google/Facebook, hỏi mã ở mỗi lần đăng nhập, đổi email, bảng xếp hạng, kết bạn, tải ảnh đại diện, tiền ảo/cửa hàng, nhạc nền, đa ngôn ngữ.
 Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất thêm".
@@ -195,6 +208,7 @@ Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất t
 | GET, PUT | `/api/me/settings` | Đọc, lưu cài đặt |
 | GET | `/api/me/stats` | Thống kê, 20 ván gần nhất, huy hiệu |
 | POST | `/api/games` | Bắt đầu ván có lưu, trả `gameId` |
+| GET | `/api/games/current` | Ván đang dở, `{ game: null }` nếu không có |
 | POST | `/api/turn` · `/api/hint` | Nhận thêm `gameId`; không có thì chạy như hiện tại |
 
 ### 8.5 Yêu cầu phi chức năng bổ sung
@@ -207,5 +221,5 @@ Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất t
 ### 8.6 Đã chốt (2026-12-12)
 1. Đăng nhập bằng **email + mật khẩu**, bắt buộc xác nhận email. Không dùng tên đăng nhập.
 2. Có lối vào **khách**, không cần tài khoản.
-3. Làm mọi mục Must và US11. US13 để sau.
+3. Làm mọi mục Must, US11 và US16. US13 để sau.
 4. Phong tự báo trungledang về thay đổi ở backend và `shared/contract.ts`.

@@ -40,3 +40,7 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: Quân sư gợi ý xưng "tao" với Khánh, bộ chấm gắn `contempt` + `respect: -1`, `isInstantBlock` cho điểm về 0.
 - Nguyên nhân: Quân sư không biết người chơi nên xưng hô thế nào; bộ chấm coi tự chê mình/xưng suồng sã là khinh miệt; luật block không xét lời xin lỗi.
 - Cách sửa: `PersonaProfile.playerAddress` đưa vào cả prompt Quân sư lẫn bộ chấm; định nghĩa `contempt` chỉ là coi thường NGƯỜI KIA; `isInstantBlock` không bao giờ block khi có `responsibility` hoặc `repair`. Kiểm tra bằng AI thật: 5/5 gợi ý của Quân sư gửi đi đều được cộng điểm, không block.
+
+## Windows báo EPERM khi xoá hoặc thay file `.db`
+- Nguyên nhân: kết nối `DatabaseSync` còn mở giữ khoá file, kể cả khi bước mở DB ném lỗi giữa chừng.
+- Cách sửa: luôn `db.close()` trong nhánh lỗi (xem `createSqliteStore`), và test phải đóng store trước khi dọn thư mục.

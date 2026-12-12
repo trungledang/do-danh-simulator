@@ -32,3 +32,6 @@ dist-ssr
 playwright-report
 test-results
 coverage
+
+# dữ liệu người chơi (SQLite)
+data

@@ -17,6 +17,21 @@ export interface User {
   createdAt: number
 }
 
+// Một mã 6 số đã gửi qua email, kèm việc đang chờ xác nhận.
+export interface PendingCode {
+  id: string
+  kind: 'register' | 'reset'
+  email: string
+  codeHash: string
+  attempts: number
+  sentAt: number
+  expiresAt: number
+  /** register: tài khoản sẽ tạo. null = email đã có tài khoản, mã này không bao giờ đúng. */
+  profile: { displayName: string; avatar: Avatar; passwordHash: string } | null
+  /** reset: tài khoản cần đặt lại. null = email lạ, mã này không bao giờ đúng. */
+  userId: string | null
+}
+
 export interface Store {
   /** null nếu email đã có tài khoản */
   createUser(u: Omit<User, 'id' | 'createdAt'>, now: number): User | null
@@ -32,6 +47,16 @@ export interface Store {
   deleteSession(tokenHash: string): void
   /** Đăng xuất mọi thiết bị, trừ phiên `exceptTokenHash` nếu có */
   deleteUserSessions(userId: string, exceptTokenHash?: string): void
+
+  createPendingCode(p: Omit<PendingCode, 'id' | 'attempts'>): PendingCode
+  findPendingCode(id: string): PendingCode | null
+  findLatestRegistration(email: string): PendingCode | null
+  /** Gửi lại: thay mã, đếm lại số lần thử */
+  replaceCode(id: string, next: { codeHash: string; sentAt: number; expiresAt: number }): void
+  /** Cộng một lần thử, trả về tổng số lần đã thử */
+  countAttempt(id: string): number
+  deletePendingCode(id: string): void
+  deleteRegistrations(email: string): void
 
   getSettings(userId: string): unknown
   saveSettings(userId: string, settings: unknown, now: number): void
@@ -62,7 +87,22 @@ export const MIGRATIONS: string[] = [
      json TEXT NOT NULL,
      updated_at INTEGER NOT NULL
    ) STRICT;`,
+  `CREATE TABLE pending_codes (
+     id TEXT PRIMARY KEY,
+     kind TEXT NOT NULL,
+     email TEXT NOT NULL,
+     code_hash TEXT NOT NULL,
+     attempts INTEGER NOT NULL DEFAULT 0,
+     sent_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     profile_json TEXT,
+     user_id TEXT REFERENCES users(id) ON DELETE CASCADE
+   ) STRICT;
+   CREATE INDEX pending_codes_email ON pending_codes(email);`,
 ]
+
+// Hết hạn mã vẫn giữ thêm một ngày, để người chơi quay lại bấm "Gửi lại mã" được.
+const PENDING_KEEP_MS = 24 * 60 * 60_000
 
 const versionOf = (db: DatabaseSync) => Number(db.prepare('PRAGMA user_version').get()?.user_version ?? 0)
 
@@ -97,6 +137,21 @@ const toUser = (r: Row | undefined): User | null =>
         avatar: r.avatar as Avatar,
         passwordHash: r.password_hash as string,
         createdAt: r.created_at as number,
+      }
+    : null
+
+const toPendingCode = (r: Row | undefined): PendingCode | null =>
+  r
+    ? {
+        id: r.id as string,
+        kind: r.kind as PendingCode['kind'],
+        email: r.email as string,
+        codeHash: r.code_hash as string,
+        attempts: r.attempts as number,
+        sentAt: r.sent_at as number,
+        expiresAt: r.expires_at as number,
+        profile: r.profile_json ? (JSON.parse(r.profile_json as string) as PendingCode['profile']) : null,
+        userId: r.user_id as string | null,
       }
     : null
 
@@ -160,6 +215,50 @@ export function createSqliteStore(path: string): Store {
     },
     deleteUserSessions(userId, exceptTokenHash) {
       db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(userId, exceptTokenHash ?? '')
+    },
+
+    createPendingCode(p) {
+      db.prepare('DELETE FROM pending_codes WHERE sent_at <= ?').run(p.sentAt - PENDING_KEEP_MS)
+      const pending: PendingCode = { ...p, id: randomUUID(), attempts: 0 }
+      db.prepare(
+        `INSERT INTO pending_codes (id, kind, email, code_hash, sent_at, expires_at, profile_json, user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        pending.id,
+        p.kind,
+        p.email,
+        p.codeHash,
+        p.sentAt,
+        p.expiresAt,
+        p.profile ? JSON.stringify(p.profile) : null,
+        p.userId,
+      )
+      return pending
+    },
+    findPendingCode: (id) => toPendingCode(db.prepare('SELECT * FROM pending_codes WHERE id = ?').get(id)),
+    findLatestRegistration: (email) =>
+      toPendingCode(
+        db
+          .prepare("SELECT * FROM pending_codes WHERE email = ? AND kind = 'register' ORDER BY sent_at DESC, rowid DESC LIMIT 1")
+          .get(email),
+      ),
+    replaceCode(id, next) {
+      db.prepare('UPDATE pending_codes SET code_hash = ?, sent_at = ?, expires_at = ?, attempts = 0 WHERE id = ?').run(
+        next.codeHash,
+        next.sentAt,
+        next.expiresAt,
+        id,
+      )
+    },
+    countAttempt(id) {
+      const row = db.prepare('UPDATE pending_codes SET attempts = attempts + 1 WHERE id = ? RETURNING attempts').get(id)
+      return (row?.attempts as number | undefined) ?? Infinity
+    },
+    deletePendingCode(id) {
+      db.prepare('DELETE FROM pending_codes WHERE id = ?').run(id)
+    },
+    deleteRegistrations(email) {
+      db.prepare("DELETE FROM pending_codes WHERE email = ? AND kind = 'register'").run(email)
     },
 
     getSettings(userId) {

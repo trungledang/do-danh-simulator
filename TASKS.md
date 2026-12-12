@@ -36,6 +36,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 🔨 | V3 |
 | F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
+| F33 | Đăng nhập bằng Google | 📅 | V4b |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -141,6 +142,14 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 - [ ] Màn kết quả của khách có lời mời tạo tài khoản.
 
 **Test:** lỗi hiện đúng ô và giữ nội dung đã gõ; `/api/me` lỗi thì vào chế độ khách; nhập đúng mã thì vào thẳng game; dán cả 6 số vào được; chọn khách thì lần sau không hỏi lại.
+
+### V4b · Đăng nhập bằng Google · `feat/V4b-google-login`
+- [ ] Server kiểm tra chữ ký token của Google, nhận người chơi theo mã Google (`sub`), không theo email.
+- [ ] Email trùng tài khoản có sẵn: chỉ tự nối khi Google bảo đảm chủ email (`@gmail.com` hoặc Google Workspace), còn lại bắt đăng nhập bằng mật khẩu.
+- [ ] Nút Google trên màn đăng nhập và đăng ký. Chưa cấu hình `GOOGLE_CLIENT_ID` thì ẩn nút.
+
+**Cần từ Phong:** Google OAuth Client ID (không cần Client Secret).
+**Test:** token giả hoặc của app khác bị từ chối; không chiếm được tài khoản có sẵn bằng email; lần sau vào đúng tài khoản cũ.
 
 ### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
 - [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.

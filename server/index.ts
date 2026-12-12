@@ -1,3 +1,4 @@
+import { createGoogleVerifierFromEnv } from './account/googleVerifier'
 import { createMailerFromEnv } from './account/mailer'
 import { createApp, DEFAULT_AI_LIMITS } from './app'
 import { createLlmFromEnv } from './llm'
@@ -15,6 +16,7 @@ const app = createApp({
   llm: createLlmFromEnv(),
   store,
   mailer: store && createMailerFromEnv(),
+  google: createGoogleVerifierFromEnv(),
   isSecure: process.env.NODE_ENV === 'production',
   aiLimitsPerMinute: {
     user: Number(process.env.AI_LIMIT_USER || DEFAULT_AI_LIMITS.user),

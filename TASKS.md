@@ -24,7 +24,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 ### Đã lên lịch (v2, đã duyệt 2026-12-12)
 | Mã | Chức năng | Tình trạng | Task |
 |---|---|---|---|
-| F11 | Màn chào, chơi với tư cách khách | 📅 | V4 |
+| F11 | Màn chào, chơi với tư cách khách | 🔨 | V4 |
 | F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 🔨 | V2, V4 |
 | F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 🔨 | V2, V4 |
 | F14 | Quên mật khẩu qua email | 🔨 | V2, V4 |
@@ -36,7 +36,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 🔨 | V3 |
 | F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
-| F33 | Đăng nhập bằng Google | 📅 | V4b |
+| F33 | Đăng nhập bằng Google | 🔨 | V4b |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -144,8 +144,8 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** lỗi hiện đúng ô và giữ nội dung đã gõ; `/api/me` lỗi thì vào chế độ khách; nhập đúng mã thì vào thẳng game; dán cả 6 số vào được; chọn khách thì lần sau không hỏi lại.
 
 ### V4b · Đăng nhập bằng Google · `feat/V4b-google-login`
-- [ ] Server kiểm tra chữ ký token của Google, nhận người chơi theo mã Google (`sub`), không theo email.
-- [ ] Email trùng tài khoản có sẵn: chỉ tự nối khi Google bảo đảm chủ email (`@gmail.com` hoặc Google Workspace), còn lại bắt đăng nhập bằng mật khẩu.
+- [x] Server kiểm tra chữ ký token của Google, nhận người chơi theo mã Google (`sub`), không theo email.
+- [x] Email trùng tài khoản có sẵn: chỉ tự nối khi Google bảo đảm chủ email (`@gmail.com` hoặc Google Workspace), còn lại bắt đăng nhập bằng mật khẩu.
 - [ ] Nút Google trên màn đăng nhập và đăng ký. Chưa cấu hình `GOOGLE_CLIENT_ID` thì ẩn nút.
 
 **Cần từ Phong:** Google OAuth Client ID (không cần Client Secret).

@@ -46,6 +46,7 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 | POST | `/api/auth/verify` | `VerifyRequest` | `{ user: Me }` + cookie | 409 email vừa có tài khoản |
 | POST | `/api/auth/resend` | `{ pendingId }` | `CodeSentResponse` | 404 quá cũ · 429 chưa đủ 60 giây |
 | POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` + cookie | 401 sai email hoặc mật khẩu |
+| POST | `/api/auth/google` | `GoogleLoginRequest` | `{ user: Me }` + cookie | 401 token không hợp lệ · 409 phải dùng email và mật khẩu · 404 chưa cấu hình |
 | POST | `/api/auth/logout` | – | `{ ok: true }` | – |
 | POST | `/api/auth/forgot` | `{ email }` | `CodeSentResponse` | – |
 | POST | `/api/auth/reset` | `ResetPasswordRequest` | `{ user: Me }` + cookie | – |

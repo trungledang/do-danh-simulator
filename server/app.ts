@@ -2,6 +2,8 @@ import express, { type ErrorRequestHandler } from 'express'
 import type { MeResponse } from '../shared/contract'
 import { SCENARIOS } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
+import { createGoogleRoutes } from './account/googleRoutes'
+import type { GoogleVerifier } from './account/googleVerifier'
 import { createLoginRoutes } from './account/loginRoutes'
 import type { Mailer } from './account/mailer'
 import { createPasswordResetRoutes } from './account/passwordResetRoutes'
@@ -27,6 +29,8 @@ export interface AppDeps {
   /** thiếu store hoặc mailer = tắt phần tài khoản, chỉ chơi khách */
   store?: Store | null
   mailer?: Mailer | null
+  /** thiếu = không có nút đăng nhập Google */
+  google?: GoogleVerifier | null
   now?: () => number
   /** số lần gọi AI mỗi phút, tính cả lượt chơi và Quân sư */
   aiLimitsPerMinute?: AiLimits
@@ -71,12 +75,14 @@ export function createApp(deps: AppDeps) {
   app.get('/api/me', (req, res) => {
     const user = account?.sessions.findUser(req)
     const body: MeResponse = { user: user ? toMe(user) : null, accountsEnabled: account !== null }
+    if (account && deps.google) body.googleClientId = deps.google.clientId
     res.json(body)
   })
   if (account) {
     app.use('/api/auth', createRegisterRoutes(account))
     app.use('/api/auth', createLoginRoutes(account))
     app.use('/api/auth', createPasswordResetRoutes(account))
+    if (deps.google) app.use('/api/auth', createGoogleRoutes(account, deps.google))
     app.use('/api/me', createProfileRoutes(account))
     app.use('/api/games', createGameRoutes(account))
   }

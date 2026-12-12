@@ -14,6 +14,7 @@ import {
 import { findScenario, SCENARIOS } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
 import type { Mailer } from './account/mailer'
+import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
 import type { Llm } from './llm'
 import { getPersona } from './personas'
@@ -81,6 +82,7 @@ export function createApp(deps: AppDeps) {
     res.json(body)
   })
   if (account) {
+    app.use('/api/auth', createRegisterRoutes(account))
   }
 
   app.post('/api/turn', async (req, res) => {

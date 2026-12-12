@@ -137,7 +137,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** gửi `score: 99` giả kèm `gameId` không có tác dụng; không chơi được ván của người khác; AI lỗi 502 thì không mất lượt; hai request cùng lúc chỉ tính một lượt; chuỗi thắng và từng huy hiệu đúng ở biên; luồng khách cũ vẫn xanh nguyên.
 
 ### V4 · UI đăng ký, đăng nhập · `feat/V4-auth-ui`
-- [ ] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
+- [x] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
 - [ ] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth`, `profile` bằng `useState`, không thêm router.
 - [ ] Màn kết quả của khách có lời mời tạo tài khoản.
 

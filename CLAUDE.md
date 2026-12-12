@@ -51,7 +51,7 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và 
 - Skill `add-scenario`: thêm kịch bản mới kèm test.
 - Skill `do-danh-account`: luật bảo mật và cách test cho tài khoản, email, phiên, dữ liệu người chơi. Đọc trước khi sửa phần này.
 - MCP (`.mcp.json`): `stitch` (thiết kế màn hình, cần biến `STITCH_API_KEY`), `playwright` (tự mở trình duyệt kiểm tra UI), `context7` (tra docs mới của React, Vite, Tailwind, Express, @google/genai).
-- Skill ngoài nên cài: `google-labs-code/stitch-skills` (xem README), `frontend-design`, `tdd`.
+- Skill ngoài: chỉ cần `stitch::generate-design` (tạo, sửa màn trên Stitch; cài bằng `npx skills add google-labs-code/stitch-skills --skill 'stitch::generate-design' -a claude-code`) và `frontend-design`. Không cài cả bộ Stitch: phần còn lại trùng với `do-danh-ui` hoặc dành cho stack khác.
 
 ## Khi gặp lỗi
 Sửa xong thì thêm một mục vào `common_errors.md` gồm: triệu chứng → nguyên nhân → cách sửa. Đọc file này ở đầu mỗi phiên.

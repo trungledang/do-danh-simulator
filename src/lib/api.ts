@@ -4,6 +4,7 @@ import type {
   CurrentGameResponse,
   GameHintRequest,
   GameTurnRequest,
+  GoogleLoginRequest,
   HintRequest,
   HintResponse,
   LoginRequest,
@@ -58,6 +59,7 @@ export const register = (req: RegisterRequest) => request<CodeSentResponse>('/ap
 export const verifyEmail = (req: VerifyRequest) => request<{ user: Me }>('/api/auth/verify', req)
 export const resendCode = (pendingId: string) => request<CodeSentResponse>('/api/auth/resend', { pendingId })
 export const login = (req: LoginRequest) => request<LoginResponse>('/api/auth/login', req)
+export const loginWithGoogle = (req: GoogleLoginRequest) => request<{ user: Me }>('/api/auth/google', req)
 export const logout = () => request<{ ok: true }>('/api/auth/logout', {})
 export const requestPasswordReset = (email: string) => request<CodeSentResponse>('/api/auth/forgot', { email })
 export const resetPassword = (req: ResetPasswordRequest) => request<{ user: Me }>('/api/auth/reset', req)

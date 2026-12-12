@@ -146,7 +146,8 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 ### V4b · Đăng nhập bằng Google · `feat/V4b-google-login`
 - [x] Server kiểm tra chữ ký token của Google, nhận người chơi theo mã Google (`sub`), không theo email.
 - [x] Email trùng tài khoản có sẵn: chỉ tự nối khi Google bảo đảm chủ email (`@gmail.com` hoặc Google Workspace), còn lại bắt đăng nhập bằng mật khẩu.
-- [ ] Nút Google trên màn đăng nhập và đăng ký. Chưa cấu hình `GOOGLE_CLIENT_ID` thì ẩn nút.
+- [x] Nút Google trên màn đăng nhập và đăng ký. Chưa cấu hình `GOOGLE_CLIENT_ID` thì ẩn nút.
+- [ ] Thử với tài khoản Google thật.
 
 **Cần từ Phong:** Google OAuth Client ID (không cần Client Secret).
 **Test:** token giả hoặc của app khác bị từ chối; không chiếm được tài khoản có sẵn bằng email; lần sau vào đúng tài khoản cũ.

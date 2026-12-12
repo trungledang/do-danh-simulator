@@ -10,6 +10,7 @@ export default defineConfig({
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     strictPort: Boolean(process.env.WEB_PORT),
+    headers: { 'Referrer-Policy': 'no-referrer-when-downgrade' }, // nút Google cần khi chạy ở http://localhost
     proxy: { '/api': `http://localhost:${process.env.PORT ?? 3001}` },
   },
   test: {

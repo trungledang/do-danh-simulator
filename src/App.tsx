@@ -24,6 +24,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'loading' })
   const [user, setUser] = useState<Me | null>(null)
   const [hasAccounts, setHasAccounts] = useState(false)
+  const [googleClientId, setGoogleClientId] = useState<string>()
   const [currentGame, setCurrentGame] = useState<SavedGame | null>(null)
   const [scenarioToConfirm, setScenarioToConfirm] = useState<Scenario | null>(null)
   const [alert, setAlert] = useState('')
@@ -33,6 +34,7 @@ function App() {
       .then((me) => {
         setUser(me.user)
         setHasAccounts(me.accountsEnabled)
+        setGoogleClientId(me.googleClientId)
         setScreen({ name: me.user || !me.accountsEnabled || hasChosenGuest() ? 'pick' : 'welcome' })
       })
       .catch(() => setScreen({ name: 'pick' })) // phần tài khoản hỏng thì vẫn chơi được như khách
@@ -140,6 +142,7 @@ function App() {
           <AuthScreen
             initialMode={screen.mode}
             notice={screen.notice}
+            googleClientId={googleClientId}
             onSignedIn={handleSignedIn}
             onBack={() => setScreen({ name: hasChosenGuest() ? 'pick' : 'welcome' })}
             onPlayAsGuest={playAsGuest}

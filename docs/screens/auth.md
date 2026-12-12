@@ -5,4 +5,5 @@ Một component, 3 chế độ. Nút ← về màn trước.
 - **Quên mật khẩu:** nhập email, rồi sang màn nhập mã có thêm ô mật khẩu mới.
 - Lỗi hiện dưới đúng ô, có biểu tượng kèm chữ, focus về ô lỗi đầu tiên, giữ nguyên nội dung đã gõ. Lỗi chung ("Sai email hoặc mật khẩu") nằm trên nút gửi.
 - Đang gửi: khoá nút, chữ đổi thành "Đang đăng nhập…".
+- **Google:** dưới nút chính, sau chữ "hoặc", ở cả đăng nhập và đăng ký. Nút do Google vẽ. Chưa cấu hình thì ẩn, không tải được thì nói vẫn dùng email được.
 - `autocomplete`: `email`, `current-password`, `new-password`. `type="email"` để điện thoại hiện đúng bàn phím.

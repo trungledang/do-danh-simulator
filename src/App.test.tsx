@@ -2,9 +2,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Me, Scenario } from '../shared/contract'
+import type { Me, SavedGame, Scenario } from '../shared/contract'
 import App from './App'
-import { getMe, getScenarios, login, logout, postTurn } from './lib/api'
+import { getCurrentGame, getMe, getScenarios, login, logout, postTurn, startGame } from './lib/api'
+import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
 
 const scenario: Scenario = {
@@ -32,11 +33,26 @@ vi.mock('./lib/pacing', () => ({
 }))
 
 const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com' }
+const savedGame: SavedGame = {
+  gameId: 'g1',
+  scenarioId: 'me-diem-thap',
+  difficulty: 'medium',
+  score: 49,
+  turnsUsed: 1,
+  history: [
+    { role: 'partner', text: 'Con ra đây.' },
+    { role: 'user', text: 'Con xin lỗi' },
+    { role: 'partner', text: 'Nói tiếp đi.', reasons: ['✓ Nhận lỗi cụ thể'] },
+  ],
+}
+const newGame: SavedGame = { ...savedGame, scenarioId: 's1', score: 30, turnsUsed: 0, history: [{ role: 'partner', text: 'Con ra đây.' }] }
+
 beforeEach(() => {
   vi.resetAllMocks()
   localStorage.clear()
   vi.mocked(getScenarios).mockResolvedValue([scenario])
   vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: true })
+  vi.mocked(getCurrentGame).mockResolvedValue({ game: null })
   vi.mocked(postTurn).mockResolvedValue({ ...won, reasons: [...won.reasons] })
 })
 
@@ -121,11 +137,65 @@ describe('khách chơi', () => {
     expect(screen.getByRole('progressbar', { name: /điểm tha thứ/i })).toHaveAttribute('aria-valuenow', '30')
   })
 
-  it('hết ván được mời tạo tài khoản', async () => {
+  it('khách không tạo ván trên server; hết ván được mời tạo tài khoản', async () => {
     render(<App />)
     await pickMom()
     await sayTo('Con xin lỗi mẹ')
     await userEvent.click(await screen.findByRole('button', { name: 'Tạo tài khoản' }))
     expect(screen.getByRole('heading', { name: 'Tạo tài khoản' })).toBeInTheDocument()
+    expect(startGame).not.toHaveBeenCalled()
+  })
+})
+
+describe('đã đăng nhập', () => {
+  beforeEach(() => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(startGame).mockResolvedValue({ game: newGame })
+  })
+
+  it('chơi ván do server giữ: chỉ gửi gameId và tin nhắn, không mời tạo tài khoản', async () => {
+    render(<App />)
+    await pickMom()
+    await screen.findByText('Lượt 0/10')
+    await sayTo('Con xin lỗi mẹ')
+    await screen.findByRole('heading', { name: /đã tha thứ/i })
+    expect(postTurn).toHaveBeenCalledWith({ gameId: 'g1', message: 'Con xin lỗi mẹ' })
+    expect(screen.queryByRole('button', { name: 'Tạo tài khoản' })).not.toBeInTheDocument()
+  })
+
+  it('có ván dở: bấm Chơi tiếp thì thấy lại điểm, lượt, hội thoại, lý do', async () => {
+    vi.mocked(getCurrentGame).mockResolvedValue({ game: savedGame })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Chơi tiếp' }))
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /điểm tha thứ/i })).toHaveAttribute('aria-valuenow', '49')
+    expect(screen.getByText('Nói tiếp đi.')).toBeInTheDocument()
+    expect(screen.getByText(/nhận lỗi cụ thể/i)).toBeInTheDocument()
+  })
+
+  it('bắt đầu ván mới khi còn ván dở thì hỏi lại trước', async () => {
+    vi.mocked(startGame).mockRejectedValueOnce(new ApiRequestError(409, 'Bạn đang có một ván dở'))
+    render(<App />)
+    await pickMom()
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ ván cũ' }))
+    expect(await screen.findByText('Lượt 0/10')).toBeInTheDocument()
+    expect(startGame).toHaveBeenLastCalledWith(expect.objectContaining({ replaceCurrent: true }))
+  })
+
+  it('giữ ván cũ thì không gọi gì thêm', async () => {
+    vi.mocked(startGame).mockRejectedValueOnce(new ApiRequestError(409, 'Bạn đang có một ván dở'))
+    render(<App />)
+    await pickMom()
+    await userEvent.click(await screen.findByRole('button', { name: 'Giữ ván cũ' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(startGame).toHaveBeenCalledTimes(1)
+  })
+
+  it('phiên hết hạn: đưa về đăng nhập kèm lý do, không âm thầm thành khách', async () => {
+    vi.mocked(startGame).mockRejectedValue(new ApiRequestError(401, 'hết hạn'))
+    render(<App />)
+    await pickMom()
+    expect(await screen.findByText(/phiên đăng nhập đã hết hạn/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
   })
 })

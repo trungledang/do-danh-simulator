@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { ChatMessage, HintResponse } from '../../shared/contract'
 import { postHint } from '../lib/api'
+import { hasStatus } from '../lib/apiError'
 
 interface Props {
   scenarioId: string
+  /** ván do server giữ: server tự biết điểm và hội thoại */
+  gameId?: string
   history: ChatMessage[]
   score: number
   /** khoá khi đang chờ AI trả lời lượt chat */
@@ -12,21 +15,23 @@ interface Props {
   onUse: (suggestion: string) => void
 }
 
-type State = { kind: 'closed' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; hint: HintResponse }
+type State = { kind: 'closed' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; hint: HintResponse }
 
 /**
  * Quân sư (issue #3 mục 4): mặc định thu gọn, lối vào duy nhất là nút 💡 ở composer.
  * Đặt trong một khung `relative`: card mở ra phía trên composer.
  */
-export default function HintPanel({ scenarioId, history, score, disabled, onUse }: Props) {
+export default function HintPanel({ scenarioId, gameId, history, score, disabled, onUse }: Props) {
   const [state, setState] = useState<State>({ kind: 'closed' })
   const open = state.kind !== 'closed'
 
   function ask() {
     setState({ kind: 'loading' })
-    postHint({ scenarioId, history, score })
+    postHint(gameId ? { gameId } : { scenarioId, history, score })
       .then((hint) => setState({ kind: 'ready', hint }))
-      .catch(() => setState({ kind: 'error' }))
+      .catch((err: unknown) =>
+        setState({ kind: 'error', message: hasStatus(err, 401, 404, 429) ? err.message : 'Quân sư đang bận, thử lại nhé.' }),
+      )
   }
 
   return (
@@ -71,7 +76,7 @@ export default function HintPanel({ scenarioId, history, score, disabled, onUse 
           {state.kind === 'error' && (
             <div className="flex items-center justify-between gap-3">
               <p role="alert" className="text-sm text-emotion-furious">
-                Quân sư đang bận, thử lại nhé.
+                {state.message}
               </p>
               <button type="button" onClick={ask} className="min-h-11 rounded-chip px-4 font-semibold text-primary">
                 Thử lại

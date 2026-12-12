@@ -7,12 +7,14 @@ import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
 import ScreenHeader from '../ScreenHeader'
 import BadgeList from './BadgeList'
 import CharacterList from './CharacterList'
+import EditProfileDialog from './EditProfileDialog'
 import PlayerCard from './PlayerCard'
 import RecentGames from './RecentGames'
 import StatTiles from './StatTiles'
 
 interface Props {
   user: Me
+  onUserChange: (user: Me) => void
   onBack: () => void
   /** về màn chọn kịch bản để chơi */
   onPlay: () => void
@@ -32,9 +34,10 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
   )
 }
 
-export default function ProfileScreen({ user, onBack, onPlay, onSessionExpired, onLogout }: Props) {
+export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSessionExpired, onLogout }: Props) {
   const [data, setData] = useState<StatsResponse | null>(null)
   const [error, setError] = useState('')
+  const [openDialog, setOpenDialog] = useState<'edit' | null>(null)
 
   const load = useCallback(() => {
     getStats().then(setData, (err: unknown) => {
@@ -102,7 +105,7 @@ export default function ProfileScreen({ user, onBack, onPlay, onSessionExpired, 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 pt-3 pb-8">
       <ScreenHeader title="Hồ sơ" backLabel="Quay lại" onBack={onBack} />
-      <PlayerCard user={user} fastestWinTurns={data?.stats.fastestWinTurns ?? null} />
+      <PlayerCard user={user} fastestWinTurns={data?.stats.fastestWinTurns ?? null} onEdit={() => setOpenDialog('edit')} />
       {renderStats()}
       <Section title="Tài khoản">
         <div className="flex flex-col divide-y divide-track overflow-hidden rounded-card bg-card shadow-card">
@@ -118,6 +121,18 @@ export default function ProfileScreen({ user, onBack, onPlay, onSessionExpired, 
           </button>
         </div>
       </Section>
+
+      {openDialog === 'edit' && (
+        <EditProfileDialog
+          user={user}
+          onSaved={(next) => {
+            onUserChange(next)
+            setOpenDialog(null)
+          }}
+          onClose={() => setOpenDialog(null)}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
     </main>
   )
 }

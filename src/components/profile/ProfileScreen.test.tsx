@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import type { FinishedGame, Me, StatsResponse } from '../../../shared/contract'
 import { SCENARIOS } from '../../../shared/scenarios'
 import { computeStats, getEarnedBadges } from '../../../shared/stats'
-import { getStats } from '../../lib/api'
+import { getStats, updateProfile } from '../../lib/api'
 import { ApiRequestError } from '../../lib/apiError'
 import ProfileScreen from './ProfileScreen'
 
@@ -31,7 +31,7 @@ const game = (over: Partial<FinishedGame> = {}): FinishedGame => ({
 beforeEach(() => vi.resetAllMocks())
 
 function setup() {
-  const handlers = { onBack: vi.fn(), onPlay: vi.fn(), onSessionExpired: vi.fn(), onLogout: vi.fn() }
+  const handlers = { onBack: vi.fn(), onPlay: vi.fn(), onSessionExpired: vi.fn(), onLogout: vi.fn(), onUserChange: vi.fn() }
   render(<ProfileScreen user={me} {...handlers} />)
   return handlers
 }
@@ -81,4 +81,24 @@ it('phiên hết hạn: báo cho App, không hiện lỗi chung chung', async ()
   const { onSessionExpired } = setup()
   await vi.waitFor(() => expect(onSessionExpired).toHaveBeenCalled())
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('sửa tên và avatar: tên trống thì báo ngay, lưu xong thì đóng và cập nhật', async () => {
+  vi.mocked(getStats).mockResolvedValue(statsOf([game()]))
+  const updated: Me = { ...me, displayName: 'Mèo Lười', avatar: '🐱' }
+  vi.mocked(updateProfile).mockResolvedValue({ user: updated })
+  const { onUserChange } = setup()
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa hồ sơ' }))
+  const name = screen.getByLabelText('Tên hiển thị')
+  expect(name).toHaveValue('Phở Bò')
+  await userEvent.clear(name)
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+  expect(name).toHaveAccessibleDescription(/nhập tên hiển thị/i)
+  expect(updateProfile).not.toHaveBeenCalled()
+  await userEvent.type(name, 'Mèo Lười')
+  await userEvent.click(screen.getByRole('radio', { name: 'Mèo' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+  expect(updateProfile).toHaveBeenCalledWith({ displayName: 'Mèo Lười', avatar: '🐱' })
+  await vi.waitFor(() => expect(onUserChange).toHaveBeenCalledWith(updated))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Avatar } from '../shared/contract'
+import type { Avatar, Difficulty, FinishedGame, GameStatus, SavedGame, SavedMessage } from '../shared/contract'
 
 // Mọi truy cập DB đi qua interface này (giống Llm), để test tiêm DB trong bộ nhớ.
 // Hàm đồng bộ vì node:sqlite đồng bộ: mỗi thao tác chạy trọn vẹn, không bị request khác chen ngang.
@@ -32,6 +32,21 @@ export interface PendingCode {
   userId: string | null
 }
 
+export interface StoredGame extends Omit<SavedGame, 'gameId'> {
+  id: string
+  hintsUsed: number
+  hasGuessedWish: boolean
+}
+
+export interface TurnUpdate {
+  /** số lượt lúc bắt đầu xử lý: lệch nghĩa là đã có request khác ghi trước */
+  expectedTurnsUsed: number
+  score: number
+  status: GameStatus
+  history: SavedMessage[]
+  hasGuessedWish: boolean
+}
+
 export interface Store {
   /** null nếu email đã có tài khoản */
   createUser(u: Omit<User, 'id' | 'createdAt'>, now: number): User | null
@@ -57,6 +72,17 @@ export interface Store {
   countAttempt(id: string): number
   deletePendingCode(id: string): void
   deleteRegistrations(email: string): void
+
+  /** null = người này đang có ván dở */
+  createGame(userId: string, g: Omit<StoredGame, 'id' | 'turnsUsed' | 'hintsUsed' | 'hasGuessedWish'>, now: number): StoredGame | null
+  /** Ván đang dở, kể cả khi không biết id. Ván quá 24 giờ bị dọn, không tính thua */
+  findCurrentGame(userId: string, now: number): StoredGame | null
+  abandonCurrentGame(userId: string): void
+  /** Ghi một lượt. Hết ván thì xoá nội dung chat. false = ván đã đổi hoặc không còn, không ghi gì */
+  saveTurn(gameId: string, turn: TurnUpdate, now: number): boolean
+  countHint(gameId: string): void
+  /** Cũ nhất trước */
+  listFinishedGames(userId: string): FinishedGame[]
 
   getSettings(userId: string): unknown
   saveSettings(userId: string, settings: unknown, now: number): void
@@ -99,10 +125,27 @@ export const MIGRATIONS: string[] = [
      user_id TEXT REFERENCES users(id) ON DELETE CASCADE
    ) STRICT;
    CREATE INDEX pending_codes_email ON pending_codes(email);`,
+  // Chỉ mục duy nhất: mỗi người tối đa một ván dở, kể cả khi hai máy bấm cùng lúc.
+  `CREATE TABLE games (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     scenario_id TEXT NOT NULL,
+     difficulty TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'playing',
+     score INTEGER NOT NULL,
+     turns_used INTEGER NOT NULL DEFAULT 0,
+     hints_used INTEGER NOT NULL DEFAULT 0,
+     has_guessed_wish INTEGER NOT NULL DEFAULT 0,
+     history_json TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX games_user ON games(user_id, updated_at);
+   CREATE UNIQUE INDEX games_one_playing ON games(user_id) WHERE status = 'playing';`,
 ]
 
 // Hết hạn mã vẫn giữ thêm một ngày, để người chơi quay lại bấm "Gửi lại mã" được.
 const PENDING_KEEP_MS = 24 * 60 * 60_000
+const GAME_KEEP_MS = 24 * 60 * 60_000
 
 const versionOf = (db: DatabaseSync) => Number(db.prepare('PRAGMA user_version').get()?.user_version ?? 0)
 
@@ -155,6 +198,31 @@ const toPendingCode = (r: Row | undefined): PendingCode | null =>
       }
     : null
 
+const toStoredGame = (r: Row | undefined): StoredGame | null =>
+  r
+    ? {
+        id: r.id as string,
+        scenarioId: r.scenario_id as string,
+        difficulty: r.difficulty as Difficulty,
+        score: r.score as number,
+        turnsUsed: r.turns_used as number,
+        hintsUsed: r.hints_used as number,
+        hasGuessedWish: r.has_guessed_wish === 1,
+        history: JSON.parse(r.history_json as string) as SavedMessage[],
+      }
+    : null
+
+const toFinishedGame = (r: Row): FinishedGame => ({
+  scenarioId: r.scenario_id as string,
+  difficulty: r.difficulty as Difficulty,
+  status: r.status as FinishedGame['status'],
+  score: r.score as number,
+  turnsUsed: r.turns_used as number,
+  hintsUsed: r.hints_used as number,
+  hasGuessedWish: r.has_guessed_wish === 1,
+  endedAt: r.updated_at as number,
+})
+
 const isUniqueViolation = (err: unknown) => /UNIQUE constraint failed/.test((err as Error)?.message ?? '')
 
 export function createSqliteStore(path: string): Store {
@@ -167,6 +235,9 @@ export function createSqliteStore(path: string): Store {
     db.close() // không đóng thì Windows khoá file, không sao lưu hay thay file được
     throw err
   }
+
+  const deleteStaleGames = (now: number) =>
+    void db.prepare("DELETE FROM games WHERE status = 'playing' AND updated_at <= ?").run(now - GAME_KEEP_MS)
 
   return {
     createUser(u, now) {
@@ -260,6 +331,46 @@ export function createSqliteStore(path: string): Store {
     deleteRegistrations(email) {
       db.prepare("DELETE FROM pending_codes WHERE email = ? AND kind = 'register'").run(email)
     },
+
+    createGame(userId, g, now) {
+      deleteStaleGames(now)
+      const id = randomUUID()
+      try {
+        db.prepare(
+          'INSERT INTO games (id, user_id, scenario_id, difficulty, score, history_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ).run(id, userId, g.scenarioId, g.difficulty, g.score, JSON.stringify(g.history), now)
+      } catch (err) {
+        if (isUniqueViolation(err)) return null
+        throw err
+      }
+      return { ...g, id, turnsUsed: 0, hintsUsed: 0, hasGuessedWish: false }
+    },
+    findCurrentGame(userId, now) {
+      deleteStaleGames(now)
+      return toStoredGame(db.prepare("SELECT * FROM games WHERE user_id = ? AND status = 'playing'").get(userId))
+    },
+    abandonCurrentGame(userId) {
+      db.prepare("DELETE FROM games WHERE user_id = ? AND status = 'playing'").run(userId)
+    },
+    saveTurn(gameId, t, now) {
+      const history = t.status === 'playing' ? t.history : [] // hết ván: không giữ nội dung chat
+      const { changes } = db
+        .prepare(
+          `UPDATE games SET score = ?, status = ?, history_json = ?, updated_at = ?, turns_used = turns_used + 1,
+             has_guessed_wish = max(has_guessed_wish, ?)
+           WHERE id = ? AND status = 'playing' AND turns_used = ?`,
+        )
+        .run(t.score, t.status, JSON.stringify(history), now, t.hasGuessedWish ? 1 : 0, gameId, t.expectedTurnsUsed)
+      return changes === 1
+    },
+    countHint(gameId) {
+      db.prepare("UPDATE games SET hints_used = hints_used + 1 WHERE id = ? AND status = 'playing'").run(gameId)
+    },
+    listFinishedGames: (userId) =>
+      db
+        .prepare("SELECT * FROM games WHERE user_id = ? AND status <> 'playing' ORDER BY updated_at, rowid")
+        .all(userId)
+        .map(toFinishedGame),
 
     getSettings(userId) {
       const row = db.prepare('SELECT json FROM settings WHERE user_id = ?').get(userId)

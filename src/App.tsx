@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Me, SavedGame, Scenario } from '../shared/contract'
 import { findScenario } from '../shared/scenarios'
 import AuthScreen from './components/auth/AuthScreen'
@@ -6,6 +6,7 @@ import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
 import ConfirmDialog from './components/ConfirmDialog'
 import PlayerBadge from './components/PlayerBadge'
+import ProfileScreen from './components/profile/ProfileScreen'
 import ResultScreen from './components/ResultScreen'
 import ResumeCard from './components/ResumeCard'
 import ScenarioPicker from './components/ScenarioPicker'
@@ -23,7 +24,7 @@ const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
 
 // Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
 type Screen =
-  | { name: 'loading' | 'welcome' | 'pick' }
+  | { name: 'loading' | 'welcome' | 'pick' | 'profile' }
   | { name: 'auth'; mode: AuthMode; isVerifying?: boolean; notice?: string }
   | { name: 'chat'; scenario: Scenario; round: number; game?: SavedGame }
   | { name: 'result'; scenario: Scenario; result: GameResult }
@@ -86,6 +87,7 @@ function App() {
     if (route.name === 'welcome' && isSignedOut) return open({ name: 'welcome' }, true)
     if (route.name === 'auth' && isSignedOut) return open({ name: 'auth', mode: route.mode }, true)
     if (route.name === 'verify' && isSignedOut && screen.name === 'auth') return open({ ...screen, isVerifying: true }, true)
+    if (route.name === 'profile' && me) return open({ name: 'profile' }, true)
     if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
     if (route.name === 'chat' && me) {
       setScreen({ name: 'loading' })
@@ -154,10 +156,10 @@ function App() {
     open({ name: 'pick' }, true)
   }
 
-  function handleSessionExpired() {
+  const handleSessionExpired = useCallback(() => {
     setUser(null)
-    goToAuth('login', 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.')
-  }
+    open({ name: 'auth', mode: 'login', notice: 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.' })
+  }, [])
 
   function finishTutorial() {
     writeLocal(TUTORIAL_SEEN_KEY, '1')
@@ -203,7 +205,7 @@ function App() {
     setUser(null)
     setCurrentGame(null)
     lastResult.current = null
-    open({ name: 'welcome' })
+    open({ name: 'welcome' }, true)
   }
 
   function renderResumeCard() {
@@ -261,12 +263,24 @@ function App() {
           <ScenarioPicker
             onSelect={(scenario) => void play(scenario)}
             playerBadge={
-              hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onLogout={() => void handleLogout()} />
+              hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onOpenProfile={() => open({ name: 'profile' })} />
             }
             settingsButton={settingsButton}
             defaultLevel={settings.difficulty}
             resumeCard={renderResumeCard()}
           />
+        )
+      case 'profile':
+        return (
+          user && (
+            <ProfileScreen
+              user={user}
+              onBack={() => goBack({ name: 'pick' })}
+              onPlay={() => goBack({ name: 'pick' })}
+              onSessionExpired={handleSessionExpired}
+              onLogout={() => void handleLogout()}
+            />
+          )
         )
       case 'chat':
         return (

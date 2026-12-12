@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import type { Me, StatsResponse } from '../../../shared/contract'
+import { BADGES } from '../../../shared/stats'
+import { getStats } from '../../lib/api'
+import { errorMessage, hasStatus } from '../../lib/apiError'
+import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
+import ScreenHeader from '../ScreenHeader'
+import BadgeList from './BadgeList'
+import CharacterList from './CharacterList'
+import PlayerCard from './PlayerCard'
+import RecentGames from './RecentGames'
+import StatTiles from './StatTiles'
+
+interface Props {
+  user: Me
+  onBack: () => void
+  /** về màn chọn kịch bản để chơi */
+  onPlay: () => void
+  onSessionExpired: () => void
+  onLogout: () => void
+}
+
+function Section({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-ink">{title}</h2>
+        {aside && <span className="rounded-chip bg-primary-soft px-3 py-0.5 text-sm font-bold text-primary">{aside}</span>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export default function ProfileScreen({ user, onBack, onPlay, onSessionExpired, onLogout }: Props) {
+  const [data, setData] = useState<StatsResponse | null>(null)
+  const [error, setError] = useState('')
+
+  const load = useCallback(() => {
+    getStats().then(setData, (err: unknown) => {
+      if (hasStatus(err, 401)) onSessionExpired()
+      else setError(errorMessage(err))
+    })
+  }, [onSessionExpired])
+  useEffect(load, [load])
+
+  function renderStats() {
+    if (error)
+      return (
+        <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center shadow-card">
+          <p role="alert" className="text-base text-danger">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setError('')
+              load()
+            }}
+            className={PRIMARY_BUTTON}
+          >
+            Thử lại
+          </button>
+        </div>
+      )
+    if (!data)
+      return (
+        <div role="status" aria-label="Đang tải thành tích" className="flex flex-col gap-4">
+          {['h-40', 'h-32', 'h-64'].map((height) => (
+            <div key={height} className={`rounded-card bg-surface-high motion-safe:animate-pulse ${height}`} />
+          ))}
+        </div>
+      )
+    const { stats, badges, recentGames } = data
+    return (
+      <>
+        {stats.played > 0 ? (
+          <StatTiles stats={stats} />
+        ) : (
+          <div className="flex flex-col items-center gap-4 rounded-card bg-primary-soft p-6 text-center">
+            <p className="text-base font-semibold text-ink">Chưa dỗ ai cả, thử một ván nhé.</p>
+            <button type="button" onClick={onPlay} className={PRIMARY_BUTTON}>
+              Chọn người để dỗ
+            </button>
+          </div>
+        )}
+        <Section title="Đã dỗ được ai">
+          <CharacterList characters={stats.characters} />
+        </Section>
+        <Section title="Huy hiệu" aside={`Đạt ${badges.length}/${BADGES.length}`}>
+          <BadgeList earned={badges} />
+        </Section>
+        {recentGames.length > 0 && (
+          <Section title="Ván gần đây">
+            <RecentGames games={recentGames} />
+          </Section>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 pt-3 pb-8">
+      <ScreenHeader title="Hồ sơ" backLabel="Quay lại" onBack={onBack} />
+      <PlayerCard user={user} fastestWinTurns={data?.stats.fastestWinTurns ?? null} />
+      {renderStats()}
+      <Section title="Tài khoản">
+        <div className="flex flex-col divide-y divide-track overflow-hidden rounded-card bg-card shadow-card">
+          <p className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-2 text-base text-ink">
+            Email <span className="wrap-anywhere text-ink-muted">{user.email}</span>
+          </p>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="min-h-14 px-4 text-left text-base font-semibold text-ink transition-colors hover:bg-surface-low"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </Section>
+    </main>
+  )
+}

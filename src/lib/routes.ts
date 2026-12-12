@@ -2,12 +2,13 @@
 export type AuthMode = 'login' | 'register' | 'forgot'
 
 export type Route =
-  | { name: 'welcome' | 'pick' | 'verify' | 'result' }
+  | { name: 'welcome' | 'pick' | 'profile' | 'verify' | 'result' }
   | { name: 'auth'; mode: AuthMode }
   | { name: 'chat'; scenarioId: string }
 
 const STATIC_ROUTES: Record<string, Route> = {
   '/': { name: 'pick' },
+  '/profile': { name: 'profile' },
   '/welcome': { name: 'welcome' },
   '/login': { name: 'auth', mode: 'login' },
   '/register': { name: 'auth', mode: 'register' },

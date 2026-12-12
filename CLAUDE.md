@@ -35,6 +35,7 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và 
 ## Skills và MCP của dự án
 - Skill `do-danh-ui`: quy ước UI và cách lấy design từ Stitch. Đọc trước khi làm bất kỳ component nào.
 - Skill `add-scenario`: thêm kịch bản mới kèm test.
+- Skill `do-danh-account`: luật bảo mật và cách test cho tài khoản, email, phiên, dữ liệu người chơi. Đọc trước khi sửa phần này.
 - MCP (`.mcp.json`): `stitch` (thiết kế màn hình, cần biến `STITCH_API_KEY`), `playwright` (tự mở trình duyệt kiểm tra UI), `context7` (tra docs mới của React, Vite, Tailwind, Express, @google/genai).
 - Skill ngoài nên cài: `google-labs-code/stitch-skills` (xem README), `frontend-design`, `tdd`.
 

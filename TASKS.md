@@ -1,4 +1,168 @@
-# TASKS: lộ trình 120 phút
+# TASKS
+
+Mục lục: [Bảng chức năng](#bảng-chức-năng) · [Đề xuất thêm, chờ duyệt](#đề-xuất-thêm-chờ-duyệt) · [Quy trình commit và revert](#quy-trình-commit-và-revert) · [Tác vụ v2](#v2-tài-khoản-hồ-sơ-cài-đặt) · [Lộ trình v1](#v1-lộ-trình-120-phút-đã-xong)
+
+## Bảng chức năng
+Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình trạng của chức năng nào thì sửa dòng đó **trong cùng PR**.
+
+✅ Đã có · 🔨 Đang làm · 📅 Đã lên lịch · ⏸️ Để sau · 💭 Chờ duyệt
+
+### Đã có (v1.0, 2026-12-10)
+| Mã | Chức năng | Tình trạng | Nơi làm |
+|---|---|---|---|
+| F01 | 5 kịch bản, thẻ kiểu "tin nhắn chưa đọc" | ✅ | #12, #18, #23 |
+| F02 | Chat 10 lượt, "Đã xem", "đang gõ…", lỗi không trừ lượt | ✅ | #10, #19 |
+| F03 | Thanh điểm tha thứ, 5 cảm xúc, chip lý do cộng/trừ | ✅ | #9, #12, #19, #28 |
+| F04 | Độ khó theo nhân vật và người chơi tự chọn | ✅ | #24, #26 |
+| F05 | Câu quá đáng bị block ngay | ✅ | #24, #31 |
+| F06 | Điều thầm mong, tiết lộ khi hết ván | ✅ | #12, #17 |
+| F07 | Quân sư AI gợi ý câu và lý do | ✅ | #11, #20, #22, #31 |
+| F08 | Màn thắng/thua, danh hiệu, copy kết quả | ✅ | #20, #22 |
+| F09 | Chuỗi model AI dự phòng, chế độ mock | ✅ | #13 |
+| F10 | CI, unit test, e2e | ✅ | #21 |
+
+### Đã lên lịch (v2, đã duyệt 2026-12-12)
+| Mã | Chức năng | Tình trạng | Task |
+|---|---|---|---|
+| F11 | Màn chào, chơi với tư cách khách | 📅 | V4 |
+| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 📅 | V2, V4 |
+| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 📅 | V2, V4 |
+| F14 | Quên mật khẩu qua email | 📅 | V2, V4 |
+| F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 📅 | V3, V6 |
+| F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 📅 | V5 |
+| F17 | Đổi mật khẩu, xoá tài khoản | 📅 | V2, V6 |
+| F18 | Lịch sử ván và 6 huy hiệu | 📅 | V3, V6 |
+| F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 📅 | V3 |
+
+### Để sau
+| Mã | Chức năng | Tình trạng | Lý do |
+|---|---|---|---|
+| F20 | Giao diện tối | ⏸️ | Phải làm bộ màu tối và kiểm lại tương phản |
+| F21 | Kịch bản tự tạo (US6) | ⏸️ | Cần lọc nội dung người dùng nhập trước |
+| F22 | Tiêu chí design từ slide môn học | ⏸️ | Chờ slide |
+
+## Đề xuất thêm, chờ duyệt
+Chưa nằm trong lịch. Duyệt mục nào thì đánh dấu `[x]`, mục đó mới được chuyển lên bảng trên.
+
+**Nên làm ngay trong v2**
+- [ ] **F23 · Giới hạn lượt gọi AI** theo tài khoản và theo IP. Hiện ai cũng gọi API không giới hạn, mà quota miễn phí chỉ khoảng 4 lượt/phút mỗi model: một người spam là cả game đứng. *Bắt buộc trước khi đưa lên mạng.*
+- [ ] **F24 · Chơi tiếp ván dở.** Hiện lỡ tải lại trang hoặc bấm ← là mất ván, không hỏi lại. Người đã đăng nhập chơi tiếp được từ server; khách thì có hộp xác nhận khi bấm ←.
+- [ ] **F25 · Hướng dẫn lần đầu.** 3 bước ngắn ngay trong ván đầu: thanh điểm, chip lý do, nút Quân sư. Bỏ qua được.
+- [ ] **F26 · Giới hạn Quân sư 3 lần mỗi ván.** Hiện hỏi không giới hạn nên có thể thắng mà không cần nghĩ. Đây là thay đổi luật chơi, cần chơi thử để chọn con số.
+
+**Giữ chân người chơi (v2.1)**
+- [ ] **F27 · Thử thách mỗi ngày.** Mỗi ngày một nhân vật và độ khó chung cho mọi người, kèm chuỗi ngày liên tiếp.
+- [ ] **F28 · Bảng xếp hạng tuần.** Chỉ tính ván do server giữ điểm, chỉ hiện tên hiển thị, cho phép ẩn mình. Cần F19.
+- [ ] **F29 · Ảnh khoe kết quả.** Tạo ảnh để đăng story, thay cho chỉ copy chữ.
+
+**Phát hành**
+- [ ] **F30 · Đưa game lên mạng.** Cần chỗ chạy có ổ đĩa bền cho SQLite, HTTPS, và F23 làm trước.
+- [ ] **F31 · Cài như app (PWA).** Thêm vào màn hình chính điện thoại.
+- [ ] **F32 · Báo câu trả lời AI không phù hợp.** Nút báo trên tin nhắn của nhân vật, để sửa prompt.
+
+**Đề xuất của tôi:** duyệt F23, F24, F25 cho v2. F26 thử riêng vì đổi cân bằng game. Phần còn lại làm sau khi v2 ổn định.
+
+## Quy trình commit và revert
+**Trước khi tạo nhánh**
+1. `git switch main && git pull`, tạo nhánh mới từ `main`, không chồng lên nhánh khác.
+2. Đọc comment mới trên issue, PR và review (cả PR đã merge). Ý nào cần sửa thì đưa vào task.
+
+**Trước mỗi commit**
+1. `npm run check` xanh, xem lại `git diff --staged`: không có file lạ, key, email thật hay `data/`.
+2. Mỗi commit một việc. Message nói **vì sao**, kèm mã chức năng, ví dụ `feat(auth): xác nhận email bằng mã 6 số (F12)`.
+
+**Trước khi merge:** CI xanh, `npm run e2e` xanh, mọi comment trên PR đã được trả lời. Squash merge để mỗi task là đúng một commit trên `main`.
+
+**Khi có sự cố, từ nhẹ tới nặng**
+| Mức | Cách làm | Mất gì |
+|---|---|---|
+| 1. Tắt | Đặt `ACCOUNTS_ENABLED=false`, khởi động lại | Tài khoản tạm ngưng, khách vẫn chơi |
+| 2. Gỡ một task | `git revert <commit squash>` trên nhánh mới rồi PR. Gỡ từ task mới nhất ngược về | Chỉ chức năng đó |
+| 3. Về bản ổn định | Chạy lại tag gần nhất (`v1.0`, `v2.0-beta.1`…) | Mọi thay đổi sau tag |
+
+- Cấu trúc DB chỉ **thêm**, không xoá hay đổi tên cột, nên code cũ vẫn đọc được DB mới. Server tự sao lưu `data/app.db` trước khi nâng cấp cấu trúc.
+- Sau V3 và V6, đề nghị gắn tag `v2.0-beta.N`. Không bao giờ `push --force`, không sửa lịch sử `main`.
+
+---
+
+# v2: Tài khoản, hồ sơ, cài đặt
+
+> **Trạng thái: ĐÃ DUYỆT (2026-12-12).** Yêu cầu đầy đủ: `PRD.md` §8. Một người làm cả frontend lẫn backend, theo thứ tự dưới đây.
+> Mỗi task vẫn theo chu trình cũ: nhánh mới từ `main` → test trước → `npm run check` xanh → PR → merge rồi mới sang task sau.
+
+| Task | Nội dung | Story | Phụ thuộc |
+|---|---|---|---|
+| V0 | Thiết kế màn hình | tất cả | – |
+| V1 | Hợp đồng, lưu trữ, công tắc an toàn | nền | – |
+| V2 | Gửi email + API tài khoản | US7, US10, US12 | V1 |
+| V3 | Ván do server giữ + thống kê | US8, US11 | V2 |
+| V4 | UI đăng ký, đăng nhập | US7, US12 | V0, V2 |
+| V5 | UI cài đặt + âm thanh | US9 | V0, V2 |
+| V6 | UI hồ sơ, tài khoản, huy hiệu | US8, US10, US11 | V3, V4 |
+| V7 | E2E, rà bảo mật, bàn giao | tất cả | V1–V6 |
+
+### V0 · Thiết kế màn hình · `design/V0-account-screens`
+- [ ] Viết `docs/flows/account.md` và `docs/screens/{welcome,auth,verify,profile,settings}.md`; cập nhật `scenario-picker.md`, `chat.md`, `result.md` (góc người chơi, nút ⚙️, lời mời đăng ký).
+- [ ] Sinh màn 390px bằng Stitch, lưu ảnh vào `docs/screens/img/`, cập nhật `.stitch/DESIGN.md` (gỡ nút cài đặt và hồ sơ khỏi mục "Không làm").
+
+**Xong khi:** bạn xem ảnh các màn và đồng ý. Chưa đồng ý thì chưa code UI.
+
+### V1 · Hợp đồng + lưu trữ · `feat/V1-contract-store`
+- [ ] Thêm type v2 vào `shared/contract.ts` và `docs/api-contract.md` trong cùng PR; chỉ thêm, không phá API cũ.
+- [ ] `server/store.ts`: interface `Store`, bản SQLite, tự tạo bảng khi khởi động. `createApp({ llm, store })`.
+- [ ] Nâng cấp cấu trúc DB theo phiên bản, tự sao lưu trước khi nâng. Công tắc `ACCOUNTS_ENABLED`.
+- [ ] `.gitignore` thêm `data/`, `.env.example` thêm `DB_PATH`, `engines` lên `>=22.13`, ghi các quyết định vào `DECISIONS.md`.
+
+**Test:** email trùng khác hoa/thường bị chặn, xoá user thì mất hết dữ liệu liên quan, mở lại file DB thì dữ liệu còn; tắt công tắc thì API v1 chạy nguyên như cũ.
+
+### V2 · Gửi email + API tài khoản · `feat/V2-auth-api`
+- [ ] `server/mailer.ts`: interface `Mailer`, bản SMTP (`nodemailer`), bản in ra terminal cho dev, bản giả cho test.
+- [ ] `server/auth.ts`: băm mật khẩu, mã 6 số, phiên, cookie, giới hạn số lần thử và số email gửi.
+- [ ] Các route `/api/auth/*`, `/api/me`, `/api/me/password`, `/api/me/settings`, kèm validate.
+- [ ] `.env.example` thêm cấu hình SMTP và hướng dẫn tạo App Password.
+
+**Test:** chưa nhập mã thì chưa có tài khoản; mã sai 5 lần, hết hạn hoặc đã dùng đều bị từ chối; gửi lại trước 60 giây trả 429; email đã có tài khoản và email mới nhận cùng một response; email lạ và sai mật khẩu nhận cùng một lỗi; lần đăng nhập sai thứ 6 trả 429; đổi hoặc đặt lại mật khẩu làm phiên khác mất hiệu lực; gửi email lỗi trả 502; response không bao giờ chứa hash hay mã.
+
+**Cần từ bạn:** một Gmail riêng cho game và App Password của nó, tự điền vào `.env`. Chưa có thì vẫn làm và test được, mã in ở terminal.
+
+### V3 · Ván do server giữ + thống kê · `feat/V3-server-games`
+- [ ] `POST /api/games`; `/api/turn` và `/api/hint` nhận `gameId`, lấy điểm và hội thoại từ DB, bỏ qua `score`/`history` do FE gửi.
+- [ ] Hết ván: lưu kết quả, xoá nội dung chat. Ván bỏ dở quá 24 giờ thì dọn, không tính thua.
+- [ ] `shared/stats.ts`: thống kê và huy hiệu bằng hàm thuần. `GET /api/me/stats`.
+
+**Test:** gửi `score: 99` giả kèm `gameId` không có tác dụng; không chơi được ván của người khác; AI lỗi 502 thì không mất lượt; hai request cùng lúc chỉ tính một lượt; chuỗi thắng và từng huy hiệu đúng ở biên; luồng khách cũ vẫn xanh nguyên.
+
+### V4 · UI đăng ký, đăng nhập · `feat/V4-auth-ui`
+- [ ] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
+- [ ] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth`, `profile` bằng `useState`, không thêm router.
+- [ ] Màn kết quả của khách có lời mời tạo tài khoản.
+
+**Test:** lỗi hiện đúng ô và giữ nội dung đã gõ; `/api/me` lỗi thì vào chế độ khách; nhập đúng mã thì vào thẳng game; dán cả 6 số vào được; chọn khách thì lần sau không hỏi lại.
+
+### V5 · UI cài đặt + âm thanh · `feat/V5-settings`
+- [ ] `src/lib/settings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
+- [ ] `src/lib/sound.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
+- [ ] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
+
+**Test:** tải lại trang vẫn giữ cài đặt; tắt âm thì không phát; mở cài đặt giữa ván không mất ván; mất mạng vẫn đổi được cài đặt.
+
+### V6 · UI hồ sơ, tài khoản, huy hiệu · `feat/V6-profile`
+- [ ] `ProfileScreen.tsx`: thẻ người chơi, thống kê, tiến độ 5 nhân vật, lịch sử, huy hiệu, sửa tên và avatar.
+- [ ] Đổi mật khẩu, đăng xuất, xoá tài khoản có bước xác nhận.
+- [ ] `ChatScreen` dùng `gameId` khi đã đăng nhập; màn kết quả báo huy hiệu mới.
+
+**Test:** trạng thái tải, lỗi, chưa có ván; xoá tài khoản cần mật khẩu đúng; phiên hết hạn giữa ván có thông báo rõ ràng.
+
+### V7 · E2E, rà bảo mật, bàn giao · `test/V7-e2e-v2`
+- [ ] Playwright với DB trong bộ nhớ: vào làm khách và chơi → đăng ký → nhập mã từ hộp thư giả → thắng một ván → hồ sơ có ván đó → tải lại vẫn đăng nhập → đăng xuất → đăng nhập lại → xoá tài khoản.
+- [ ] Chạy `/security-review`, kiểm tra bàn phím và khổ 360px, chơi thật với AI.
+- [ ] Cập nhật README và ảnh chụp. Gắn tag `v2.0` sau khi bạn đồng ý.
+
+---
+
+# v1: lộ trình 120 phút (đã xong)
+
+> Giữ lại làm hồ sơ. Đã bàn giao ở tag `v1.0` ngày 2026-12-10.
 
 **A = Design & Frontend** (Stitch, React). **B = AI & Backend & Test** (prompt, API, luật game, e2e).
 Hai người làm song song, chỉ gặp nhau ở `shared/contract.ts` (đã chốt sẵn).

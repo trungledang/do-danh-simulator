@@ -4,6 +4,7 @@ import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
 import { hasStatus } from '../lib/apiError'
 import { ICON_BUTTON } from '../lib/buttonStyles'
+import { playEffect, type Effect } from '../lib/feedback'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
 import { isMotionReduced } from '../lib/useSettings'
@@ -38,6 +39,11 @@ interface Props {
 type Phase = 'idle' | 'seen' | 'typing'
 
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
+
+function effectOf({ status, delta }: TurnResponse): Effect {
+  if (status !== 'playing') return status
+  return delta >= 0 ? 'gain' : 'loss'
+}
 
 export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, settingsButton, pacing = REAL_PACING }: Props) {
   const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
@@ -77,6 +83,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, s
     setInput('') // xoá NGAY: người chơi có thể gõ câu tiếp trong lúc nhân vật "đang gõ…" (e2e B4)
     setPhase('seen')
     onSend?.()
+    playEffect('send')
     const request = postTurn(
       game
         ? { gameId: game.gameId, message }
@@ -111,6 +118,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, s
     setLastDelta(res.delta)
     setTurnsUsed(used)
     setPhase('idle')
+    playEffect(effectOf(res))
     if (res.status !== 'playing') {
       onFinish({
         status: res.status,

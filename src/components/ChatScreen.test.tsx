@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Scenario, TurnResponse } from '../../shared/contract'
 import { postHint, postTurn } from '../lib/api'
 import { ApiRequestError } from '../lib/apiError'
+import { playEffect } from '../lib/feedback'
 import ChatScreen from './ChatScreen'
+
+vi.mock('../lib/feedback')
 
 vi.mock('../lib/api', () => ({ postTurn: vi.fn(), postHint: vi.fn() }))
 const postTurnMock = vi.mocked(postTurn)
@@ -46,6 +49,7 @@ const score = () => screen.getByRole('progressbar', { name: /điểm tha thứ/i
 
 beforeEach(() => {
   postTurnMock.mockReset()
+  vi.mocked(playEffect).mockReset()
   postHintMock.mockReset()
 })
 
@@ -187,6 +191,21 @@ describe('ChatScreen', () => {
         reasons: ['✓ Nhận lỗi cụ thể'],
       }),
     )
+  })
+
+  it('có tiếng khi gửi, khi được cộng điểm, bị trừ điểm và khi hết ván', async () => {
+    postTurnMock
+      .mockResolvedValueOnce(turn({ delta: 10 }))
+      .mockResolvedValueOnce(turn({ delta: -10 }))
+      .mockResolvedValueOnce(turn({ delta: 30, status: 'won' }))
+    const { input, onFinish } = setup()
+    await userEvent.type(input, 'Một{Enter}')
+    await screen.findByText('Lượt 1/10')
+    await userEvent.type(input, 'Hai{Enter}')
+    await screen.findByText('Lượt 2/10')
+    await userEvent.type(input, 'Ba{Enter}')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalled())
+    expect(vi.mocked(playEffect).mock.calls.flat()).toEqual(['send', 'gain', 'send', 'loss', 'send', 'won'])
   })
 
   it('nút ← gọi onBack', async () => {

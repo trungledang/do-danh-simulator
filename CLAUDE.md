@@ -30,6 +30,9 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và 
 ## Git
 - Không commit thẳng `main`. Mỗi task một nhánh: `feat/<task-id>-<tên>`, ví dụ `feat/B1-game-logic`, `design/A1-stitch`, `test/B4-e2e`.
 - Commit theo Conventional Commits, ví dụ `feat(chat): thanh điểm tha thứ`. Commit nhỏ, mỗi commit đều xanh.
+- **Làm xong phần nào commit ngay phần đó, kèm ghi chú đầy đủ.** Thân commit nêu: vì sao làm, thay đổi gì (kèm mã chức năng F.. và task V..), đã kiểm tra thế nào, revert thì ảnh hưởng gì. Không để việc đã xong nằm ngoài commit.
+- Đổi chức năng, hợp đồng hay quyết định thì cập nhật ghi chú **trong cùng PR**: Bảng chức năng ở `TASKS.md`, `DECISIONS.md`, `docs/api-contract.md`, `common_errors.md`.
+- Trước khi commit và trước khi merge: đọc comment mới trên issue và PR, xem lại `git diff --staged`, làm theo mục "Quy trình commit và revert" trong `TASKS.md`. Luôn phải có đường revert.
 - PR nhỏ, merge sớm (squash). Người còn lại xem nhanh 1 lượt. Xung đột ở `shared/` thì hai người cùng giải quyết.
 
 ## Skills và MCP của dự án

@@ -7,4 +7,9 @@ test('trang chủ mở được và API sống', async ({ page, request }) => {
   expect(await health.json()).toEqual({ ok: true })
 })
 
-// TODO(B4): e2e/game.spec.ts — chọn kịch bản -> gửi "xin lỗi" x4 -> thấy màn THẮNG
+test('chọn chơi khách thì lần sau vào thẳng màn chọn kịch bản', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+})

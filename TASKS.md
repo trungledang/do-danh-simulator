@@ -138,8 +138,8 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 ### V4 · UI đăng ký, đăng nhập · `feat/V4-auth-ui`
 - [x] `src/lib/api.ts` thêm hàm mới; `WelcomeScreen.tsx` (3 lối vào), `AuthScreen.tsx` (đăng nhập / đăng ký / quên mật khẩu), `VerifyCode.tsx` (nhập mã, đếm ngược gửi lại), `AvatarPicker.tsx`, `PlayerBadge.tsx`.
-- [ ] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth`, `profile` bằng `useState`, không thêm router.
-- [ ] Màn kết quả của khách có lời mời tạo tài khoản.
+- [x] `App.tsx` gọi `/api/me` lúc mở, thêm màn `welcome`, `auth`, `profile` bằng `useState`, không thêm router.
+- [x] Màn kết quả của khách có lời mời tạo tài khoản.
 
 **Test:** lỗi hiện đúng ô và giữ nội dung đã gõ; `/api/me` lỗi thì vào chế độ khách; nhập đúng mã thì vào thẳng game; dán cả 6 số vào được; chọn khách thì lần sau không hỏi lại.
 

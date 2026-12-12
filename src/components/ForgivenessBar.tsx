@@ -10,14 +10,16 @@ interface Props {
   delta?: number
   /** đổi key mỗi lượt để animation delta chạy lại */
   deltaKey?: number
+  /** viền nổi khi hướng dẫn đang nói về thanh điểm */
+  isHighlighted?: boolean
 }
 
-export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey }: Props) {
+export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted }: Props) {
   const style = EMOTIONS[emotion]
   const width = Math.max(0, Math.min(100, score))
 
   return (
-    <div className="rounded-card bg-card px-4 pt-3 pb-4 shadow-card">
+    <div className={`rounded-card bg-card px-4 pt-3 pb-4 shadow-card ${isHighlighted ? 'ring-4 ring-primary' : ''}`}>
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span id="forgiveness-label" className="text-base font-bold text-ink">

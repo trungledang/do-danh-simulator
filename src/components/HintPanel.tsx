@@ -12,6 +12,9 @@ interface Props {
   score: number
   /** khoá khi đang chờ AI trả lời lượt chat */
   disabled?: boolean
+  /** viền nổi khi hướng dẫn đang nói về Quân sư */
+  isHighlighted?: boolean
+  onAsk?: () => void
   /** điền gợi ý vào ô nhập (không tự gửi, không tính lượt) */
   onUse: (suggestion: string) => void
 }
@@ -22,11 +25,12 @@ type State = { kind: 'closed' } | { kind: 'loading' } | { kind: 'error'; message
  * Quân sư (issue #3 mục 4): mặc định thu gọn, lối vào duy nhất là nút 💡 ở composer.
  * Đặt trong một khung `relative`: card mở ra phía trên composer.
  */
-export default function HintPanel({ scenarioId, gameId, history, score, disabled, onUse }: Props) {
+export default function HintPanel({ scenarioId, gameId, history, score, disabled, isHighlighted, onAsk, onUse }: Props) {
   const [state, setState] = useState<State>({ kind: 'closed' })
   const open = state.kind !== 'closed'
 
   function ask() {
+    onAsk?.()
     setState({ kind: 'loading' })
     postHint(gameId ? { gameId } : { scenarioId, history, score })
       .then((hint) => setState({ kind: 'ready', hint }))
@@ -46,7 +50,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
         title="Hỏi Quân sư"
         className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl shadow-card transition-colors enabled:hover:bg-primary-soft disabled:opacity-50 ${
           open ? 'bg-primary-soft' : 'bg-card'
-        }`}
+        } ${isHighlighted ? 'ring-4 ring-primary' : ''}`}
       >
         💡
       </button>

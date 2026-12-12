@@ -35,7 +35,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 🔨 | V3 |
 | F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 🔨 | V3 |
 | F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
-| F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 📅 | V5 |
+| F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 🔨 | V5 |
 | F33 | Đăng nhập bằng Google | 🔨 | V4b |
 | F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 🔨 | V4c |
 
@@ -161,7 +161,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 - [x] `src/lib/useSettings.ts` (đọc, lưu, đồng bộ; dữ liệu hỏng thì về mặc định) và `SettingsPanel.tsx` mở dạng lớp phủ.
 - [x] `src/lib/feedback.ts` tạo âm bằng Web Audio, không thêm file hay thư viện; rung bằng `navigator.vibrate`.
 - [x] Nối vào game: nhịp trả lời, độ khó mặc định, cỡ chữ, giảm chuyển động.
-- [ ] F25: `Tutorial.tsx`, 3 bước trong ván đầu (thanh điểm, chip lý do, nút Quân sư). Bỏ qua được, xem lại được từ cài đặt.
+- [x] F25: `Tutorial.tsx`, 3 bước trong ván đầu (thanh điểm, chip lý do, nút Quân sư). Bỏ qua được, xem lại được từ cài đặt.
 
 **Test:** tải lại trang vẫn giữ cài đặt; tắt âm thì không phát; mở cài đặt giữa ván không mất ván; mất mạng vẫn đổi được cài đặt.
 

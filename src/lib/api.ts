@@ -18,6 +18,7 @@ import type {
   SettingsResponse,
   StartGameRequest,
   StartGameResponse,
+  StatsResponse,
   TurnRequest,
   TurnResponse,
   VerifyRequest,
@@ -75,3 +76,4 @@ export const getCurrentGame = () => request<CurrentGameResponse>('/api/games/cur
 
 export const getSettings = () => request<SettingsResponse>('/api/me/settings')
 export const saveSettings = (settings: GameSettings) => request<SettingsResponse>('/api/me/settings', settings, 'PUT')
+export const getStats = () => request<StatsResponse>('/api/me/stats')

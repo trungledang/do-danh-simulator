@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me, SavedGame, Scenario } from '../shared/contract'
 import { DEFAULT_SETTINGS } from '../shared/settings'
+import { computeStats } from '../shared/stats'
 import App from './App'
-import { getCurrentGame, getMe, getScenarios, getSettings, login, logout, postTurn, register, saveSettings, startGame } from './lib/api'
+import { getCurrentGame, getMe, getScenarios, getSettings, getStats, login, logout, postTurn, register, saveSettings, startGame } from './lib/api'
 import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
 
@@ -56,6 +57,7 @@ beforeEach(() => {
   vi.mocked(getScenarios).mockResolvedValue([scenario])
   vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: true })
   vi.mocked(getCurrentGame).mockResolvedValue({ game: null })
+  vi.mocked(getStats).mockResolvedValue({ stats: computeStats([], []), badges: [], recentGames: [] })
   vi.mocked(getSettings).mockResolvedValue({ settings: DEFAULT_SETTINGS })
   vi.mocked(saveSettings).mockResolvedValue({ settings: DEFAULT_SETTINGS })
   vi.mocked(postTurn).mockResolvedValue({ ...won, reasons: [...won.reasons] })
@@ -97,7 +99,7 @@ describe('vào game', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Đăng nhập' }))
     await userEvent.type(screen.getByLabelText('Email'), me.email)
     await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau-123{Enter}')
-    await userEvent.click(await screen.findByRole('button', { name: /tài khoản của phở bò/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Hồ sơ của Phở Bò' }))
     await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
     expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
     expect(hasChosenGuest()).toBe(false)
@@ -107,10 +109,10 @@ describe('vào game', () => {
     vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
     vi.mocked(logout).mockRejectedValue(new Error('Mất mạng'))
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: /tài khoản của phở bò/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Hồ sơ của Phở Bò' }))
     await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Mất mạng')
-    expect(screen.getByRole('button', { name: /tài khoản của phở bò/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Hồ sơ' })).toBeInTheDocument()
   })
 })
 
@@ -369,7 +371,7 @@ describe('cài đặt', () => {
     vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
     vi.mocked(saveSettings).mockRejectedValue(new Error('mất mạng'))
     render(<App />)
-    await screen.findByRole('button', { name: /tài khoản của phở bò/i })
+    await screen.findByRole('button', { name: 'Hồ sơ của Phở Bò' })
     await openSettings()
     await userEvent.click(screen.getByRole('radio', { name: 'Lớn' }))
     expect(document.documentElement).toHaveAttribute('data-text-size', 'large')

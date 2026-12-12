@@ -7,6 +7,7 @@ beforeEach(() => history.replaceState(null, '', '/'))
 const ROUTES: Route[] = [
   { name: 'welcome' },
   { name: 'pick' },
+  { name: 'profile' },
   { name: 'verify' },
   { name: 'result' },
   { name: 'auth', mode: 'login' },

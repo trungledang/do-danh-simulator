@@ -45,10 +45,16 @@ export interface TurnResponse extends AiTurn {
   reasons?: string[]
   // Chỉ có khi status != 'playing': tiết lộ "điều thầm mong" ở màn kết quả. Thêm 2026-12-10.
   secretWish?: string
+  // Chỉ có khi hết ván có lưu: huy hiệu vừa đạt. Thêm 2026-12-12 (v2).
+  newBadges?: BadgeId[]
 }
 
 export interface ApiError {
   error: string
+  // Ô nhập bị sai, để FE hiện lỗi đúng chỗ. Thêm 2026-12-12 (v2).
+  field?: 'email' | 'password' | 'currentPassword' | 'displayName' | 'avatar' | 'code'
+  // Phải chờ bao lâu mới thử lại được (429). Thêm 2026-12-12 (v2).
+  retryAfterSeconds?: number
 }
 
 export const GAME = {
@@ -70,4 +76,177 @@ export interface HintRequest {
 export interface HintResponse {
   suggestion: string // câu người chơi có thể gửi
   why: string // 1 câu giải thích vì sao câu đó hiệu quả
+}
+
+// ───────────────── v2: tài khoản (PRD §8, thêm 2026-12-12). Chỉ thêm, không đổi API v1. ─────────────────
+
+export const ACCOUNT = {
+  PASSWORD_MIN: 8,
+  PASSWORD_MAX: 72,
+  NAME_MAX: 20,
+  EMAIL_MAX: 254,
+  CODE_LENGTH: 6,
+  CODE_TTL_MS: 10 * 60_000,
+  CODE_MAX_ATTEMPTS: 5,
+  RESEND_AFTER_MS: 60_000,
+  SESSION_TTL_MS: 30 * 24 * 60 * 60_000,
+} as const
+
+// Avatar là emoji có sẵn, không cho tải ảnh lên.
+export const AVATARS = ['🍜', '😊', '🥺', '🧋', '🐱', '🐶', '🦊', '🐼', '🍓', '🌸', '🔥', '💖'] as const
+export type Avatar = (typeof AVATARS)[number]
+
+// Người chơi đang đăng nhập, chỉ trả cho chính người đó (có email).
+export interface Me {
+  displayName: string
+  avatar: Avatar
+  email: string
+}
+
+// GET /api/me
+export interface MeResponse {
+  user: Me | null // null = khách
+  accountsEnabled: boolean // false = server tắt phần tài khoản, FE ẩn nút đăng nhập
+}
+
+// POST /api/auth/register, /resend, /forgot: đã gửi mã. Nội dung giống nhau dù email có tài khoản hay chưa.
+export interface RegisterRequest {
+  email: string
+  password: string
+  displayName: string
+  avatar: Avatar
+}
+
+export interface CodeSentResponse {
+  pendingId: string // gửi kèm khi nhập mã
+  email: string
+  resendAfterSeconds: number
+}
+
+// POST /api/auth/verify
+export interface VerifyRequest {
+  pendingId: string
+  code: string
+}
+
+// POST /api/auth/login
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export type LoginResponse =
+  | { status: 'ok'; user: Me }
+  | { status: 'verify'; pending: CodeSentResponse } // đúng mật khẩu nhưng chưa xác nhận email
+
+// POST /api/auth/reset
+export interface ResetPasswordRequest {
+  pendingId: string
+  code: string
+  password: string
+}
+
+// PATCH /api/me
+export interface UpdateProfileRequest {
+  displayName: string
+  avatar: Avatar
+}
+
+// POST /api/me/password
+export interface ChangePasswordRequest {
+  currentPassword: string
+  password: string
+}
+
+// GET, PUT /api/me/settings. Khách lưu cùng cấu trúc này trong localStorage.
+export interface GameSettings {
+  isSoundOn: boolean
+  volume: number // 0..100
+  isVibrationOn: boolean
+  motion: 'system' | 'reduced'
+  textSize: 'normal' | 'large'
+  difficulty: Difficulty | null // null = theo nhân vật
+  replyPace: 'natural' | 'fast'
+}
+
+export interface SettingsResponse {
+  settings: GameSettings | null // null = tài khoản chưa lưu cài đặt lần nào
+}
+
+// ───────────────── v2: ván do server giữ (người đã đăng nhập) ─────────────────
+
+// Khách vẫn gửi TurnRequest / HintRequest như cũ. Có gameId thì server bỏ qua score và history.
+export interface GameTurnRequest {
+  gameId: string
+  message: string
+}
+
+export interface GameHintRequest {
+  gameId: string
+}
+
+// POST /api/games. Đang có ván dở mà không gửi replaceCurrent thì trả 409.
+export interface StartGameRequest {
+  scenarioId: string
+  difficulty?: Difficulty
+  replaceCurrent?: boolean
+}
+
+export interface SavedMessage extends ChatMessage {
+  reasons?: string[] // chỉ có ở tin của nhân vật
+}
+
+export interface SavedGame {
+  gameId: string
+  scenarioId: string
+  difficulty: Difficulty
+  score: number
+  turnsUsed: number
+  history: SavedMessage[] // gồm cả câu mở đầu
+}
+
+export interface StartGameResponse {
+  game: SavedGame
+}
+
+// GET /api/games/current
+export interface CurrentGameResponse {
+  game: SavedGame | null
+}
+
+export interface FinishedGame {
+  scenarioId: string
+  difficulty: Difficulty
+  status: 'won' | 'lost'
+  score: number
+  turnsUsed: number
+  hintsUsed: number
+  hasGuessedWish: boolean
+  endedAt: number // mốc thời gian, mili giây
+}
+
+export interface CharacterProgress {
+  scenarioId: string
+  played: number
+  won: number
+  fastestWinTurns: number | null
+}
+
+export interface PlayerStats {
+  played: number
+  won: number
+  currentStreak: number
+  bestStreak: number
+  fastestWinTurns: number | null // null = chưa thắng ván nào
+  characters: CharacterProgress[]
+}
+
+// Tên, emoji và cách đạt: BADGES trong shared/stats.ts
+export type BadgeId = 'firstWin' | 'fastWin' | 'mindReader' | 'soloWin' | 'wonEveryone' | 'blockedExpert'
+
+// GET /api/me/stats
+export interface StatsResponse {
+  stats: PlayerStats
+  badges: BadgeId[] // đã đạt
+  recentGames: FinishedGame[] // 20 ván gần nhất, mới nhất trước
 }

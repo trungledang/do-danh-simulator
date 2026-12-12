@@ -6,6 +6,13 @@ screens:
   chat: 4ca074cd1283423faf9f73f1044e2612
   result-won: 41f44eaefc8942a98c7eecea7f247235
   result-lost: 5b4c8477f7134f8a805105568a0d6814
+  # v2 (2026-12-12)
+  welcome: 57cdff0eda3842dfa90715c2833837dd
+  auth-register: 6cb0b0261b494efcb07ba774b87d48fe
+  auth-login: 6d078a2fd3f141eb88eb3266fc942d02
+  verify: 8d4339163faf4950bda15df9f5f45fbe
+  profile: efb0d081e33e41f5b813e51f67350408
+  settings: 6f0aac215ee2461594ea2333bd109b2a
 colors:
   # Nền & chữ (warm canvas)
   surface: '#fdf9f3'            # nền app
@@ -80,8 +87,28 @@ Ngưỡng ở bảng trên là của backend (`emotionFromScore` trong `shared/g
 
 Nút trên màn kết quả: Chơi lại (`primary`), Chọn kịch bản khác (viền), Copy kết quả (chữ).
 
+### Màn v2 (đặc tả ở `docs/screens/*.md`)
+5. **Màn chào** (`welcome.png`): tên game, 3 tin nhắn giận dỗi nghiêng nhẹ, 3 lối vào ở vùng ngón cái.
+6. **Đăng ký, đăng nhập** (`auth-register.png`, `auth-login.png`): thẻ form trắng, nhãn trên ô, lỗi chung trong khung ngay trên nút.
+7. **Nhập mã** (`verify.png`): 6 ô số, lỗi ngay dưới ô, đếm ngược gửi lại.
+8. **Hồ sơ** (`profile.png`): thẻ người chơi, 4 chỉ số, 5 nhân vật, 6 huy hiệu, ván gần đây, tài khoản.
+9. **Cài đặt** (`settings.png`): lớp phủ từ dưới lên, 3 nhóm, nút chọn kiểu phân đoạn.
+
+**Lệch so với ảnh Stitch, khi code phải theo cột phải:**
+| Ảnh Stitch | Làm trong game |
+|---|---|
+| Nhân vật dùng emoji người | Emoji thật của kịch bản: 🙂 🩴 📋 💀 🔑 |
+| Nút bo góc chữ nhật | `rounded-chip` + `shadow-press` như các màn v1 |
+| Viền ô nhập hồng nhạt, khó thấy | Viền đạt tương phản ≥ 3:1 |
+| Mục chưa đạt làm mờ cả chữ | Chỉ làm mờ emoji, chữ giữ `ink-muted` để đạt 4.5:1 |
+| Tên bị cắt "Thầy …", "Cô P…" | Cho xuống dòng, không cắt tên |
+| Huy hiệu khoá không nói cách đạt | Có dòng cách đạt dưới tên |
+| Hai kiểu thanh trên khác nhau | Một kiểu: nút ← tròn, tiêu đề giữa, không đổ bóng |
+| "Độ kiên nhẫn" sau lớp phủ | "Điểm tha thứ" như màn chat thật |
+
 ## Không làm (Stitch tự thêm, ngoài phạm vi PRD)
-Bottom navigation (Tình huống / Lịch sử / Hồ sơ), thẻ "Nhiệm vụ hôm nay" kèm "🔥 Chuỗi", nút cài đặt ⚙ và nút ♥ ở header, combo counter. PRD chỉ có 3 màn và không có router.
+Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter, nút đăng nhập mạng xã hội. Không dùng router.
+Hồ sơ và nút cài đặt từng nằm ở đây, đã vào phạm vi từ v2 (PRD §8).
 
 ## Chuyển động
 - Delta "+15" / "−10" bay lên và mờ dần ≤ 600ms (`animate-delta-float`).

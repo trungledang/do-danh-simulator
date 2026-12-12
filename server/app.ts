@@ -16,6 +16,7 @@ import { createAccountContext } from './account/context'
 import { createLoginRoutes } from './account/loginRoutes'
 import type { Mailer } from './account/mailer'
 import { createPasswordResetRoutes } from './account/passwordResetRoutes'
+import { createProfileRoutes } from './account/profileRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
 import type { Llm } from './llm'
@@ -87,6 +88,7 @@ export function createApp(deps: AppDeps) {
     app.use('/api/auth', createRegisterRoutes(account))
     app.use('/api/auth', createLoginRoutes(account))
     app.use('/api/auth', createPasswordResetRoutes(account))
+    app.use('/api/me', createProfileRoutes(account))
   }
 
   app.post('/api/turn', async (req, res) => {

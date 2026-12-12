@@ -176,7 +176,7 @@ Khách cũng dùng được. Lưu trên máy (`localStorage`), đăng nhập th�
 - 3 bước ngay trong ván đầu: thanh điểm, chip lý do, nút Quân sư. Bỏ qua được, xem lại từ cài đặt.
 
 ### 8.3 Ngoài phạm vi lần này
-Đăng nhập Google/Facebook, hỏi mã ở mỗi lần đăng nhập, đổi email, bảng xếp hạng, kết bạn, tải ảnh đại diện, tiền ảo/cửa hàng, nhạc nền, đa ngôn ngữ.
+Đăng nhập Facebook, hỏi mã ở mỗi lần đăng nhập, đổi email, bảng xếp hạng, kết bạn, tải ảnh đại diện, tiền ảo/cửa hàng, nhạc nền, đa ngôn ngữ.
 Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất thêm".
 
 ### 8.4 Thiết kế kỹ thuật
@@ -222,4 +222,5 @@ Các chức năng đề xuất thêm nằm ở `TASKS.md`, mục "Đề xuất t
 1. Đăng nhập bằng **email + mật khẩu**, bắt buộc xác nhận email. Không dùng tên đăng nhập.
 2. Có lối vào **khách**, không cần tài khoản.
 3. Làm mọi mục Must, US11 và US16. US13 để sau.
-4. Phong tự báo trungledang về thay đổi ở backend và `shared/contract.ts`.
+4. Thêm **đăng nhập bằng Google** (F33), Phong yêu cầu 2026-12-12 sau khi V2 xong. Email + mật khẩu và chơi khách vẫn giữ nguyên.
+5. Phong tự báo trungledang về thay đổi ở backend và `shared/contract.ts`.

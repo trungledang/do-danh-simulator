@@ -107,7 +107,7 @@ Nút trên màn kết quả: Chơi lại (`primary`), Chọn kịch bản khác 
 | "Độ kiên nhẫn" sau lớp phủ | "Điểm tha thứ" như màn chat thật |
 
 ## Không làm (Stitch tự thêm, ngoài phạm vi PRD)
-Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter, nút đăng nhập mạng xã hội. Không dùng router.
+Bottom navigation, thẻ "Nhiệm vụ hôm nay", nút ♥ ở header, combo counter. Không dùng router. (Nút Google vào phạm vi từ 2026-12-12, F33.)
 Hồ sơ và nút cài đặt từng nằm ở đây, đã vào phạm vi từ v2 (PRD §8).
 
 ## Chuyển động

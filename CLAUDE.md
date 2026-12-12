@@ -43,6 +43,7 @@ React 19 + Vite 8 + Tailwind 4 (`src/`) · Express 5 + Groq (qwen, gpt-oss) và 
 - **Làm xong phần nào commit ngay phần đó, kèm ghi chú đầy đủ.** Thân commit nêu: vì sao làm, thay đổi gì (kèm mã chức năng F.. và task V..), đã kiểm tra thế nào, revert thì ảnh hưởng gì. Không để việc đã xong nằm ngoài commit.
 - Đổi chức năng, hợp đồng hay quyết định thì cập nhật ghi chú **trong cùng PR**: Bảng chức năng ở `TASKS.md`, `DECISIONS.md`, `docs/api-contract.md`, `common_errors.md`.
 - Trước khi commit và trước khi merge: đọc comment mới trên issue và PR, xem lại `git diff --staged`, làm theo mục "Quy trình commit và revert" trong `TASKS.md`. Luôn phải có đường revert.
+- **Xong tính năng nào cập nhật `TASKS.md` ngay trong commit của tính năng đó:** đánh dấu việc đã xong, đổi tình trạng ở Bảng chức năng, thêm dòng mới nếu là tính năng chưa có mã F. Không để dồn tới cuối task.
 - **Mỗi tính năng một commit riêng**, không gộp cả task vào một commit. Merge PR bằng merge commit (`gh pr merge --merge`), **không squash**, để lịch sử giữ từng tính năng và gỡ riêng được.
 - PR nhỏ, merge sớm. Người còn lại xem nhanh 1 lượt. Xung đột ở `shared/` thì hai người cùng giải quyết.
 

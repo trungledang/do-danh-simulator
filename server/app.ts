@@ -83,7 +83,7 @@ export function createApp(deps: AppDeps) {
     app.use('/api/auth', createLoginRoutes(account))
     app.use('/api/auth', createPasswordResetRoutes(account))
     if (deps.google) app.use('/api/auth', createGoogleRoutes(account, deps.google))
-    app.use('/api/me', createProfileRoutes(account))
+    app.use('/api/me', createProfileRoutes(account, deps.google ?? null))
     app.use('/api/games', createGameRoutes(account))
   }
 

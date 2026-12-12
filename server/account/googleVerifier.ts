@@ -16,6 +16,10 @@ export interface GoogleVerifier {
   verify(credential: string): Promise<GoogleProfile | null>
 }
 
+const MAX_CREDENTIAL_LENGTH = 5000
+export const isCredential = (v: unknown): v is string =>
+  typeof v === 'string' && v !== '' && v.length <= MAX_CREDENTIAL_LENGTH
+
 interface GoogleClaims {
   sub?: string
   email?: string

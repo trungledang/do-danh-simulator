@@ -6,6 +6,7 @@ import { parseSettings } from '../../shared/settings'
 import { computeStats, getEarnedBadges } from '../../shared/stats'
 import type { User } from '../store'
 import { requireUser, sendInvalid, sendTooMany, type AccountContext } from './context'
+import { isCredential, type GoogleVerifier } from './googleVerifier'
 import { hashPassword, verifyPassword } from './password'
 import { toMe } from './session'
 
@@ -13,12 +14,14 @@ const RECENT_GAMES = 20
 const SCENARIO_IDS = SCENARIOS.map((s) => s.id)
 
 // Các route /api/me/*: chỉ đụng tới dữ liệu của chính người đang đăng nhập.
-export function createProfileRoutes(ctx: AccountContext): Router {
+export function createProfileRoutes(ctx: AccountContext, google: GoogleVerifier | null): Router {
   const { store, now, sessions, limits } = ctx
   const router = Router()
 
-  /** Hỏi lại mật khẩu trước việc quan trọng. false = đã tự trả lỗi. */
-  async function confirmPassword(req: Request, res: Response, user: User, password: unknown): Promise<boolean> {
+  /** Xác nhận lại danh tính trước việc quan trọng, bằng mật khẩu hoặc Google đã nối. false = đã tự trả lỗi. */
+  async function confirmIdentity(req: Request, res: Response, user: User): Promise<boolean> {
+    const { currentPassword: password, googleCredential } = req.body ?? {}
+    if (googleCredential !== undefined) return confirmGoogle(req, res, user, googleCredential)
     if (typeof password !== 'string' || password === '') {
       sendInvalid(res, 'Nhập mật khẩu hiện tại', 'currentPassword')
       return false
@@ -37,6 +40,18 @@ export function createProfileRoutes(ctx: AccountContext): Router {
     return true
   }
 
+  async function confirmGoogle(req: Request, res: Response, user: User, credential: unknown): Promise<boolean> {
+    const limit = limits.loginByIp.hit(req.ip ?? '')
+    if (!limit.isAllowed) {
+      sendTooMany(res, limit.retryAfterSeconds)
+      return false
+    }
+    const profile = google && isCredential(credential) ? await google.verify(credential) : null
+    if (profile && user.googleSub !== null && profile.sub === user.googleSub) return true
+    sendInvalid(res, 'Hãy chọn đúng tài khoản Google bạn dùng để vào game')
+    return false
+  }
+
   router.patch('/', (req, res) => {
     const user = requireUser(ctx, req, res)
     if (!user) return
@@ -52,10 +67,10 @@ export function createProfileRoutes(ctx: AccountContext): Router {
   router.post('/password', async (req, res) => {
     const user = requireUser(ctx, req, res)
     if (!user) return
-    const { currentPassword, password } = req.body ?? {}
+    const { password } = req.body ?? {}
     const badPassword = passwordError(password)
     if (badPassword) return sendInvalid(res, badPassword, 'password')
-    if (!(await confirmPassword(req, res, user, currentPassword))) return
+    if (!(await confirmIdentity(req, res, user))) return
     store.setPasswordHash(user.id, await hashPassword(password))
     sessions.endOthers(req, user.id)
     res.json({ ok: true })
@@ -64,7 +79,7 @@ export function createProfileRoutes(ctx: AccountContext): Router {
   router.delete('/', async (req, res) => {
     const user = requireUser(ctx, req, res)
     if (!user) return
-    if (!(await confirmPassword(req, res, user, req.body?.currentPassword))) return
+    if (!(await confirmIdentity(req, res, user))) return
     store.deleteUser(user.id)
     sessions.end(req, res)
     res.json({ ok: true })

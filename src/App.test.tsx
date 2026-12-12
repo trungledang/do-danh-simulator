@@ -34,7 +34,7 @@ vi.mock('./lib/pacing', () => ({
   sleep: (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms))),
 }))
 
-const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com' }
+const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com', hasGoogle: false }
 const savedGame: SavedGame = {
   gameId: 'g1',
   scenarioId: 'me-diem-thap',

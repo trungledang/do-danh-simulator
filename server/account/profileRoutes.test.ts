@@ -33,7 +33,7 @@ describe('hồ sơ', () => {
     const me = await t.signUp()
     const other = await t.signUp({ email: 'khac@example.com', displayName: 'Bún Chả' })
     const res = await me.patch('/api/me').send({ displayName: ' Mèo Lười ', avatar: '🐱', email: 'hack@example.com' })
-    expect(res.body.user).toEqual({ displayName: 'Mèo Lười', avatar: '🐱', email: PHO_BO.email })
+    expect(res.body.user).toEqual({ displayName: 'Mèo Lười', avatar: '🐱', email: PHO_BO.email, hasGoogle: false })
     expect((await other.get('/api/me')).body.user.displayName).toBe('Bún Chả')
   })
 

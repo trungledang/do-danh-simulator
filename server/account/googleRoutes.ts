@@ -3,11 +3,9 @@ import { Router } from 'express'
 import { displayNameError, normalizeEmail } from '../../shared/account'
 import { ACCOUNT, AVATARS, type ApiError } from '../../shared/contract'
 import { sendInvalid, sendTooMany, type AccountContext } from './context'
-import type { GoogleProfile, GoogleVerifier } from './googleVerifier'
+import { isCredential, type GoogleProfile, type GoogleVerifier } from './googleVerifier'
 import { hashPassword } from './password'
 import { toMe } from './session'
-
-const MAX_CREDENTIAL_LENGTH = 5000
 
 /** Tên Google thành tên hiển thị hợp lệ: bỏ ký tự lạ, cắt ngắn mà không cắt đôi emoji */
 export function toDisplayName(googleName: string): string {
@@ -30,7 +28,7 @@ export function createGoogleRoutes(ctx: AccountContext, google: GoogleVerifier):
 
     const email = normalizeEmail(profile.email)
     const sameEmail = store.findUserByEmail(email)
-    if (sameEmail) return store.linkGoogle(sameEmail.id, profile.sub) ? sameEmail : null
+    if (sameEmail) return store.linkGoogle(sameEmail.id, profile.sub) ? store.findUserById(sameEmail.id) : null
 
     const user = store.createUser(
       {
@@ -49,7 +47,7 @@ export function createGoogleRoutes(ctx: AccountContext, google: GoogleVerifier):
 
   router.post('/google', async (req, res) => {
     const credential: unknown = req.body?.credential
-    if (typeof credential !== 'string' || credential === '' || credential.length > MAX_CREDENTIAL_LENGTH)
+    if (!isCredential(credential))
       return sendInvalid(res, 'Thiếu thông tin từ Google')
     const limit = limits.loginByIp.hit(req.ip ?? '')
     if (!limit.isAllowed) return sendTooMany(res, limit.retryAfterSeconds)

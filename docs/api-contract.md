@@ -52,11 +52,12 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 | POST | `/api/auth/reset` | `ResetPasswordRequest` | `{ user: Me }` + cookie | – |
 | PATCH | `/api/me` | `UpdateProfileRequest` | `{ user: Me }` | 401 |
 | POST | `/api/me/password` | `ChangePasswordRequest` | `{ ok: true }` | 401 |
-| DELETE | `/api/me` | `{ currentPassword }` | `{ ok: true }` | 401 |
+| DELETE | `/api/me` | `DeleteAccountRequest` | `{ ok: true }` | 401 |
 | GET | `/api/me/settings` | – | `SettingsResponse` | 401 |
 | PUT | `/api/me/settings` | `GameSettings` | `SettingsResponse` | 401 |
 
 - Mọi lỗi có dạng `ApiError`. 400 kèm `field` để hiện lỗi đúng ô; 429 kèm `retryAfterSeconds`.
+- **Đổi mật khẩu và xoá tài khoản** cần một trong hai: `currentPassword`, hoặc `googleCredential` (ID token) của đúng Google đã nối (`Me.hasGoogle`). Sai thì 400.
 - **401 ở `/api/me/*`** nghĩa là phiên hết hạn: FE báo và đưa về đăng nhập, không âm thầm chuyển sang khách.
 - `register` và `forgot` trả về giống hệt nhau dù email có tài khoản hay chưa. FE không được suy đoán từ response.
 - Giới hạn: đăng nhập sai 5 lần/15 phút theo email + IP; 5 email/giờ cho một địa chỉ; mã sai 5 lần, sống 10 phút.

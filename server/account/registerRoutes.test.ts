@@ -26,7 +26,7 @@ describe('đăng ký và xác nhận email', () => {
     expect((await browser.get('/api/me')).body.user).toBeNull()
 
     const res = await browser.post('/api/auth/verify').send({ pendingId: sent.body.pendingId, code: t.readLastCode() })
-    expect(res.body).toEqual({ user: { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com' } })
+    expect(res.body).toEqual({ user: { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com', hasGoogle: false } })
     expect((await browser.get('/api/me')).body.user.displayName).toBe('Phở Bò')
   })
 

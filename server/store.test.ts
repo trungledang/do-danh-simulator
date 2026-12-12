@@ -73,6 +73,55 @@ describe('Store trong bộ nhớ', () => {
     expect(store.getSettings(u.id)).toBeNull()
     expect(store.findSessionUser('t2', NOW)?.id).toBe(other.id)
   })
+
+  describe('ván chơi', () => {
+    const start = { scenarioId: 'me-diem-thap', difficulty: 'medium', score: 30, history: [{ role: 'partner', text: 'Con ra đây.' }] } as const
+    const turn = { expectedTurnsUsed: 0, score: 49, status: 'playing', hasGuessedWish: true, history: [...start.history] } as const
+    const startGame = (userId: string, now = NOW) => store.createGame(userId, { ...start, history: [...start.history] }, now)
+    let userId: string
+    beforeEach(() => {
+      userId = store.createUser(ban, NOW)!.id
+    })
+
+    it('mỗi người chỉ một ván dở; bỏ ván cũ thì tạo được ván mới', () => {
+      const game = startGame(userId)!
+      expect(startGame(userId)).toBeNull()
+      expect(store.findCurrentGame(userId, NOW)).toEqual(game)
+      store.abandonCurrentGame(userId)
+      expect(startGame(userId)).not.toBeNull()
+      expect(store.listFinishedGames(userId)).toEqual([]) // ván bỏ không tính thua
+    })
+
+    it('hai lần ghi cùng một lượt: chỉ lần đầu được tính', () => {
+      const { id } = startGame(userId)!
+      expect(store.saveTurn(id, { ...turn, history: [] }, NOW)).toBe(true)
+      expect(store.saveTurn(id, { ...turn, history: [], score: 99 }, NOW)).toBe(false)
+      expect(store.findCurrentGame(userId, NOW)).toMatchObject({ score: 49, turnsUsed: 1, hasGuessedWish: true })
+    })
+
+    it('hết ván: lưu kết quả, vẫn nhớ đã chạm điều thầm mong từ lượt trước', () => {
+      const { id } = startGame(userId)!
+      store.countHint(id)
+      store.saveTurn(id, { ...turn, history: [] }, NOW)
+      store.saveTurn(id, { expectedTurnsUsed: 1, score: 100, status: 'won', hasGuessedWish: false, history: [] }, NOW + 5)
+      expect(store.findCurrentGame(userId, NOW)).toBeNull()
+      expect(store.listFinishedGames(userId)).toEqual([
+        { scenarioId: 'me-diem-thap', difficulty: 'medium', status: 'won', score: 100, turnsUsed: 2, hintsUsed: 1, hasGuessedWish: true, endedAt: NOW + 5 },
+      ])
+    })
+
+    it('ván dở quá 24 giờ bị dọn, không tính thua; xoá tài khoản thì mất mọi ván', () => {
+      const day = 24 * 60 * 60_000
+      startGame(userId)
+      expect(store.findCurrentGame(userId, NOW + day - 1)).not.toBeNull()
+      expect(store.findCurrentGame(userId, NOW + day)).toBeNull()
+      const { id } = startGame(userId)!
+      store.saveTurn(id, { ...turn, status: 'lost', score: 0, history: [] }, NOW)
+      expect(store.listFinishedGames(userId)).toHaveLength(1)
+      store.deleteUser(userId)
+      expect(store.listFinishedGames(userId)).toEqual([])
+    })
+  })
 })
 
 describe('Store trên file', () => {
@@ -119,6 +168,19 @@ describe('Store trên file', () => {
     const again = createSqliteStore(path)
     expect(again.findUserByEmail(ban.email)).not.toBeNull()
     again.close()
+  })
+
+  it('hết ván thì nội dung chat biến mất khỏi file DB', () => {
+    const path = join(dir, 'app.db')
+    const store = createSqliteStore(path)
+    const user = store.createUser(ban, NOW)!
+    const message = { role: 'user' as const, text: 'bí mật của tôi' }
+    const game = store.createGame(user.id, { scenarioId: 's', difficulty: 'easy', score: 40, history: [message] }, NOW)!
+    store.saveTurn(game.id, { expectedTurnsUsed: 0, score: 0, status: 'lost', hasGuessedWish: false, history: [message] }, NOW)
+    store.close()
+    const db = new DatabaseSync(path)
+    expect(db.prepare('SELECT history_json FROM games').get()?.history_json).toBe('[]')
+    db.close()
   })
 
   it('nâng cấp lỗi giữa chừng thì quay lại nguyên trạng', () => {

@@ -53,6 +53,11 @@ describe('api client', () => {
     await expect(getScenarios()).rejects.toThrow('AI đang bận')
   })
 
+  it('lỗi từ server giữ lại mã HTTP, ô sai và thời gian phải chờ', async () => {
+    fetchMock.mockResolvedValueOnce(fail(429, { error: 'Chờ chút', field: 'email', retryAfterSeconds: 12 }))
+    await expect(getScenarios()).rejects.toMatchObject({ status: 429, field: 'email', retryAfterSeconds: 12 })
+  })
+
   it('res không ok và body không phải JSON: message mặc định tiếng Việt', async () => {
     fetchMock.mockResolvedValueOnce(fail(500))
     await expect(getScenarios()).rejects.toThrow(/thử lại/i)

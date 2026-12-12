@@ -5,8 +5,13 @@ import { expect, test, type Page } from '@playwright/test'
 // coi nhẹ −10 mỗi lượt → 30,20,10,0 → thua ở lượt 3.
 
 // Điểm khởi đầu theo độ khó: Mẹ (vừa) 30 · Linh, Thầy (khó) 25 · Khánh, Cô Phượng (dễ) 40.
-async function pickScenario(page: Page, name: RegExp, start: number) {
+async function openAsGuest(page: Page) {
   await page.goto('/')
+  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+}
+
+async function pickScenario(page: Page, name: RegExp, start: number) {
+  await openAsGuest(page)
   await page.getByRole('button', { name }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(start))
 }
@@ -64,7 +69,7 @@ test('Quân sư: gợi ý điền vào ô nhập, không tính lượt', async (
 })
 
 test('người chơi chọn "Dễ": Mẹ bắt đầu từ 40 thay vì 30', async ({ page }) => {
-  await page.goto('/')
+  await openAsGuest(page)
   await page.getByRole('radio', { name: 'Dễ' }).click()
   await page.getByRole('button', { name: /mẹ/i }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')

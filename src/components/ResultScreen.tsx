@@ -18,11 +18,13 @@ interface Props {
   result: ResultData
   onReplay: () => void
   onPick: () => void
+  /** chỉ có với khách: mời tạo tài khoản */
+  onRegister?: () => void
 }
 
 const CONFETTI = ['bg-emotion-happy', 'bg-primary', 'bg-emotion-angry', 'bg-emotion-softening', 'bg-emotion-sulky']
 
-export default function ResultScreen({ scenario, result, onReplay, onPick }: Props) {
+export default function ResultScreen({ scenario, result, onReplay, onPick, onRegister }: Props) {
   const [copy, setCopy] = useState<'idle' | 'ok' | 'fail'>('idle')
   const won = result.status === 'won'
   const name = scenario.partnerName
@@ -151,6 +153,15 @@ export default function ResultScreen({ scenario, result, onReplay, onPick }: Pro
             {copy === 'fail' && 'Không copy được, thử lại nhé.'}
           </p>
         </div>
+
+        {onRegister && (
+          <p className={`w-full rounded-card p-4 text-base ${c.card}`}>
+            Muốn giữ chuỗi thắng và huy hiệu cho những ván sau?
+            <button type="button" onClick={onRegister} className={`block min-h-11 w-full font-bold ${c.link}`}>
+              Tạo tài khoản
+            </button>
+          </p>
+        )}
       </div>
     </main>
   )

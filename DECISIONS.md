@@ -31,3 +31,4 @@
 | 2026-12-12 | Bỏ ván giữa chừng không tính thua | Theo PRD US15. Đánh đổi: sắp thua thì bỏ ván để giữ chuỗi thắng được. Chấp nhận vì không có bảng xếp hạng |
 | 2026-12-13 | Đăng nhập Google bằng ID token, kiểm tra ở server với `google-auth-library` | Chỉ cần Client ID công khai, không phải giữ Client Secret. Thư viện đã có sẵn trong `node_modules` (đi kèm `@google/genai`) nên không tải thêm gì |
 | 2026-12-13 | Nhận người theo mã Google `sub`; chỉ nhận email Google bảo đảm chủ sở hữu (Gmail, Workspace) | Google khuyến cáo: email khác có thể đã đổi chủ. Nếu cứ nối theo email thì người lạ chiếm được tài khoản có sẵn |
+| 2026-12-13 | Mỗi màn một địa chỉ bằng History API, không thêm thư viện router (F34) | Phong chơi thử thấy địa chỉ không đổi và nút Back thoát khỏi game. Chỉ có 8 địa chỉ, khoảng 40 dòng code là đủ. Khi đưa lên mạng, server phải trả `index.html` cho mọi địa chỉ không phải `/api` |

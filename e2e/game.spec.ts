@@ -74,3 +74,17 @@ test('người chơi chọn "Dễ": Mẹ bắt đầu từ 40 thay vì 30', asyn
   await page.getByRole('button', { name: /mẹ/i }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
 })
+
+test('địa chỉ đổi theo màn, nút Back của trình duyệt không làm mất ván mà không hỏi', async ({ page }) => {
+  await pickScenario(page, /mẹ/i, 30)
+  await expect(page).toHaveURL(/\/play\/me-diem-thap$/)
+  await send(page, 'Dạ con xin lỗi mẹ ạ')
+  await expect(page.getByText(/lượt 1\/10/i)).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Chơi tiếp' }).click()
+  await expect(page.getByText(/lượt 1\/10/i)).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Bỏ ván' }).click()
+  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page).toHaveURL(/:\d+\/$/)
+})

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me } from '../../../shared/contract'
 import { login, register, requestPasswordReset, resetPassword, verifyEmail } from '../../lib/api'
 import { ApiRequestError } from '../../lib/apiError'
-import AuthScreen, { type AuthMode } from './AuthScreen'
+import type { AuthMode } from '../../lib/routes'
+import AuthScreen from './AuthScreen'
 
 vi.mock('../../lib/api')
 const me: Me = { displayName: 'Phở Bò', avatar: '🐱', email: 'ban@example.com' }
@@ -14,8 +16,23 @@ const pending = { pendingId: 'p1', email: 'ban@example.com', resendAfterSeconds:
 beforeEach(() => vi.resetAllMocks())
 
 function setup(initialMode: AuthMode) {
-  const handlers = { onSignedIn: vi.fn(), onBack: vi.fn(), onPlayAsGuest: vi.fn() }
-  render(<AuthScreen initialMode={initialMode} {...handlers} />)
+  const handlers = { onSignedIn: vi.fn(), onPlayAsGuest: vi.fn() }
+  // Giữ chỗ cho App: nhớ form nào đang mở, ← ở bước nhập mã thì về lại form
+  function Host() {
+    const [mode, setMode] = useState(initialMode)
+    const [isVerifying, setIsVerifying] = useState(false)
+    return (
+      <AuthScreen
+        mode={mode}
+        onModeChange={setMode}
+        isVerifying={isVerifying}
+        onVerifyStart={() => setIsVerifying(true)}
+        onBack={() => setIsVerifying(false)}
+        {...handlers}
+      />
+    )
+  }
+  render(<Host />)
   return handlers
 }
 const type = (label: string, text: string) => userEvent.type(screen.getByLabelText(label), text)

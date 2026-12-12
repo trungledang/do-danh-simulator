@@ -12,6 +12,9 @@ interface Props {
   onChange: (settings: GameSettings) => void
   onClose: () => void
   isGuest: boolean
+  /** đang ở giữa ván thì hướng dẫn hiện ngay, không thì chờ ván tới */
+  isInGame: boolean
+  onReplayTutorial: () => void
   /** đã đổi trên máy nhưng chưa lưu được lên tài khoản */
   hasSaveError?: boolean
 }
@@ -26,7 +29,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Lớp phủ trượt lên từ dưới. Mở giữa ván không đụng tới ván. Đổi là áp dụng ngay, không có nút Lưu. */
-export default function SettingsPanel({ settings, onChange, onClose, isGuest, hasSaveError }: Props) {
+export default function SettingsPanel({ settings, onChange, onClose, isGuest, isInGame, onReplayTutorial, hasSaveError }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (ref.current && !ref.current.open) ref.current.showModal()
@@ -119,6 +122,16 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, ha
             ]}
             onChange={(replyPace) => set({ replyPace })}
           />
+          <button
+            type="button"
+            onClick={() => {
+              onReplayTutorial()
+              close()
+            }}
+            className={`-ml-4 self-start ${TEXT_BUTTON}`}
+          >
+            {isInGame ? 'Xem lại hướng dẫn' : 'Xem lại hướng dẫn ở ván tới'}
+          </button>
         </Group>
 
         <footer className="flex flex-col items-center gap-1 text-center">

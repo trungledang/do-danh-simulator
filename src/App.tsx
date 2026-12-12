@@ -16,7 +16,10 @@ import { ICON_BUTTON } from './lib/buttonStyles'
 import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
+import { readLocal, removeLocal, writeLocal } from './lib/localStore'
 import { useSettings } from './lib/useSettings'
+
+const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
 
 // Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
 type Screen =
@@ -48,6 +51,7 @@ function App() {
   const [alert, setAlert] = useState('')
   const { settings, changeSettings, hasSaveError } = useSettings(user)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [needsTutorial, setNeedsTutorial] = useState(() => readLocal(TUTORIAL_SEEN_KEY) === null)
 
   const [isLeavingGame, setIsLeavingGame] = useState(false)
   const hasUnsavedGame = useRef(false) // khách đã nhắn ít nhất một tin
@@ -153,6 +157,16 @@ function App() {
   function handleSessionExpired() {
     setUser(null)
     goToAuth('login', 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.')
+  }
+
+  function finishTutorial() {
+    writeLocal(TUTORIAL_SEEN_KEY, '1')
+    setNeedsTutorial(false)
+  }
+
+  function replayTutorial() {
+    removeLocal(TUTORIAL_SEEN_KEY)
+    setNeedsTutorial(true)
   }
 
   function leaveGame() {
@@ -262,6 +276,7 @@ function App() {
             game={screen.game}
             settingsButton={settingsButton}
             pacing={settings.replyPace === 'fast' ? FAST_PACING : REAL_PACING}
+            onTutorialDone={needsTutorial ? finishTutorial : undefined}
             onSend={() => {
               hasUnsavedGame.current = !user
             }}
@@ -305,6 +320,8 @@ function App() {
           onChange={changeSettings}
           onClose={() => setIsSettingsOpen(false)}
           isGuest={!user}
+          isInGame={screen.name === 'chat'}
+          onReplayTutorial={replayTutorial}
           hasSaveError={hasSaveError}
         />
       )}

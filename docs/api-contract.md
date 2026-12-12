@@ -8,6 +8,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 | GET | `/api/scenarios` | – | `Scenario[]` | – |
 | POST | `/api/turn` | `TurnRequest` | `TurnResponse` | 400 `{error}` khi input sai · 404 khi scenario không tồn tại · 502 `{error}` khi AI lỗi hoặc trả JSON hỏng |
 | POST | `/api/hint` | `HintRequest` | `HintResponse` | 400 · 404 · 502 |
+| GET | `/api/me` | – | `MeResponse` | – |
 
 ## Ví dụ `/api/turn`
 ```json
@@ -34,3 +35,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 
 ## Lượt có hợp lệ không
 Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
+
+## Tài khoản (v2, thêm 2026-12-12)
+- `GET /api/me` luôn trả 200. `user: null` là khách. `accountsEnabled: false` nghĩa là server đang tắt phần tài khoản (`ACCOUNTS_ENABLED=false` hoặc DB lỗi): FE ẩn mọi lối vào đăng nhập, game chạy như v1.
+- Giới hạn độ dài, thời hạn mã và danh sách avatar nằm trong `ACCOUNT` và `AVATARS` (`shared/contract.ts`). Kiểm tra dữ liệu dùng chung FE và BE ở `shared/account.ts`.

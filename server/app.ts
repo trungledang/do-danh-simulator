@@ -1,5 +1,5 @@
 import express from 'express'
-import type { HintResponse, TurnResponse } from '../shared/contract'
+import type { HintResponse, MeResponse, TurnResponse } from '../shared/contract'
 import { GAME } from '../shared/contract'
 import {
   applyTurn,
@@ -22,6 +22,7 @@ import {
   toLlmHistory,
   TURN_JSON_SCHEMA,
 } from './prompt'
+import type { Store } from './store'
 import { countTurnsUsed, parseHintRequest, parseTurnRequest } from './validate'
 
 const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
@@ -29,6 +30,8 @@ const QUAN_SU_BUSY = 'Quân sư đang uống trà, hỏi lại sau nhé'
 
 export interface AppDeps {
   llm: Llm
+  /** không có = tắt phần tài khoản, chỉ chơi khách (ACCOUNTS_ENABLED=false) */
+  store?: Store | null
 }
 
 export function createApp(deps: AppDeps) {
@@ -41,6 +44,11 @@ export function createApp(deps: AppDeps) {
 
   app.get('/api/scenarios', (_req, res) => {
     res.json(SCENARIOS)
+  })
+
+  app.get('/api/me', (_req, res) => {
+    const body: MeResponse = { user: null, accountsEnabled: Boolean(deps.store) }
+    res.json(body)
   })
 
   app.post('/api/turn', async (req, res) => {

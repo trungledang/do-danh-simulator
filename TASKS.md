@@ -71,13 +71,14 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 1. `npm run check` xanh, xem lại `git diff --staged`: không có file lạ, key, email thật hay `data/`.
 2. Mỗi commit một việc. Message nói **vì sao**, kèm mã chức năng, ví dụ `feat(auth): xác nhận email bằng mã 6 số (F12)`.
 
-**Trước khi merge:** CI xanh, `npm run e2e` xanh, mọi comment trên PR đã được trả lời. Squash merge để mỗi task là đúng một commit trên `main`.
+**Trước khi merge:** CI xanh, `npm run e2e` xanh, mọi comment trên PR đã được trả lời. Merge bằng merge commit, không squash: `main` giữ từng commit theo tính năng.
 
 **Khi có sự cố, từ nhẹ tới nặng**
 | Mức | Cách làm | Mất gì |
 |---|---|---|
 | 1. Tắt | Đặt `ACCOUNTS_ENABLED=false`, khởi động lại | Tài khoản tạm ngưng, khách vẫn chơi |
-| 2. Gỡ một task | `git revert <commit squash>` trên nhánh mới rồi PR. Gỡ từ task mới nhất ngược về | Chỉ chức năng đó |
+| 2a. Gỡ một tính năng | `git revert <commit>` trên nhánh mới rồi PR | Chỉ tính năng đó |
+| 2b. Gỡ cả một task | `git revert -m 1 <merge commit>`. Gỡ từ task mới nhất ngược về | Cả task đó |
 | 3. Về bản ổn định | Chạy lại tag gần nhất (`v1.0`, `v2.0-beta.1`…) | Mọi thay đổi sau tag |
 
 - Cấu trúc DB chỉ **thêm**, không xoá hay đổi tên cột, nên code cũ vẫn đọc được DB mới. Server tự sao lưu `data/app.db` trước khi nâng cấp cấu trúc.
@@ -108,10 +109,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Xong khi:** bạn xem ảnh các màn và đồng ý. Chưa đồng ý thì chưa code UI.
 
 ### V1 · Hợp đồng + lưu trữ · `feat/V1-contract-store`
-- [ ] Thêm type v2 vào `shared/contract.ts` và `docs/api-contract.md` trong cùng PR; chỉ thêm, không phá API cũ.
-- [ ] `server/store.ts`: interface `Store`, bản SQLite, tự tạo bảng khi khởi động. `createApp({ llm, store })`.
-- [ ] Nâng cấp cấu trúc DB theo phiên bản, tự sao lưu trước khi nâng. Công tắc `ACCOUNTS_ENABLED`.
-- [ ] `.gitignore` thêm `data/`, `.env.example` thêm `DB_PATH`, `engines` lên `>=22.13`, ghi các quyết định vào `DECISIONS.md`.
+- [x] Thêm type v2 vào `shared/contract.ts` và `docs/api-contract.md` trong cùng PR; chỉ thêm, không phá API cũ.
+- [x] `server/store.ts`: interface `Store`, bản SQLite, tự tạo bảng khi khởi động. `createApp({ llm, store })`.
+- [x] Nâng cấp cấu trúc DB theo phiên bản, tự sao lưu trước khi nâng. Công tắc `ACCOUNTS_ENABLED`.
+- [x] `.gitignore` thêm `data/`, `.env.example` thêm `DB_PATH`, `engines` lên `>=22.13`, ghi các quyết định vào `DECISIONS.md`.
 
 **Test:** email trùng khác hoa/thường bị chặn, xoá user thì mất hết dữ liệu liên quan, mở lại file DB thì dữ liệu còn; tắt công tắc thì API v1 chạy nguyên như cũ.
 

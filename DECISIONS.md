@@ -23,3 +23,5 @@
 | 2026-12-12 | Đăng nhập bằng email + mật khẩu, xác nhận email bằng mã 6 số (không dùng link) | Phong yêu cầu xác nhận email; mã giữ người chơi ở nguyên trong game và không cần router |
 | 2026-12-12 | Lưu trữ bằng `node:sqlite` có sẵn trong Node | Không thêm dependency; đã thử chạy với Vitest và tsc. Đánh đổi: còn in cảnh báo experimental, cần Node ≥ 22.13 |
 | 2026-12-12 | Gửi email bằng `nodemailer` qua SMTP (thêm ở V2) | Gmail + App Password gửi được cho mọi người, 500 người nhận/ngày; Resend chưa có tên miền thì chỉ gửi được cho chính mình. SMTP nên đổi nhà cung cấp không phải sửa code |
+| 2026-12-12 | `Store` dùng hàm đồng bộ | `node:sqlite` đồng bộ nên mỗi thao tác không bị request khác chen ngang, code và test đơn giản hơn. Đổi sang DB qua mạng sau này sẽ phải chuyển interface sang async |
+| 2026-12-12 | DB hỏng thì tắt tài khoản chứ không dừng server | Khách vẫn chơi được như v1; lỗi ghi ra log để sửa |

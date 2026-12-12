@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinishedGame, Me, StatsResponse } from '../../../shared/contract'
 import { SCENARIOS } from '../../../shared/scenarios'
 import { computeStats, getEarnedBadges } from '../../../shared/stats'
-import { getStats, updateProfile } from '../../lib/api'
+import { changePassword, deleteAccount, getStats, updateProfile } from '../../lib/api'
+import { loadGoogleIdentity } from '../../lib/googleIdentity'
 import { ApiRequestError } from '../../lib/apiError'
 import ProfileScreen from './ProfileScreen'
 
 vi.mock('../../lib/api')
+vi.mock('../../lib/googleIdentity')
 const me: Me = { displayName: 'Phở Bò', avatar: '🍜', email: 'ban@example.com', hasGoogle: false }
 const IDS = SCENARIOS.map((s) => s.id)
 
@@ -30,9 +32,9 @@ const game = (over: Partial<FinishedGame> = {}): FinishedGame => ({
 
 beforeEach(() => vi.resetAllMocks())
 
-function setup() {
-  const handlers = { onBack: vi.fn(), onPlay: vi.fn(), onSessionExpired: vi.fn(), onLogout: vi.fn(), onUserChange: vi.fn() }
-  render(<ProfileScreen user={me} {...handlers} />)
+function setup(user = me) {
+  const handlers = { onBack: vi.fn(), onPlay: vi.fn(), onSessionExpired: vi.fn(), onLogout: vi.fn(), onUserChange: vi.fn(), onDeleted: vi.fn() }
+  render(<ProfileScreen user={user} googleClientId="client-1" {...handlers} />)
   return handlers
 }
 const region = (name: string) => screen.findByRole('region', { name })
@@ -101,4 +103,62 @@ it('sửa tên và avatar: tên trống thì báo ngay, lưu xong thì đóng v�
   expect(updateProfile).toHaveBeenCalledWith({ displayName: 'Mèo Lười', avatar: '🐱' })
   await vi.waitFor(() => expect(onUserChange).toHaveBeenCalledWith(updated))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+describe('tài khoản', () => {
+  beforeEach(() => vi.mocked(getStats).mockResolvedValue(statsOf([game()])))
+  const open = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  const submit = (name: string) => userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
+
+  it('đổi mật khẩu: sai mật khẩu cũ thì lỗi đúng ô, đúng thì đóng và báo', async () => {
+    vi.mocked(changePassword)
+      .mockRejectedValueOnce(new ApiRequestError(400, 'Mật khẩu hiện tại chưa đúng', { field: 'currentPassword' }))
+      .mockResolvedValueOnce({ ok: true })
+    setup()
+    await open('Đổi mật khẩu')
+    await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'ngan')
+    await submit('Đổi mật khẩu')
+    expect(changePassword).not.toHaveBeenCalled()
+    await userEvent.type(screen.getByLabelText('Mật khẩu mới'), '-dai-hon-nhieu')
+    await userEvent.type(screen.getByLabelText('Mật khẩu hiện tại'), 'matkhau-123')
+    await submit('Đổi mật khẩu')
+    expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveAccessibleDescription(/chưa đúng/i)
+    await submit('Đổi mật khẩu')
+    expect(changePassword).toHaveBeenLastCalledWith({ currentPassword: 'matkhau-123', password: 'ngan-dai-hon-nhieu' })
+    expect(await screen.findByText(/đã đổi mật khẩu/i)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('xoá tài khoản: phải nhập mật khẩu; "Giữ tài khoản" thì không gọi gì', async () => {
+    vi.mocked(deleteAccount).mockResolvedValue({ ok: true })
+    const { onDeleted } = setup()
+    await open('Xoá tài khoản')
+    await submit('Xoá vĩnh viễn')
+    expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveAccessibleDescription(/nhập mật khẩu hiện tại/i)
+    await submit('Giữ tài khoản')
+    expect(deleteAccount).not.toHaveBeenCalled()
+    await open('Xoá tài khoản')
+    await userEvent.type(screen.getByLabelText('Mật khẩu hiện tại'), 'matkhau-123')
+    await submit('Xoá vĩnh viễn')
+    expect(deleteAccount).toHaveBeenCalledWith({ currentPassword: 'matkhau-123' })
+    expect(onDeleted).toHaveBeenCalled()
+  })
+
+  it('tài khoản đã nối Google: xác nhận bằng Google, không cần mật khẩu.', async () => {
+    vi.mocked(deleteAccount).mockResolvedValue({ ok: true })
+    const google = { initialize: vi.fn(), renderButton: vi.fn() }
+    vi.mocked(loadGoogleIdentity).mockResolvedValue(google)
+    const { onDeleted } = setup({ ...me, hasGoogle: true })
+    await open('Xoá tài khoản')
+    await vi.waitFor(() => expect(google.initialize).toHaveBeenCalled())
+    await act(async () => google.initialize.mock.calls[0][0].callback({ credential: 'token-google' }))
+    expect(deleteAccount).toHaveBeenCalledWith({ googleCredential: 'token-google' })
+    expect(onDeleted).toHaveBeenCalled()
+  })
+
+  it('chưa nối Google thì không có nút Google', async () => {
+    setup()
+    await open('Xoá tài khoản')
+    expect(screen.queryByTestId('google-button')).not.toBeInTheDocument()
+  })
 })

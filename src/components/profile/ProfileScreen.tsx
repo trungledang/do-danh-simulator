@@ -6,7 +6,9 @@ import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
 import ScreenHeader from '../ScreenHeader'
 import BadgeList from './BadgeList'
+import ChangePasswordDialog from './ChangePasswordDialog'
 import CharacterList from './CharacterList'
+import DeleteAccountDialog from './DeleteAccountDialog'
 import EditProfileDialog from './EditProfileDialog'
 import PlayerCard from './PlayerCard'
 import RecentGames from './RecentGames'
@@ -20,7 +22,11 @@ interface Props {
   onPlay: () => void
   onSessionExpired: () => void
   onLogout: () => void
+  onDeleted: () => void
+  googleClientId?: string
 }
+
+const ROW = 'min-h-14 px-4 text-left text-base font-semibold transition-colors hover:bg-surface-low'
 
 function Section({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
   return (
@@ -34,10 +40,13 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
   )
 }
 
-export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSessionExpired, onLogout }: Props) {
+export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSessionExpired, onLogout, onDeleted, googleClientId }: Props) {
   const [data, setData] = useState<StatsResponse | null>(null)
   const [error, setError] = useState('')
-  const [openDialog, setOpenDialog] = useState<'edit' | null>(null)
+  const [openDialog, setOpenDialog] = useState<'edit' | 'password' | 'delete' | null>(null)
+  const [notice, setNotice] = useState('')
+  const closeDialog = () => setOpenDialog(null)
+  const identity = { googleClientId: user.hasGoogle ? googleClientId : undefined, onClose: closeDialog, onSessionExpired }
 
   const load = useCallback(() => {
     getStats().then(setData, (err: unknown) => {
@@ -114,12 +123,24 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
           </p>
           <button
             type="button"
-            onClick={onLogout}
-            className="min-h-14 px-4 text-left text-base font-semibold text-ink transition-colors hover:bg-surface-low"
+            onClick={() => {
+              setNotice('')
+              setOpenDialog('password')
+            }}
+            className={`${ROW} text-ink`}
           >
+            Đổi mật khẩu
+          </button>
+          <button type="button" onClick={onLogout} className={`${ROW} text-ink`}>
             Đăng xuất
           </button>
+          <button type="button" onClick={() => setOpenDialog('delete')} className={`${ROW} text-danger`}>
+            Xoá tài khoản
+          </button>
         </div>
+        <p aria-live="polite" className="min-h-5 text-sm font-semibold text-emotion-happy">
+          {notice}
+        </p>
       </Section>
 
       {openDialog === 'edit' && (
@@ -127,12 +148,22 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
           user={user}
           onSaved={(next) => {
             onUserChange(next)
-            setOpenDialog(null)
+            closeDialog()
           }}
-          onClose={() => setOpenDialog(null)}
+          onClose={closeDialog}
           onSessionExpired={onSessionExpired}
         />
       )}
+      {openDialog === 'password' && (
+        <ChangePasswordDialog
+          {...identity}
+          onChanged={() => {
+            closeDialog()
+            setNotice('Đã đổi mật khẩu. Các máy khác đã bị đăng xuất.')
+          }}
+        />
+      )}
+      {openDialog === 'delete' && <DeleteAccountDialog {...identity} onDeleted={onDeleted} />}
     </main>
   )
 }

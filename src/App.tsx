@@ -201,6 +201,10 @@ function App() {
     } catch (err) {
       return setAlert(errorMessage(err)) // chưa thoát thật thì không được giả vờ là đã thoát
     }
+    handleSignedOut()
+  }
+
+  function handleSignedOut() {
     forgetGuest()
     setUser(null)
     setCurrentGame(null)
@@ -280,6 +284,8 @@ function App() {
               onPlay={() => goBack({ name: 'pick' })}
               onSessionExpired={handleSessionExpired}
               onLogout={() => void handleLogout()}
+              onDeleted={handleSignedOut}
+              googleClientId={googleClientId}
             />
           )
         )

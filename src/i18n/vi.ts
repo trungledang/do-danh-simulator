@@ -1,0 +1,40 @@
+import type { Dictionary } from './types'
+
+// 15 mã đầu trùng y chữ v2 (LEGACY_REASON_TEXT_VI trong shared/game.ts): test khoá điều này.
+export const vi = {
+  reasons: {
+    SECRET_WISH_HIT: '💡 Chạm đúng điều người ta thầm mong!',
+    RESPONSIBILITY_HIGH: '✓ Nhận lỗi cụ thể',
+    RESPONSIBILITY_PARTIAL: '~ Xin lỗi còn chung chung',
+    EMPATHY_HIGH: '✓ Thấu hiểu cảm xúc',
+    EMPATHY_PARTIAL: '~ Có quan tâm cảm xúc',
+    REPAIR_HIGH: '✓ Bù đắp cụ thể',
+    REPAIR_PARTIAL: '~ Hứa hẹn chung chung',
+    RESPECT_HIGH: '✓ Xưng hô lễ phép',
+    DISRESPECT: '✗ Xưng hô thiếu tôn trọng',
+    EXCUSE: '✗ Viện cớ, đổ lỗi',
+    MINIMIZE: '✗ Coi nhẹ chuyện',
+    CONTEMPT: '✗ Mỉa mai, cãi lại',
+    REPEAT: '✗ Lặp lại ý cũ',
+    TRIGGER: '✗ Chạm đúng điều người ta ghét',
+    INSTANT_BLOCK: '✗ Quá đáng: bị block ngay 🚫',
+    ROBOTIC_TONE: '✗ Nghe như văn mẫu, không giống người nhắn',
+    PREMATURE_REPAIR: '✗ Vội bù đắp khi người ta còn đang giận',
+    TACTICAL_EMPATHY_HIGH: '✓ Gọi đúng cảm xúc của người kia',
+    TACTICAL_EMPATHY_PARTIAL: '~ Có ghi nhận cảm xúc',
+    CLEAR_BOUNDARY_HIGH: '✓ Nói rõ điều mình cần',
+    CLEAR_BOUNDARY_PARTIAL: '~ Nói điều mình cần còn vòng vo',
+    COLLABORATIVE_QUESTION_HIGH: '✓ Hỏi để cùng tìm cách',
+    COLLABORATIVE_QUESTION_PARTIAL: '~ Có hỏi ý người kia',
+    FACE_SAVING: '✓ Giữ thể diện cho người kia',
+    FACE_THREAT: '✗ Làm người kia mất mặt',
+    ATTACK_OR_BLAME: '✗ Công kích, đổ lỗi',
+    DEFENSIVE_EXCUSE: '✗ Phòng thủ, chống chế',
+    PEOPLE_PLEASING: '✗ Nhún nhường quá mức, bỏ điều mình cần',
+    SAFETY_CRISIS: '🆘 Tạm dừng nhập vai để hỏi thăm bạn',
+  },
+  respectByChatLang: {
+    vi: { RESPECT_HIGH: '✓ Xưng hô lễ phép', DISRESPECT: '✗ Xưng hô thiếu tôn trọng' },
+    en: { RESPECT_HIGH: '✓ Giọng điệu tôn trọng', DISRESPECT: '✗ Giọng điệu trịch thượng' },
+  },
+} as const satisfies Dictionary

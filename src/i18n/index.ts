@@ -1,0 +1,24 @@
+import type { ChatLang } from '../../shared/contract'
+import type { ReasonCode } from '../../shared/reasonCodes'
+import { en } from './en'
+import type { Dictionary, UiLang } from './types'
+import { vi } from './vi'
+
+export type { Dictionary, UiLang } from './types'
+
+const DICTIONARIES: Readonly<Record<UiLang, Dictionary>> = { vi, en }
+
+export function getDictionary(lang: UiLang): Dictionary {
+  return DICTIONARIES[lang]
+}
+
+/** Đổi mã lý do (backend) ra nhãn theo ngôn ngữ giao diện; respect đổi nghĩa theo ngôn ngữ cuộc nhắn. */
+export function reasonLabel(code: ReasonCode, { uiLang, chatLang }: { uiLang: UiLang; chatLang: ChatLang }): string {
+  const d = DICTIONARIES[uiLang]
+  if (code === 'RESPECT_HIGH' || code === 'DISRESPECT') return d.respectByChatLang[chatLang][code]
+  return d.reasons[code]
+}
+
+export function reasonLabels(codes: readonly ReasonCode[], langs: { uiLang: UiLang; chatLang: ChatLang }): string[] {
+  return codes.map((c) => reasonLabel(c, langs))
+}

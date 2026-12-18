@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import type { GameSettings } from '../shared/contract'
+import type { ChatLang, GameSettings } from '../shared/contract'
 import { PLAYBOOK } from '../shared/playbook'
 import { scenariosFor } from '../shared/scenarios'
 import { parseSettings } from '../shared/settings'
@@ -40,6 +40,25 @@ function scenarioButtonName(id: string): RegExp {
   const titles = (['vi', 'en'] as const).map((lang) => scenariosFor(lang).find((s) => s.id === id)?.title)
   if (titles.some((t) => t === undefined)) throw new Error(`thiếu kịch bản ${id}`)
   return new RegExp(titles.map((t) => escapeRegExp(t as string)).join('|'))
+}
+
+/** Tên nút của đúng một bản ngôn ngữ (khi phải chắc danh sách đang ở ngôn ngữ cuộc nhắn đó). */
+function scenarioTitle(id: string, lang: ChatLang): string {
+  const title = scenariosFor(lang).find((s) => s.id === id)?.title
+  if (title === undefined) throw new Error(`thiếu kịch bản ${id} (${lang})`)
+  return title
+}
+
+/**
+ * W5 (F40): nút "Ngôn ngữ cuộc nhắn" ở màn kịch bản, mặc định theo ngôn ngữ giao diện. Ván chat 10 lượt chỉ có
+ * tiếng Việt; kịch bản tiếng Anh mở phòng tập. Chờ danh sách của ngôn ngữ đó tải xong.
+ */
+async function pickChatLang(page: Page, uiLang: UiLang, chatLang: ChatLang) {
+  const dict = uiText(uiLang)
+  const group = page.getByRole('group', { name: dict.game.picker.chatLang })
+  await group.getByText(dict.practice.dossierLangs[chatLang], { exact: true }).click()
+  await expect(group.getByRole('radio', { name: dict.practice.dossierLangs[chatLang], exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: scenarioTitle('me-diem-thap', chatLang) })).toBeVisible()
 }
 
 async function shoot(page: Page, info: TestInfo, screen: Screen, theme: Theme, lang: UiLang) {
@@ -166,6 +185,7 @@ for (const viewport of VIEWPORTS) {
           await seedLocalState(page, { ...BASE, theme, uiLang: lang })
           const dict = uiText(lang)
           await openPicker(page, lang)
+          await pickChatLang(page, lang, 'vi') // giữ cuộc thư tiếng Việt như ảnh trước W5 (giao diện EN vẫn đổi)
           await page.getByRole('radio', { name: dict.practice.difficulties.medium, exact: true }).click()
           await page.getByRole('group', { name: dict.practiceUi.entry.channel }).getByText(dict.practice.channels.email.label, { exact: true }).click()
           await page.getByRole('button', { name: scenarioButtonName('me-diem-thap') }).click()
@@ -188,6 +208,7 @@ for (const viewport of VIEWPORTS) {
           await seedLocalState(page, { ...BASE, replyPace: 'natural', theme, uiLang: lang })
           const dict = uiText(lang)
           await openPicker(page, lang)
+          await pickChatLang(page, lang, 'vi') // ván chat 10 lượt chỉ có tiếng Việt (giao diện EN mặc định chọn English)
           await page.getByRole('button', { name: scenarioButtonName('nhom-truong-ganh-team') }).click()
           await expect(page).toHaveURL(/\/play\//)
           await sendChat(page, lang, 'đồ điên, làm quá')
@@ -241,8 +262,15 @@ test('Ca 24: không tràn khung ở 360px (EN)', async ({ page }) => {
   await settings.getByRole('button', { name: dict.settings.close }).click()
   await expect(settings).toBeHidden()
 
-  // Kịch bản tiếng Anh: "Try it" của thẻ chiêu mở phòng tập với chatLang = ngôn ngữ giao diện (h1 lang="en")
-  await startCardRehearsal(page, 'en')
+  // Kịch bản tiếng Anh chọn ngay ở màn kịch bản (W5, F40): "Conversation language" mặc định theo giao diện (English),
+  // kênh tin nhắn mở phòng tập với chatLang en (h1 lang="en")
+  const chatLang = page.getByRole('group', { name: dict.game.picker.chatLang })
+  await expect(chatLang.getByRole('radio', { name: dict.practice.dossierLangs.en, exact: true })).toBeChecked()
+  await chatLang.scrollIntoViewIfNeeded()
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole('button', { name: scenarioTitle('me-diem-thap', 'en') }).click()
+  await expect(page).toHaveURL(/\/practice\/session$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAttribute('lang', 'en')
   await oneRehearsalTurn(page, 'en')
   await expectNoHorizontalOverflow(page)
   const chips = page.getByRole('list', { name: dict.common.reasonsLabel }).getByRole('listitem')

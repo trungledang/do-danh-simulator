@@ -29,7 +29,7 @@ Tên file: `<màn>-<rộng>x<cao>-<light|dark>-<vi|en>.png`, ví dụ `rehearsal
 | `settings` | Bảng Cài đặt ngay sau khi chọn giao diện và ngôn ngữ |
 | `blocked` | Ván chat cũ bị block ("đồ điên"): khung nhập thành thanh khoá |
 
-Kịch bản và lời nhân vật đi theo ngôn ngữ cuộc nhắn, không theo ngôn ngữ giao diện: ở `en`, phòng tập mở từ thẻ chiêu là kịch bản tiếng Anh, còn thư với Mẹ và ván chat bị block vẫn là kịch bản tiếng Việt. Lời nhân vật là chữ của mock (`[mock] …`).
+Kịch bản và lời nhân vật đi theo ngôn ngữ cuộc nhắn, không theo ngôn ngữ giao diện: ở `en`, phòng tập mở từ thẻ chiêu là kịch bản tiếng Anh, còn thư với Mẹ và ván chat bị block chọn rõ "Tiếng Việt" ở nút "Ngôn ngữ cuộc nhắn" của màn chọn (W5, F40; nút này mặc định theo giao diện) nên vẫn là kịch bản tiếng Việt. Lời nhân vật là chữ của mock (`[mock] …`).
 
 ## Mỗi ảnh còn kiểm gì
 
@@ -37,4 +37,4 @@ Kịch bản và lời nhân vật đi theo ngôn ngữ cuộc nhắn, không th
 - Không tràn ngang: `document.documentElement.scrollWidth <= window.innerWidth`.
 - Ở 1280 px: cột chính của phòng tập chat ≤ 600 px, của phòng tập viết thư ≤ 720 px (ván chat cũ 480 px).
 
-Ca 24 (cùng file) kiểm riêng khung 360×740 tiếng Anh: không tràn ngang ở màn chọn, lối vào phòng tập, cài đặt, phòng tập sau một lượt và phân tích sau trận; chip lý do không có chữ chỉ tiếng Việt mới có, không có "dạ/ạ". Ca 24 không lưu ảnh.
+Ca 24 (cùng file) kiểm riêng khung 360×740 tiếng Anh: không tràn ngang ở màn chọn, lối vào phòng tập, cài đặt, phòng tập sau một lượt (mở bằng nút "Conversation language" đang chọn English ở màn chọn) và phân tích sau trận; chip lý do không có chữ chỉ tiếng Việt mới có, không có "dạ/ạ". Ca 24 không lưu ảnh.

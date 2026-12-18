@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test",
     "preview": "vite preview",
-    "adversarial": "tsx scripts/adversarial.ts"
+    "adversarial": "tsx scripts/adversarial.ts",
+    "eval:live": "tsx scripts/evalLive.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

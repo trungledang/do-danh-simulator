@@ -214,6 +214,15 @@ Hợp đồng khoá ở commit `31be383` (`shared/contract.ts` mục "v3.0 W4", 
 
 **Test W4 giao diện:** từ điển VI/EN cùng bộ khoá, không chuỗi rỗng, cùng chỗ điền `{…}` mỗi khoá (`src/i18n/i18n.test.ts`); bộ dò chữ tiếng Việt trong khung giao diện (`src/test/vietnameseChrome.ts`, bỏ qua `data-content` và phần `lang` khác `en`) cho ScenarioPicker, PracticeEntry, SettingsPanel, RehearsalScreen ở English, kèm ca đối chứng tiếng Việt (`src/components/englishUi.test.tsx`); `accountErrors` tiếng Việt trùng y `shared/account.ts`; ngôn ngữ đã lưu đặt `<html lang>` trước lần vẽ đầu; App đổi sang English đổi cả tên hộp cài đặt. Test tiếng Việt cũ giữ nguyên (mặc định `vi`). E2E `e2e/w4-lang.spec.ts` (đổi sang English, tải lại vẫn giữ, đổi về) chờ CI. Tổng `npm run check` sau F67: 98 file, 1347 test (trước F67: 95 file, 1332 test).
 
+### W5 · Red-team, polish · `feat/v3-w5-redteam-polish`
+Bộ ca đối kháng blueprint §7 chạy được ở máy, sửa lỗi nó bắt được, kịch bản đo bằng AI thật, ảnh chụp màn và bảng điểm.
+- [x] F68: bộ ca đối kháng `adversarial/` (7 file theo nhóm, mỗi test mở đầu `Ca NN:`), danh mục một nguồn `adversarial/cases.ts` (nhóm, lớp kiểm code/api/ui/e2e/live, spec e2e, phần chỉ AI thật, chỗ lệch blueprint), đồ nghề chung `adversarial/helpers.ts` (AI giả theo kịch bản, app khách có đồng hồ, cầu nối `fetch` để giao diện thật gọi route thật), môi trường `jsdom-server`. `npm run adversarial` (`scripts/adversarial.ts`) in bảng 25 ca và dòng tổng kết, ghi `adversarial-report.md` (không commit), thoát 1 khi có ca hỏng, test sai tên hay ca không có bằng chứng. Lần chạy ở máy: "Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 4 ca có phần chỉ AI thật mới chứng minh được)". Bảng và cách chạy: `docs/adversarial.md`. Lỗi bắt được và đã sửa, mỗi lỗi một commit: ca 1 (`secretWish` không trích dẫn vẫn +12), ca 11 (lỗi #30 tái phát ở v3: câu xin lỗi bị chấm nhầm khinh miệt bị block ngay), ca 14 (Gemini treo làm lượt treo và khoá phiên không mở: trần 45 giây). Sửa thêm một test giao diện chập chờn (`RehearsalScreen` kênh email giữ thẻ thư đã bị vẽ lại).
+- [x] F69: `npm run eval:live` (`scripts/evalLive.ts`): phần chỉ AI thật của ca 6, 7, 11, 16 qua app và route thật với chuỗi model như server; thiếu `GEMINI_API_KEY`/`GROQ_API_KEY` (hoặc `LLM_MODE=mock`) thì từ chối và in cách chạy; không in key (`redact`). Chưa chạy lần nào (môi trường làm không có key).
+- [ ] F70 🔨 đang làm: ảnh chụp màn 390×844 và 1280×800 sáng/tối VI/EN, không tràn ở 360px (`e2e/screenshots.spec.ts`, ca 24 và 25 phần trình duyệt).
+- [ ] F71 🔨 đang làm: bảng điểm (scorecard).
+
+**Test W5:** 50 test đối kháng (ca 1–25) và 12 test cho hai script (đếm bằng chứng, mã thoát, đọc báo cáo Vitest, file không nạp được, tên test sai; `eval:live` từ chối khi thiếu key, không in key kể cả khi lỗi nhà cung cấp chép lại key, mỗi ca 🔑 có đúng một phép đo, ảnh PNG mẫu hợp lệ), cùng 3 test cho ba lỗi đã sửa. Tổng `npm run check`: 107 file, 1412 test (đầu W5: 98 file, 1347 test). Chỉ AI giả: không ca nào được đo bằng AI thật.
+
 ---
 
 # v2: Tài khoản, hồ sơ, cài đặt

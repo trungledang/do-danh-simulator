@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import type { ChatMessage, ImportResponse, RehearsalMode, RehearsalState } from '../../../shared/contract'
 import { ApiRequestError, errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
@@ -16,6 +16,8 @@ interface Props {
   onSessionExpired: () => void
   /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
   defaultMode?: RehearsalMode
+  /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
+  settingsButton?: ReactNode
 }
 
 type Step = 'pick' | 'mask' | 'paste'
@@ -25,7 +27,7 @@ const TEXT_MAX = 4000
 const PRIVACY_LINE = 'Ảnh chỉ gửi qua AI để đọc ngữ cảnh, không lưu trên server của Dỗ Dành.'
 
 /** 7A: nhập ảnh chụp đoạn chat (che thông tin riêng trước khi gửi) hoặc dán chữ, rồi xác nhận trước khi tập. */
-export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode }: Props) {
+export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode, settingsButton }: Props) {
   const fileId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('pick')
@@ -106,7 +108,7 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Nhập đoạn chat thật" backLabel="Quay lại chọn kịch bản" onBack={onBack} />
+      <ScreenHeader title="Nhập đoạn chat thật" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
 
       {step !== 'paste' && (
         <p className="rounded-card bg-surface-low px-4 py-3 text-sm text-ink">

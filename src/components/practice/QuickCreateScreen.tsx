@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { DOSSIER_LIMITS, type DossierInput, type RehearsalChannel, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
@@ -18,13 +18,15 @@ interface Props {
   onSessionExpired: () => void
   /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
   defaultMode?: RehearsalMode
+  /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
+  settingsButton?: ReactNode
 }
 
 const TEXT_MIN = 5
 const TEXT_MAX = 300
 
 /** Tạo nhanh nhân vật từ một dòng mô tả (khách cũng dùng được), xem lại, sửa rồi vào tập. */
-export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
+export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode = 'ranked', settingsButton }: Props) {
   const [description, setDescription] = useState('')
   const [draft, setDraft] = useState<DossierInput | null>(null)
   const [opening, setOpening] = useState('')
@@ -83,7 +85,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Tạo nhanh bằng một câu" backLabel="Quay lại chọn kịch bản" onBack={onBack} />
+      <ScreenHeader title="Tạo nhanh bằng một câu" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
 
       <form onSubmit={handleDraft} className="flex flex-col gap-3">
         <CountedField

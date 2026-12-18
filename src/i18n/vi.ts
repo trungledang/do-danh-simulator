@@ -111,5 +111,14 @@ export const vi = {
     historyTurns: '{turns} lượt',
     historyStatuses: { playing: 'Đang dở', won: 'Đã nguôi', lost: 'Chưa nguôi', halted_safety: 'Đã tạm dừng' },
     transcriptLabel: 'Cuộc trò chuyện lưu trên máy',
+    panicButton: 'Xoá sạch',
+    panicLabel: 'Xoá sạch dữ liệu trên máy này',
+    panicTitle: 'Xoá sạch dữ liệu trên máy này?',
+    panicDescription:
+      'Xoá lịch sử luyện tập trong trình duyệt này, cài đặt và lựa chọn lưu trên máy, rồi về màn đầu. Không hoàn tác được. Tài khoản và phiên đã lưu trên server không bị đụng tới; muốn rời hẳn thì đăng xuất.',
+    panicConfirm: 'Xoá sạch',
+    panicCancel: 'Giữ lại',
+    panicDone: 'Đã xoá sạch dữ liệu luyện tập trên máy này.',
+    panicFailed: 'Đã xoá cài đặt trên máy nhưng chưa xoá được kho lịch sử. Thử lại, hoặc xoá dữ liệu trang trong cài đặt trình duyệt.',
   },
 } as const satisfies Dictionary

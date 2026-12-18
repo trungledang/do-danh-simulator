@@ -1,3 +1,4 @@
+import { labVi } from './lab.vi'
 import type { Dictionary } from './types'
 
 // 15 mã đầu trùng y chữ v2 (LEGACY_REASON_TEXT_VI trong shared/game.ts): test khoá điều này.
@@ -121,4 +122,5 @@ export const vi = {
     panicDone: 'Đã xoá sạch dữ liệu luyện tập trên máy này.',
     panicFailed: 'Đã xoá cài đặt trên máy nhưng chưa xoá được kho lịch sử. Thử lại, hoặc xoá dữ liệu trang trong cài đặt trình duyệt.',
   },
+  lab: labVi,
 } as const satisfies Dictionary

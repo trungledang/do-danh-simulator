@@ -75,7 +75,7 @@ describe('bắt đầu và chơi tiếp', () => {
     expect(current).toMatchObject({ gameId: game.gameId, score: turn.body.score, turnsUsed: 1 })
     expect(current!.history.slice(1)).toEqual([
       { role: 'user', text: SORRY },
-      { role: 'partner', text: 'Hừ', reasons: turn.body.reasons },
+      { role: 'partner', text: 'Hừ', reasons: turn.body.reasons, reasonCodes: turn.body.reasonCodes },
     ])
   })
 })

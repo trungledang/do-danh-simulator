@@ -36,6 +36,8 @@ describe('POST /api/turn', () => {
     // 24 × hệ số tiếp nhận 0.8 (điểm 30..69) = 19.2 → 19
     expect(res.body).toMatchObject({ reply: 'Hừ, được rồi', delta: 19, score: 69, emotion: 'sulky', status: 'playing' })
     expect(res.body.reasons).toContain('✓ Nhận lỗi cụ thể')
+    // v3.0 W0: cùng lý do nhưng dạng mã, FE tự dịch theo ngôn ngữ
+    expect(res.body.reasonCodes).toEqual(['RESPONSIBILITY_HIGH', 'EMPATHY_HIGH', 'REPAIR_HIGH', 'RESPECT_HIGH'])
     expect(res.body.secretWish).toBeUndefined() // đang chơi thì KHÔNG lộ
 
     const req = calls[0]
@@ -58,6 +60,7 @@ describe('POST /api/turn', () => {
     const res = await post(llm, { ...valid, score: 80 })
     expect(res.body).toMatchObject({ score: 0, delta: -80, status: 'lost' })
     expect(res.body.reasons).toContain('✗ Quá đáng: bị block ngay 🚫')
+    expect(res.body.reasonCodes).toEqual(['MINIMIZE', 'CONTEMPT', 'INSTANT_BLOCK'])
   })
 
   it('kịch bản khó trừ nặng hơn kịch bản vừa', async () => {

@@ -67,6 +67,7 @@
   --animate-delta-float: delta-float 600ms ease-out forwards;
   --animate-message-in: message-in 320ms ease-out backwards;
   --animate-sheet-in: sheet-in 220ms ease-out;
+  --animate-drawer-in: drawer-in 220ms ease-out;
   --animate-confetti: confetti-fall 1800ms ease-in forwards;
 
   @keyframes delta-float {
@@ -98,6 +99,12 @@
   @keyframes sheet-in {
     0% {
       transform: translateY(100%);
+    }
+  }
+
+  @keyframes drawer-in {
+    0% {
+      transform: translateX(100%);
     }
   }
 

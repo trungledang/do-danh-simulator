@@ -16,9 +16,17 @@ export const PHO_BO: RegisterRequest = {
 
 /** App với DB trong bộ nhớ, hộp thư giả và đồng hồ chỉnh được. */
 export function createTestApp(
-  opts: { llm?: Llm; isSecure?: boolean; aiLimitsPerMinute?: AiLimits; google?: GoogleVerifier; vision?: VisionLlm | null } = {},
+  opts: {
+    llm?: Llm
+    isSecure?: boolean
+    aiLimitsPerMinute?: AiLimits
+    google?: GoogleVerifier
+    vision?: VisionLlm | null
+    /** file DB tạm thay cho DB trong bộ nhớ, để test mở kết nối thứ hai và đếm dòng trực tiếp (F63) */
+    dbPath?: string
+  } = {},
 ) {
-  const store = createSqliteStore(':memory:')
+  const store = createSqliteStore(opts.dbPath ?? ':memory:')
   const inbox: Mail[] = []
   const clock = { now: 1_800_000_000_000 }
   const mail = { isBroken: false }

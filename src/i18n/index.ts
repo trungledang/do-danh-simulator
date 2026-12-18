@@ -5,6 +5,7 @@ import type { Dictionary, UiLang } from './types'
 import { vi } from './vi'
 
 export type { Dictionary, UiLang } from './types'
+export type { LabDictionary } from './labTypes'
 
 const DICTIONARIES: Readonly<Record<UiLang, Dictionary>> = { vi, en }
 
@@ -33,3 +34,5 @@ export const practiceText = (lang: UiLang = 'vi') => DICTIONARIES[lang].practice
 
 /** W4: chữ giao diện chung (màn chat, cài đặt, kho riêng tư) theo ngôn ngữ giao diện. */
 export const uiText = (lang: UiLang = 'vi') => DICTIONARIES[lang]
+/** Từ điển của phòng phân tích tâm lý (v3.0 W4): thẻ chiêu, phân tích sau trận, sổ tay. */
+export const labText = (lang: UiLang = 'vi') => DICTIONARIES[lang].lab

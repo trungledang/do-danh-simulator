@@ -1,5 +1,6 @@
 import type { ChatLang, CommStyle, GameSettings, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, RehearsalStatus, XRayKind, XRayTone } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
+import type { LabDictionary } from './labTypes'
 
 // Từ điển giao diện (v3.0 W0, blueprint §5 tầng 1). Mỗi ngôn ngữ là một object `satisfies Dictionary`,
 // thiếu khoá nào TypeScript báo lỗi ngay khi build.
@@ -78,4 +79,6 @@ export interface Dictionary {
     panicDone: string
     panicFailed: string
   }
+  /** v3.0 W4 (F66): phòng phân tích tâm lý, thẻ chiêu, sổ tay (src/i18n/labTypes.ts) */
+  lab: LabDictionary
 }

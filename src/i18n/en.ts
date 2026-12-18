@@ -1,3 +1,4 @@
+import { labEn } from './lab.en'
 import type { Dictionary } from './types'
 
 // Viết trực tiếp bằng tiếng Anh, không dịch từng chữ. "Respect" ở tiếng Anh là giọng điệu, không phải "dạ/ạ".
@@ -121,4 +122,5 @@ export const en = {
     panicDone: 'Practice data on this device has been wiped.',
     panicFailed: 'Settings on this device were wiped but the history store was not. Try again, or clear site data in your browser settings.',
   },
+  lab: labEn,
 } as const satisfies Dictionary

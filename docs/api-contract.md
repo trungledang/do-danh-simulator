@@ -170,3 +170,7 @@ Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W4"), giới hạn ở 
   - Gửi AI: mỗi tin cắt còn 200..600 ký tự theo ngân sách cả trận (~9000 ký tự); câu trả về vẫn là nguyên văn.
 - **Thẻ chiêu 30 giây** là nội dung tĩnh (`shared/playbook.ts`), không có route.
 - **Sổ tay** chỉ cho người đã đăng nhập; `dossierId` phải là hồ sơ của chính người đó.
+  - Kiểm `NoteInput`: `kind` trong `phrase|insight|playbook_pin`; `title` gộp khoảng trắng, trim, 1..80 ký tự; `content` trim (giữ xuống dòng), 1..600; `tags` thiếu = `[]`, mỗi thẻ trim 1..24, thẻ trùng (không phân biệt hoa thường) bị bỏ, sau khi bỏ trùng tối đa 5. Ký tự điều khiển và ký tự định hướng bị bỏ. Sai thì 400.
+  - `dossierId` thiếu hay `null` = ghi chú chung; chuỗi mà không phải hồ sơ của mình thì 404. POST khi đã có 200 ghi chú thì 409. PUT/DELETE ghi chú của người khác hay không có thì 404 (PUT trả 404 trước khi kiểm body).
+  - `GET ?dossierId=` chỉ trả ghi chú về người quen đó (id lạ thì danh sách rỗng, `dossierId=` rỗng thì 400). Thứ tự: mới sửa trước.
+  - Xoá hồ sơ người quen thì ghi chú về người đó bị xoá theo (khoá ngoại `ON DELETE CASCADE`); xoá tài khoản thì mất hết sổ tay.

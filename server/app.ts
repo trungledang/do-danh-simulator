@@ -17,6 +17,7 @@ import { createImportRoutes, SCREENSHOT_PATH } from './contacts/importRoutes'
 import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
+import { createNoteRoutes } from './notes/noteRoutes'
 import { createPresendRoutes } from './presend/presendRoutes'
 import { createRateLimiter } from './rateLimiter'
 import { AUTOPSY_PATH, createAutopsyRoutes } from './rehearsal/autopsyRoutes'
@@ -144,6 +145,8 @@ export function createApp(deps: AppDeps) {
   )
   // Kiểm tra trước khi gửi (v3.0 W3, F58): khách dùng được, cùng cổng chống spam và hạn mức ngày.
   app.use('/api/presend', createPresendRoutes({ llm: deps.llm, account, entitlements, limits }))
+  // Sổ tay (v3.0 W4, F62): chỉ người đã đăng nhập, không gọi AI.
+  app.use('/api/notes', createNoteRoutes({ account, now }))
   app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
 
   app.use(handleError)

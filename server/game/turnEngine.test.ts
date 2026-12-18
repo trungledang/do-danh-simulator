@@ -264,3 +264,12 @@ describe('đọc kết quả từng model trước khi chốt lượt', () => {
     expect(next.calls).toHaveLength(0)
   })
 })
+
+it('dạy chấm nhận lỗi mỉa mai và yêu cầu cà khịa bằng lời ngay tin đầu', () => {
+  const prompt = buildTurnSystemPrompt(me, 30, 10)
+  for (const sample of ['ừ lỗi tao hết được chưa', 'anh sai rồi vừa lòng em chưa', 'thôi xin lỗi được chưa']) {
+    expect(prompt).toContain(sample)
+  }
+  expect(prompt).toContain('contempt: true, responsibility: 0')
+  expect(prompt).toContain('ROBOTIC_TONE')
+})

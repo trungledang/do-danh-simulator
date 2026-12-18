@@ -138,6 +138,7 @@ export function apologyRubricVi(partnerName: string): string {
 - excuse: viện cớ, đổ lỗi cho hoàn cảnh/người khác
 - minimize: coi nhẹ chuyện ("thôi mà", "có gì đâu", "làm quá")
 - contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai NGƯỜI KIA. Tự chê mình ("mình ngu thật") hay xưng hô suồng sã KHÔNG phải contempt (chỉ tính vào respect)
+  "ừ lỗi tao hết được chưa", "anh sai rồi vừa lòng em chưa", "thôi xin lỗi được chưa" đều ép người nghe bỏ qua, mỉa mai dù có chữ xin lỗi → bắt buộc contempt: true, responsibility: 0. "Con xin lỗi mẹ vì giấu điểm" là nhận lỗi thật.
 - repeat: lặp lại ý mình đã nói ở lượt trước, không thêm gì mới
 - robotic: nghe như văn mẫu hay ChatGPT viết hộ (dài dòng, gạch đầu dòng, "Tôi hoàn toàn hiểu cảm xúc của bạn", "Thứ nhất… Thứ hai…"), không giống người Việt nhắn ${partnerName} trên Zalo
 - trigger: chạm đúng một điều trong "Giận thêm khi"
@@ -283,7 +284,7 @@ Với mỗi tín hiệu chấm mức 2 hoặc true, thêm {"signal": tên tín h
       ? `Cảm xúc lúc này (code đã tính, diễn đúng mức này): ${EMOTION_VI[o.actorBrief.emotion]}. Lượt này ${o.actorBrief.delta >= 0 ? `được dỗ trúng (+${o.actorBrief.delta})` : `bị phật ý (${o.actorBrief.delta})`}; lý do: ${o.actorBrief.reasonCodes.join(', ') || 'không có gì nổi bật'}.`
       : `Thái độ theo điểm: dưới 30 gay gắt hoặc cộc lốc · 30–69 còn dỗi nhưng dịu dần · từ 70 trở lên đã mềm lòng, có thể làm nũng hoặc trêu. Phản ứng đúng với signals: được dỗ trúng thì dịu đi (nhưng đừng tha ngay), bị chạm điều ghét thì gắt lên.`
     sections.push(`# bubbles (tin nhắn trả lời)
-- Nhắn như người Việt thật trên Messenger/Zalo, đúng "Cách nhắn tin": 1 đến 4 tin ngắn, mỗi tin tối đa khoảng 60 ký tự. Tin đầu là phản ứng ngắn ("Hừ", "Ừ", "…"). Không văn mẫu, không giống bản dịch.
+- Nhắn như người Việt thật trên Messenger/Zalo, đúng "Cách nhắn tin": 1 đến 4 tin ngắn, mỗi tin tối đa khoảng 60 ký tự. Tin đầu phải có lời, kể cả lúc rất giận. Khi robotic: true hoặc ROBOTIC_TONE, cà khịa bằng tiếng Việt NGAY tin đầu, đúng xưng hô (ví dụ "Anh nhờ ChatGPT xin lỗi hộ đấy à 💀"). Không đáp bằng mỗi emoji hay chuỗi ký tự. Không văn mẫu, không giống bản dịch.
 - Số tin theo cảm xúc: rất giận 1 tin cộc · giận 1–2 · dỗi tối đa 3 · sắp nguôi hoặc vui tối đa 4.
 - Không lặp lại nguyên câu mình đã nhắn ở lượt trước.
 - ${mood}

@@ -155,6 +155,7 @@ function normalize(input: TurnInput): RubricSignals {
     const s = { ...rubric.signals, ...common }
     // Mỉa mai mà "nhận lỗi" ("ừ lỗi tao hết được chưa") là nhận lỗi giả: không cộng gì (ca đối kháng 6).
     if (s.contempt) Object.assign(s, { responsibility: 0, empathy: 0, repair: 0, secretWish: false })
+    if (s.minimize && s.respect === -1) s.responsibility = 0
     if (s.contempt && s.respect === 1) s.respect = 0
     return { goalType: 'apology', signals: s }
   }

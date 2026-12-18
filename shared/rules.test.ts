@@ -42,7 +42,7 @@ describe('tương thích v2: rubric xin lỗi, chế độ classic', () => {
     expect(REASON_DIFFICULTY.hard).toMatchObject({ startScore: 25, gain: 0.85, pain: 1.3 })
   })
 
-  it('500 bộ tín hiệu ngẫu nhiên không mỉa mai: delta, trạng thái và mã lý do y như v2 (ngoài vùng khoá pha của mức khó)', () => {
+  it('500 bộ tín hiệu ngẫu nhiên: so v2 sau khi loại nhận lỗi giả (ngoài vùng khoá pha của mức khó)', () => {
     const r = lcg(42)
     const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)]
     for (let i = 0; i < 500; i++) {
@@ -62,9 +62,11 @@ describe('tương thích v2: rubric xin lỗi, chế độ classic', () => {
       const score = Math.floor(r() * 99) + 1
       const turnsUsed = Math.floor(r() * 10)
       const out = resolveTurn(apology(sig, { difficulty, score, turnsUsed }))
-      expect(out.delta).toBe(computeDelta(sig, score, difficulty))
+      // Chỉ phần nhận lỗi giả thay đổi so với v2. So cả 500 mẫu với tín hiệu đã hiệu chỉnh.
+      const expected = sig.minimize && sig.respect === -1 ? { ...sig, responsibility: 0 as const } : sig
+      expect(out.delta).toBe(computeDelta(expected, score, difficulty))
       expect(out.status).toBe(getStatus(out.score, turnsUsed + 1))
-      expect(out.reasonCodes).toEqual(buildReasonCodes(sig))
+      expect(out.reasonCodes).toEqual(buildReasonCodes(expected))
     }
   })
 })
@@ -275,4 +277,12 @@ describe('kênh email (W3, F56)', () => {
     expect(mail).toBe(Math.round(8 * 0.8 * EMAIL_SCORING.gain))
     expect(chat).toBe(Math.round(8 * 0.8))
   })
+})
+
+it('coi nhẹ kèm hỗn không được cộng nhận lỗi, từng dấu hiệu riêng thì giữ', () => {
+  for (const [minimize, respect, responsibility] of [[true, -1, 0], [true, 0, 2], [false, -1, 2]] as const) {
+    const out = resolveTurn(apology({ responsibility: 2, minimize, respect }))
+    expect(out.effective.signals).toMatchObject({ responsibility })
+    expect(out.reasonCodes.includes('RESPONSIBILITY_HIGH')).toBe(responsibility === 2)
+  }
 })

@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me, RehearsalState, SavedGame, Scenario } from '../shared/contract'
+import { PLAYBOOK } from '../shared/playbook'
 import { DEFAULT_SETTINGS } from '../shared/settings'
 import { computeStats } from '../shared/stats'
 import App from './App'
@@ -23,6 +24,7 @@ const scenario: Scenario = {
 }
 vi.mock('./lib/api')
 vi.mock('./lib/rehearsalApi')
+vi.mock('./lib/labApi')
 const won = {
   reply: 'Thôi được rồi, mẹ tha.',
   delta: 30,
@@ -662,3 +664,68 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
   })
 })
+
+describe('phòng phân tích tâm lý (W4)', () => {
+  const card = PLAYBOOK[0]
+  const guestState: RehearsalState = {
+    token: 't0',
+    memory: [],
+    scenarioId: card.scenarioId,
+    partnerName: 'Linh',
+    chatLang: 'vi',
+    mode: 'ranked',
+    goalType: card.goalType,
+    channel: 'chat',
+    difficulty: 'hard',
+    score: 20,
+    emotion: 'furious',
+    patience: 8,
+    patienceMax: 8,
+    turnIndex: 0,
+    status: 'playing',
+    isEphemeral: true,
+    opening: 'về rồi đấy à',
+  }
+
+  it('khách mở "Thẻ chiêu 30 giây" ở màn chọn, "Thử áp dụng" mở phòng tập với kịch bản và mục tiêu của thẻ, có mẹo ẩn được', async () => {
+    rememberGuest()
+    vi.mocked(startRehearsal).mockResolvedValue(guestState)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /thẻ chiêu 30 giây/i }))
+    const sheet = screen.getByRole('dialog', { name: 'Thẻ chiêu 30 giây' })
+    await userEvent.click(within(sheet).getByRole('button', { name: `Thử áp dụng: ${card.vi.title}` }))
+    expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: card.scenarioId, goalType: card.goalType, mode: 'ranked', channel: 'chat', chatLang: 'vi' })
+    expect(await screen.findByText('về rồi đấy à')).toBeInTheDocument()
+    expect(location.pathname).toBe('/practice/session')
+    expect(screen.queryByRole('dialog', { name: 'Thẻ chiêu 30 giây' })).not.toBeInTheDocument()
+    const tip = screen.getByRole('complementary', { name: 'Chiêu đang tập' })
+    expect(tip).toHaveTextContent(card.vi.good)
+    await userEvent.click(within(tip).getByRole('button', { name: 'Ẩn chiêu đang tập' }))
+    expect(screen.queryByRole('complementary', { name: 'Chiêu đang tập' })).not.toBeInTheDocument()
+  })
+
+  it('đang tập dở mà mở thẻ chiêu từ công cụ: hỏi lại trước khi sang phiên mới', async () => {
+    rememberGuest()
+    const other = PLAYBOOK[3]
+    vi.mocked(startRehearsal).mockResolvedValueOnce(guestState).mockResolvedValueOnce({ ...guestState, scenarioId: other.scenarioId, partnerName: 'Mẹ', opening: 'Giải thích ngay' })
+    vi.mocked(postRehearsalTurn).mockResolvedValue({ ...guestState, token: 't1', reply: 'Ừ.', bubbles: [], delta: 5, score: 25, turnIndex: 1, reasonCodes: [] })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /thẻ chiêu 30 giây/i }))
+    await userEvent.click(screen.getByRole('button', { name: `Thử áp dụng: ${card.vi.title}` }))
+    await sayTo('Anh xin lỗi em')
+    expect(await screen.findByText('Ừ.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Công cụ tập' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Công cụ tập' })).getByRole('button', { name: /thẻ chiêu 30 giây/i }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Thẻ chiêu 30 giây' })).getByRole('button', { name: `Thử áp dụng: ${other.vi.title}` }))
+    const confirm = screen.getByRole('dialog', { name: 'Sang phiên mới để thử chiêu này?' })
+    expect(confirm).toHaveTextContent('Phiên đang tập không được lưu')
+    expect(startRehearsal).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Sang phiên mới' }))
+    expect(await screen.findByText('Giải thích ngay')).toBeInTheDocument()
+    expect(startRehearsal).toHaveBeenLastCalledWith(expect.objectContaining({ scenarioId: other.scenarioId, goalType: 'difficult_talk' }))
+    expect(screen.getByRole('complementary', { name: 'Chiêu đang tập' })).toHaveTextContent(other.vi.title)
+    expect(screen.queryByText('Ừ.')).not.toBeInTheDocument()
+  })
+})
+

@@ -32,4 +32,13 @@ describe('PracticeEntry', () => {
     await userEvent.click(row)
     expect(onPresend).toHaveBeenCalledOnce()
   })
+
+  it('W4: có lối vào "Thẻ chiêu 30 giây" kèm một dòng giải thích', async () => {
+    const onPlaybook = vi.fn()
+    render(<PracticeEntry isLoggedIn={false} onQuickCreate={() => {}} onImport={() => {}} onPeople={() => {}} onPresend={() => {}} onPlaybook={onPlaybook} />)
+    const row = screen.getByRole('button', { name: /thẻ chiêu 30 giây/i })
+    expect(row).toHaveTextContent('Một câu sai, một câu đỉnh, học trong nửa phút')
+    await userEvent.click(row)
+    expect(onPlaybook).toHaveBeenCalledOnce()
+  })
 })

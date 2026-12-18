@@ -1,5 +1,5 @@
 import type { GameSettings } from '../../../shared/contract'
-import { fill, uiText } from '../../i18n'
+import { fill, labText, uiText, type UiLang } from '../../i18n'
 import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
@@ -12,14 +12,20 @@ interface Props {
   onPresend: () => void
   /** W4 (F65): có phiên tập lưu trên máy này thì thêm hàng "Lịch sử luyện tập trên máy này" */
   localHistory?: { count: number; ttlHours: GameSettings['localTtlHours']; onOpen: () => void }
+  /** v3.0 W4: mở Sheet "Thẻ chiêu 30 giây" */
+  onPlaybook?: () => void
+  uiLang?: UiLang
 }
 
 const ROW =
   'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary'
 
 /** Lối vào phòng tập v3 ở màn chọn kịch bản: một khối nhẹ, không tranh điểm nhấn với thẻ kịch bản. */
-export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory }: Props) {
-  const dict = uiText(useUiLang())
+export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory, onPlaybook, uiLang: uiLangProp }: Props) {
+  const contextLang = useUiLang()
+  const uiLang = uiLangProp ?? contextLang
+  const dict = uiText(uiLang)
+  const lab = labText(uiLang)
   const rows = [
     { emoji: '✍️', title: 'Tạo nhanh bằng một câu', hint: 'Tả người đó là ai, đang giận vì gì', onClick: onQuickCreate },
     { emoji: '📸', title: 'Nhập ảnh chụp đoạn chat', hint: 'Tập tiếp đúng cuộc nói chuyện đang dở', onClick: onImport },
@@ -35,6 +41,7 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
           },
         ]
       : []),
+    ...(onPlaybook ? [{ emoji: '🃏', title: lab.playbook.entryTitle, hint: lab.playbook.entryHint, onClick: onPlaybook }] : []),
   ]
   return (
     <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">

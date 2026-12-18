@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { ChatMessage, Me, RehearsalState, SavedGame, Scenario } from '../shared/contract'
+import type { ChatMessage, Me, PlaybookCard, RehearsalState, SavedGame, Scenario } from '../shared/contract'
 import { findScenario } from '../shared/scenarios'
 import AuthScreen from './components/auth/AuthScreen'
 import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
 import ConfirmDialog from './components/ConfirmDialog'
 import PeopleScreen from './components/dossier/PeopleScreen'
+import PlaybookSheet from './components/lab/PlaybookSheet'
 import PlayerBadge from './components/PlayerBadge'
 import ImportScreen from './components/practice/ImportScreen'
 import LocalHistorySheet from './components/practice/LocalHistorySheet'
@@ -44,7 +45,7 @@ type Screen =
   | { name: 'result'; scenario: Scenario; result: GameResult }
   // v3.0 W2: phòng tập với người thật
   | { name: 'quick' | 'import' | 'people' }
-  | { name: 'rehearsal'; start: RehearsalStart; context?: ChatMessage[]; round: number }
+  | { name: 'rehearsal'; start: RehearsalStart; context?: ChatMessage[]; round: number; tip?: PlaybookCard }
   // v3.0 W3: kiểm tra tin trước khi gửi
   | { name: 'presend' }
 
@@ -73,6 +74,7 @@ function App() {
   const [alert, setAlert] = useState('')
   const { settings, changeSettings, resetLocalSettings, hasSaveError } = useSettings(user)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isPlaybookOpen, setIsPlaybookOpen] = useState(false) // v3.0 W4: thẻ chiêu mở từ màn chọn kịch bản
   const [needsTutorial, setNeedsTutorial] = useState(() => readLocal(TUTORIAL_SEEN_KEY) === null)
   /** W4 (F65): số phiên tập lưu trên máy (kho riêng tư) và tấm đọc lại */
   const [localHistoryCount, setLocalHistoryCount] = useState(0)
@@ -95,6 +97,7 @@ function App() {
     setScenarioToConfirm(null)
     setIsSettingsOpen(false)
     setIsHistoryOpen(false)
+    setIsPlaybookOpen(false)
     setScreen(next)
     const route = toRoute(next)
     if (route) setAddress(route, isReplacing)
@@ -236,10 +239,19 @@ function App() {
   }
 
   /** Vào phòng tập. Từ tạo nhanh, nhập ảnh thì thay màn đó (Back về màn chọn); từ người quen thì Back về danh sách. */
-  function openRehearsal(state: RehearsalState, context?: ChatMessage[]) {
+  function openRehearsal(state: RehearsalState, context?: ChatMessage[], tip?: PlaybookCard) {
     hasUnsavedGame.current = false
     const isReplacing = screen.name === 'quick' || screen.name === 'import'
-    open({ name: 'rehearsal', start: { state, opening: state.opening ?? '' }, context, round: nextRound() }, isReplacing)
+    open({ name: 'rehearsal', start: { state, opening: state.opening ?? '' }, context, round: nextRound(), tip }, isReplacing)
+  }
+
+  /**
+   * v3.0 W4: "Thử áp dụng" một thẻ chiêu: cùng đường với kịch bản có sẵn ở phòng tập (startRehearsal theo scenarioId),
+   * mục tiêu của thẻ, ngôn ngữ cuộc nhắn theo ngôn ngữ giao diện (bản EN của thẻ đi với kịch bản EN). Lỗi ném lại cho Sheet báo.
+   */
+  async function tryPlaybookCard(card: PlaybookCard) {
+    const state = await startRehearsal({ scenarioId: card.scenarioId, goalType: card.goalType, mode: 'ranked', channel: 'chat', chatLang: settings.uiLang })
+    openRehearsal(state, undefined, card)
   }
 
   const handleRehearsalUnsaved = useCallback((hasUnsaved: boolean) => {
@@ -401,6 +413,8 @@ function App() {
                 onPeople={() => open({ name: 'people' })}
                 onPresend={() => open({ name: 'presend' })}
                 localHistory={{ count: localHistoryCount, ttlHours, onOpen: () => setIsHistoryOpen(true) }}
+                onPlaybook={() => setIsPlaybookOpen(true)}
+                uiLang={settings.uiLang}
               />
             }
           />
@@ -490,6 +504,8 @@ function App() {
             onBack={() => (hasUnsavedGame.current ? setIsLeavingGame(true) : leaveGame())}
             isLoggedIn={user !== null}
             uiLang={settings.uiLang}
+            tip={screen.tip}
+            onTryCard={tryPlaybookCard}
           />
         )
       case 'result':
@@ -548,6 +564,9 @@ function App() {
         </p>
       )}
       {isHistoryOpen && <LocalHistorySheet ttlHours={ttlHours} onClose={() => setIsHistoryOpen(false)} />}
+      {isPlaybookOpen && screen.name === 'pick' && (
+        <PlaybookSheet uiLang={settings.uiLang} isLoggedIn={user !== null} onTry={tryPlaybookCard} onClose={() => setIsPlaybookOpen(false)} />
+      )}
       {isLeavingGame && (
         screen.name === 'rehearsal' ? (
           <ConfirmDialog

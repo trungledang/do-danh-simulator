@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { ChatMessage, Me, PlaybookCard, RehearsalState, SavedGame, Scenario } from '../shared/contract'
+import type { ChatLang, ChatMessage, Me, PlaybookCard, RehearsalChannel, RehearsalState, SavedGame, Scenario } from '../shared/contract'
 import { findScenario } from '../shared/scenarios'
 import AuthScreen from './components/auth/AuthScreen'
 import WelcomeScreen from './components/auth/WelcomeScreen'
@@ -80,6 +80,8 @@ function App() {
   const { settings, changeSettings, resetLocalSettings, hasSaveError } = useSettings(user)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isPlaybookOpen, setIsPlaybookOpen] = useState(false) // v3.0 W4: thẻ chiêu mở từ màn chọn kịch bản
+  /** W5 (F40): ngôn ngữ cuộc nhắn chọn ở màn kịch bản, giữ trong phiên này; null = theo ngôn ngữ giao diện */
+  const [pickerChatLang, setPickerChatLang] = useState<ChatLang | null>(null)
   const [needsTutorial, setNeedsTutorial] = useState(() => readLocal(TUTORIAL_SEEN_KEY) === null)
   /** W4 (F65): số phiên tập lưu trên máy (kho riêng tư) và tấm đọc lại */
   const [localHistoryCount, setLocalHistoryCount] = useState(0)
@@ -231,6 +233,7 @@ function App() {
     setIsLeavingGame(false)
     hasUnsavedGame.current = false
     lastResult.current = null
+    setPickerChatLang(null)
     // Khách: lựa chọn "chơi khách" cũng bị xoá nên về màn chào (nếu có tài khoản), như lần đầu mở app.
     open({ name: !user && hasAccounts ? 'welcome' : 'pick' }, true)
     resetLocalSettings()
@@ -316,20 +319,29 @@ function App() {
     }
   }
 
-  /** v3.0 W3: kịch bản có sẵn ở kênh email là một phiên tập (khách cũng được), không phải ván chat 10 lượt. */
-  const isStartingEmail = useRef(false)
-  async function playEmail(scenario: Scenario) {
-    if (isStartingEmail.current) return
-    isStartingEmail.current = true
+  /**
+   * Kịch bản có sẵn mở trong phòng tập (khách cũng được), không phải ván chat 10 lượt: kênh email (v3.0 W3), và
+   * kịch bản tiếng Anh ở cả hai kênh (W5, F40: ván do server giữ chỉ có tiếng Việt). `chatLang` chỉ gửi khi kịch bản có.
+   */
+  const isStartingRehearsal = useRef(false)
+  async function playRehearsal(scenario: Scenario, channel: RehearsalChannel) {
+    if (isStartingRehearsal.current) return
+    isStartingRehearsal.current = true
     setAlert('')
     try {
-      const state = await startRehearsal({ scenarioId: scenario.id, difficulty: scenario.difficulty, mode: settings.defaultMode, channel: 'email' })
+      const state = await startRehearsal({
+        scenarioId: scenario.id,
+        difficulty: scenario.difficulty,
+        mode: settings.defaultMode,
+        channel,
+        ...(scenario.chatLang && { chatLang: scenario.chatLang }),
+      })
       openRehearsal(state)
     } catch (err) {
       if (hasStatus(err, 401)) handleSessionExpired()
       else setAlert(errorMessage(err))
     } finally {
-      isStartingEmail.current = false
+      isStartingRehearsal.current = false
     }
   }
 
@@ -405,7 +417,9 @@ function App() {
         return (
           <ScenarioPicker
             onSelect={(scenario) => void play(scenario)}
-            onSelectEmail={(scenario) => void playEmail(scenario)}
+            onSelectRehearsal={(scenario, channel) => void playRehearsal(scenario, channel)}
+            chatLang={pickerChatLang ?? settings.uiLang}
+            onChatLangChange={setPickerChatLang}
             playerBadge={
               hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onOpenProfile={() => open({ name: 'profile' })} />
             }

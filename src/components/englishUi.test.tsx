@@ -73,7 +73,7 @@ describe('giao diện tiếng Anh (F67)', () => {
 
   it('ScenarioPicker: chữ giao diện tiếng Anh, kịch bản tiếng Việt giữ nguyên', async () => {
     vi.mocked(getScenarios).mockResolvedValue([scenario])
-    const { container } = inEnglish(<ScenarioPicker onSelect={() => {}} onSelectEmail={() => {}} />)
+    const { container } = inEnglish(<ScenarioPicker onSelect={() => {}} onSelectRehearsal={() => {}} chatLang="vi" onChatLangChange={() => {}} />)
     expect(await screen.findByText('Hừ, về rồi đấy à')).toBeInTheDocument()
     expect(screen.getByText('Quên sinh nhật')).toHaveAttribute('lang', 'vi')
     expectNoVietnameseChrome(container)

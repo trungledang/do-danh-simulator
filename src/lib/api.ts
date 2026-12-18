@@ -1,5 +1,6 @@
 import type {
   ChangePasswordRequest,
+  ChatLang,
   CodeSentResponse,
   CurrentGameResponse,
   DeleteAccountRequest,
@@ -27,7 +28,8 @@ import type {
 } from '../../shared/contract'
 import { request } from './http'
 
-export const getScenarios = () => request<Scenario[]>('/api/scenarios')
+/** W5 (F40): `en` lấy 5 kịch bản viết bản địa tiếng Anh; tiếng Việt giữ đúng địa chỉ cũ (server mặc định `vi`). */
+export const getScenarios = (lang: ChatLang = 'vi') => request<Scenario[]>(lang === 'en' ? '/api/scenarios?lang=en' : '/api/scenarios')
 export const postTurn = (req: TurnRequest | GameTurnRequest) => request<TurnResponse>('/api/turn', req)
 export const postHint = (req: HintRequest | GameHintRequest) => request<HintResponse>('/api/hint', req)
 

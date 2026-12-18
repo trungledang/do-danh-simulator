@@ -100,4 +100,16 @@ export const vi = {
       options: { 1: '1 giờ', 24: '24 giờ', 168: '7 ngày' },
     },
   },
+  privacy: {
+    historyTitle: 'Lịch sử luyện tập trên máy này',
+    historyHint: '{count} phiên chưa lưu vào tài khoản · tự xoá sau {ttl}',
+    historyNote: 'Chỉ để đọc lại: phiên không lưu không tập tiếp được sau khi rời màn, muốn tập nữa thì mở phiên mới. Kho này nằm trong trình duyệt, tự xoá sau {ttl} (đổi trong Cài đặt).',
+    historyLoading: 'Đang đọc lịch sử trên máy…',
+    historyEmpty: 'Chưa có phiên nào trên máy này, hoặc đã quá hạn và tự xoá.',
+    historyError: 'Trình duyệt này không cho đọc kho trên máy (có thể đang ở chế độ riêng tư).',
+    historyBack: '← Danh sách',
+    historyTurns: '{turns} lượt',
+    historyStatuses: { playing: 'Đang dở', won: 'Đã nguôi', lost: 'Chưa nguôi', halted_safety: 'Đã tạm dừng' },
+    transcriptLabel: 'Cuộc trò chuyện lưu trên máy',
+  },
 } as const satisfies Dictionary

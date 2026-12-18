@@ -7,6 +7,7 @@ import { isBlockedEnding } from '../../lib/blocked'
 import { ICON_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { EMOTIONS } from '../../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../../lib/pacing'
+import { newVaultId, privacyVault } from '../../lib/privacyVault'
 import { displayReasons } from '../../lib/reasons'
 import { forkRehearsal, getRehearsalTree, postRehearsalTurn } from '../../lib/rehearsalApi'
 import {
@@ -66,6 +67,9 @@ type Phase = 'idle' | 'seen' | 'typing' | 'forking'
 
 const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
+/** mặc định cố định (không tạo mảng mới mỗi lần vẽ) để effect chép vào kho không chạy lại vô cớ */
+const NO_CONTEXT: ChatMessage[] = []
+
 const fullView = (t: ChatTurn): TurnView => ({ ...t, shown: t.replies.length })
 
 /** Câu báo lỗi nhẹ nhàng: lỗi có câu rõ ràng của server thì giữ, AI lỗi thì nói chung chung. */
@@ -75,7 +79,7 @@ function friendlyError(err: unknown): string {
   return err instanceof Error ? err.message : AI_BUSY
 }
 
-export default function RehearsalScreen({ start, context = [], onBack, onUnsavedChange, settingsButton, pacing = REAL_PACING }: Props) {
+export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, onUnsavedChange, settingsButton, pacing = REAL_PACING }: Props) {
   const uiLang = useUiLang()
   const text = practiceText(uiLang)
   const [session, setSession] = useState<RehearsalState>(start.state)
@@ -316,6 +320,36 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
   const isRevealing = busy || (lastTurn !== undefined && lastTurn.shown < lastTurn.replies.length)
   // W4: bị block (câu quá đáng, điểm về 0) thì khung nhập thành thanh khoá; "Thử câu khác" ở tin trên vẫn dùng được.
   const isBlocked = !isRevealing && isBlockedEnding({ status: session.status, score: session.score, reasonCodes: lastTurn?.reasonCodes }, 'rehearsal')
+
+  // W4 (F65): phiên không lưu vào tài khoản được chép vào kho riêng tư trên máy sau mỗi lượt đã hiện xong, để đọc lại.
+  // Không chép token hay trí nhớ: bản chép chỉ để đọc. Ghi lỗi (trình duyệt chặn IndexedDB) thì bỏ qua, vẫn tập được.
+  const vaultId = useRef<string | null>(null)
+  useEffect(() => {
+    if (isSaved || isRevealing || turns.length === 0) return
+    vaultId.current ??= newVaultId()
+    privacyVault
+      .save({
+        id: vaultId.current,
+        partnerName: session.partnerName,
+        avatar: session.avatar,
+        channel: session.channel,
+        chatLang: session.chatLang,
+        mode: session.mode,
+        status: session.status,
+        score: session.score,
+        opening,
+        ...(context.length > 0 && { context }),
+        turns: turns.map((t) => ({
+          user: t.user,
+          replies: t.replies,
+          delta: t.delta,
+          reasonCodes: t.reasonCodes,
+          ...(t.subject !== undefined && { subject: t.subject }),
+          ...(t.replySubject !== undefined && { replySubject: t.replySubject }),
+        })),
+      })
+      .catch(() => {})
+  }, [isSaved, isRevealing, turns, session, opening, context])
 
   return (
     <div className={`mx-auto flex h-dvh w-full flex-col bg-surface ${isEmail ? 'max-w-[720px]' : 'max-w-[600px]'}`}>

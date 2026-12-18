@@ -9,6 +9,7 @@ import App from './App'
 import { getCurrentGame, getMe, getScenarios, getSettings, getStats, login, logout, postTurn, register, saveSettings, startGame } from './lib/api'
 import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
+import { privacyVault } from './lib/privacyVault'
 import { draftDossier, getRehearsalTree, listDossiers, postRehearsalTurn, startRehearsal } from './lib/rehearsalApi'
 
 const scenario: Scenario = {
@@ -52,9 +53,10 @@ const savedGame: SavedGame = {
 }
 const newGame: SavedGame = { ...savedGame, scenarioId: 's1', score: 30, turnsUsed: 0, history: [{ role: 'partner', text: 'Con ra đây.' }] }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetAllMocks()
   localStorage.clear()
+  await privacyVault.clear()
   history.replaceState(null, '', '/')
   vi.mocked(getScenarios).mockResolvedValue([scenario])
   vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: true })
@@ -445,6 +447,24 @@ describe('cài đặt W4: giao diện, kiểu chat, ngôn ngữ, cách tập m�
     await userEvent.click(await screen.findByText('Email / Tâm thư'))
     await pickMom()
     expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ mode: 'unlimited', channel: 'email' }))
+  })
+})
+
+describe('kho riêng tư trên máy (F65)', () => {
+  it('có phiên tập lưu trên máy: màn chọn có hàng "Lịch sử luyện tập trên máy này", mở ra đọc được', async () => {
+    rememberGuest()
+    await privacyVault.save({ id: 'a', partnerName: 'Lan', channel: 'chat', chatLang: 'vi', mode: 'ranked', status: 'playing', score: 35, opening: 'Có gì thì nói đi.', turns: [] })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /lịch sử luyện tập trên máy này.*1 phiên.*tự xoá sau 24 giờ/i }))
+    expect(screen.getByRole('dialog', { name: 'Lịch sử luyện tập trên máy này' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /lan/i })).toBeInTheDocument()
+  })
+
+  it('kho trống thì không có hàng lịch sử (không có nút rỗng)', async () => {
+    rememberGuest()
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Tập với người thật' })
+    expect(screen.queryByRole('button', { name: /lịch sử luyện tập/i })).not.toBeInTheDocument()
   })
 })
 

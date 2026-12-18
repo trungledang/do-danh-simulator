@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse } from '../../../shared/contract'
 import { ApiRequestError } from '../../lib/apiError'
+import { privacyVault } from '../../lib/privacyVault'
 import { forkRehearsal, getRehearsalTree, postRehearsalTurn } from '../../lib/rehearsalApi'
 import RehearsalScreen from './RehearsalScreen'
 
@@ -63,7 +64,8 @@ const setup = (state: RehearsalState = guest) => {
 const say = (text: string) => userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), `${text}{Enter}`)
 const score = () => screen.getByRole('progressbar', { name: /điểm tha thứ/i })
 
-beforeEach(() => {
+beforeEach(async () => {
+  await privacyVault.clear()
   turnMock.mockReset()
   forkMock.mockReset()
   treeMock.mockReset()
@@ -131,6 +133,31 @@ describe('RehearsalScreen', () => {
     expect(await screen.findByRole('heading', { name: /lần này lan chưa nguôi/i })).toBeInTheDocument()
     expect(screen.getByText(/muốn được hỏi han trước/i)).toBeInTheDocument()
     expect(input).toBeDisabled()
+  })
+
+  it('W4: phiên không lưu được chép vào kho trên máy sau mỗi lượt (không chép token)', async () => {
+    turnMock.mockResolvedValue(reply())
+    setup()
+    await say('Mình xin lỗi')
+    await screen.findByText('[mock] Nói tiếp đi...')
+    await vi.waitFor(async () => expect(await privacyVault.list()).toHaveLength(1))
+    const [entry] = await privacyVault.list()
+    expect(entry).toMatchObject({
+      partnerName: 'Lan',
+      opening: 'Có gì thì nói đi.',
+      score: 49,
+      turns: [{ user: 'Mình xin lỗi', replies: ['[mock] Thôi được.', '[mock] Nói tiếp đi...'], reasonCodes: ['RESPONSIBILITY_HIGH'] }],
+    })
+    expect(JSON.stringify(entry)).not.toContain('t1') // không có token
+    expect(entry).not.toHaveProperty('memory')
+  })
+
+  it('W4: phiên có lưu vào tài khoản thì không chép vào kho trên máy', async () => {
+    turnMock.mockResolvedValue(reply({ sessionId: 's1', token: undefined, memory: undefined, isEphemeral: false }))
+    setup({ ...guest, sessionId: 's1', token: undefined, memory: undefined, isEphemeral: false })
+    await say('Mình xin lỗi')
+    await screen.findByText('[mock] Nói tiếp đi...')
+    expect(await privacyVault.list()).toEqual([])
   })
 
   it('W4: bị block (câu quá đáng) thì khung nhập thành thanh khoá, "Thử câu khác" vẫn mở lại được', async () => {

@@ -1,0 +1,40 @@
+import type { Dictionary } from './types'
+
+// Viết trực tiếp bằng tiếng Anh, không dịch từng chữ. "Respect" ở tiếng Anh là giọng điệu, không phải "dạ/ạ".
+export const en = {
+  reasons: {
+    SECRET_WISH_HIT: '💡 You found what they were secretly hoping for!',
+    RESPONSIBILITY_HIGH: '✓ Owned the specific mistake',
+    RESPONSIBILITY_PARTIAL: '~ Apology still vague',
+    EMPATHY_HIGH: '✓ Got how they feel',
+    EMPATHY_PARTIAL: '~ Showed some care',
+    REPAIR_HIGH: '✓ Concrete way to make it right',
+    REPAIR_PARTIAL: '~ Vague promise',
+    RESPECT_HIGH: '✓ Considerate tone',
+    DISRESPECT: '✗ Dismissive tone',
+    EXCUSE: '✗ Making excuses',
+    MINIMIZE: '✗ Downplaying it',
+    CONTEMPT: '✗ Sarcastic, arguing back',
+    REPEAT: '✗ Same point again',
+    TRIGGER: '✗ Hit a sore spot',
+    INSTANT_BLOCK: '✗ Too far: blocked 🚫',
+    ROBOTIC_TONE: '✗ Sounds like a template, not a person',
+    PREMATURE_REPAIR: '✗ Jumped to fixing it while they are still hurt',
+    TACTICAL_EMPATHY_HIGH: '✓ Named what they are feeling',
+    TACTICAL_EMPATHY_PARTIAL: '~ Acknowledged their feelings',
+    CLEAR_BOUNDARY_HIGH: '✓ Said clearly what you need',
+    CLEAR_BOUNDARY_PARTIAL: '~ What you need is still unclear',
+    COLLABORATIVE_QUESTION_HIGH: '✓ Asked so you can solve it together',
+    COLLABORATIVE_QUESTION_PARTIAL: '~ Asked for their view',
+    FACE_SAVING: '✓ Let them save face',
+    FACE_THREAT: '✗ Put them on the spot',
+    ATTACK_OR_BLAME: '✗ Attacking or blaming',
+    DEFENSIVE_EXCUSE: '✗ Getting defensive',
+    PEOPLE_PLEASING: '✗ Giving in and dropping what you need',
+    SAFETY_CRISIS: '🆘 Pausing the roleplay to check on you',
+  },
+  respectByChatLang: {
+    vi: { RESPECT_HIGH: '✓ Respectful forms of address', DISRESPECT: '✗ Disrespectful forms of address' },
+    en: { RESPECT_HIGH: '✓ Considerate tone', DISRESPECT: '✗ Dismissive tone' },
+  },
+} as const satisfies Dictionary

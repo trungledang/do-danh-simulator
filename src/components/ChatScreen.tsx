@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { GAME, type BadgeId, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
+import { displayReasons } from '../lib/reasons'
 import { hasStatus } from '../lib/apiError'
 import { ICON_BUTTON } from '../lib/buttonStyles'
 import { playEffect, type Effect } from '../lib/feedback'
@@ -51,7 +52,13 @@ function effectOf({ status, delta }: TurnResponse): Effect {
 }
 
 export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, onTutorialDone, settingsButton, pacing = REAL_PACING }: Props) {
-  const [lines, setLines] = useState<SavedMessage[]>(game?.history ?? [{ role: 'partner', text: scenario.opening }])
+  // Giao diện v3.0 W0 vẫn tiếng Việt; chọn uiLang ở W4. chatLang theo kịch bản.
+  const langs = { uiLang: 'vi', chatLang: scenario.chatLang ?? 'vi' } as const
+  const [lines, setLines] = useState<SavedMessage[]>(() =>
+    game?.history.map((m) => (m.role === 'partner' ? { ...m, reasons: displayReasons(m, langs) } : m)) ?? [
+      { role: 'partner', text: scenario.opening },
+    ],
+  )
   const startScore = game?.score ?? startScoreFor(scenario.difficulty) // dễ 40 · vừa 30 · khó 25
   const [score, setScore] = useState<number>(startScore)
   const [turnsUsed, setTurnsUsed] = useState(game?.turnsUsed ?? 0)
@@ -95,7 +102,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
     const request = postTurn(
       game
         ? { gameId: game.gameId, message }
-        : { scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty },
+        : { scenarioId: scenario.id, history, message, score, difficulty: scenario.difficulty, ...(scenario.chatLang && { chatLang: scenario.chatLang }) },
     )
     request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
 
@@ -120,7 +127,8 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
     if (!alive.current) return
 
     const used = turnsUsed + 1
-    setLines((prev) => [...prev, { role: 'partner', text: res.reply, reasons: res.reasons }])
+    const reasons = displayReasons(res, langs)
+    setLines((prev) => [...prev, { role: 'partner', text: res.reply, reasons }])
     setScore(res.score)
     setEmotion(res.emotion)
     setLastDelta(res.delta)
@@ -135,7 +143,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         lastReply: res.reply,
         secretWish: res.secretWish,
         newBadges: res.newBadges,
-        reasons: [...lines.flatMap((l) => l.reasons ?? []), ...(res.reasons ?? [])],
+        reasons: [...lines.flatMap((l) => l.reasons ?? []), ...(reasons ?? [])],
       })
     }
   }

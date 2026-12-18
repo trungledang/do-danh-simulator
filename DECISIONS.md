@@ -33,3 +33,8 @@
 | 2026-12-13 | Nhận người theo mã Google `sub`; chỉ nhận email Google bảo đảm chủ sở hữu (Gmail, Workspace) | Google khuyến cáo: email khác có thể đã đổi chủ. Nếu cứ nối theo email thì người lạ chiếm được tài khoản có sẵn |
 | 2026-12-13 | Mỗi màn một địa chỉ bằng History API, không thêm thư viện router (F34) | Phong chơi thử thấy địa chỉ không đổi và nút Back thoát khỏi game. Chỉ có 8 địa chỉ, khoảng 40 dòng code là đủ. Khi đưa lên mạng, server phải trả `index.html` cho mọi địa chỉ không phải `/api` |
 | 2026-12-13 | Đổi mật khẩu, xoá tài khoản: xác nhận bằng mật khẩu hoặc bằng Google đã nối | Người vào bằng Google không biết mật khẩu nào, mà "Quên mật khẩu" lại cần server gửi được email |
+| 2026-12-18 | v3.0 theo `V3-REHEARSAL-BLUEPRINT.md` của Tron, backend giữ Express 5 chia module (mặc định của blueprint, không bật NestJS) | Kế thừa nguyên 400 test v2, dồn sức cho lõi chấm điểm và trải nghiệm. Đặt tên đợt W0–W5 để không lẫn với task V1–V7 của v2 |
+| 2026-12-18 | Lý do trả dạng mã `ReasonCode` (chỉ thêm vào cuối), vẫn giữ `reasons` chuỗi tiếng Việt | FE v2 đang hiện chuỗi; FE v3 đổi mã ra chữ theo ngôn ngữ. Test so mã nên đổi câu chữ không gãy test |
+| 2026-12-18 | Bảng v3 có `CHECK` cho mọi giá trị liệt kê và `score BETWEEN 0 AND 100` | Lớp chặn cuối: code lỗi hay client gửi giả điểm cũng không ghi được dữ liệu sai vào DB |
+| 2026-12-18 | Xoá hồ sơ người quen thì xoá ghi chú về người đó, phiên tập chỉ bỏ liên kết (`SET NULL`) | Ghi chú về một người là dữ liệu riêng tư của người đó nên đi theo; lịch sử tập vẫn còn để xem lại tiến bộ |
+| 2026-12-18 | Hạn mức ngày trừ bằng một câu `UPDATE ... WHERE used < limit RETURNING` | Hai request cùng lúc không vượt hạn mức, không cần khoá. AI lỗi thì `refundQuota` trả lại lượt |

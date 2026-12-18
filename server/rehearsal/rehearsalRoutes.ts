@@ -119,6 +119,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
   function stateOf(s: LoadedSession, extra: Partial<RehearsalState> = {}): RehearsalState {
     return {
       scenarioId: s.scenario.id,
+      partnerName: s.scenario.partnerName,
       chatLang: s.chatLang,
       mode: s.mode,
       goalType: s.goalType,

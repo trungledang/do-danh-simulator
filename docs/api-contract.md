@@ -99,3 +99,26 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 - Hạn mức ngày theo gói (khách 60, free 200, pro không giới hạn, đổi bằng `QUOTA_*`): hết thì 429 + `Retry-After` tới 0h giờ Việt Nam. AI lỗi (502) không trừ lượt.
 - Có `safety` thì nhân vật dừng nhập vai: điểm, `turnIndex`, `patience`, `token` giữ nguyên, không trừ hạn mức, không lưu.
 - `/api/turn` và `/api/hint` của v2 không bị hạn mức ngày (chỉ giới hạn theo phút như cũ).
+
+## Hồ sơ người quen, nhập ảnh chụp, rẽ nhánh (W2)
+
+Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W2"). Giới hạn độ dài ở `DOSSIER_LIMITS`.
+
+| Method | Path | Body | 200/201 | Lỗi riêng |
+|---|---|---|---|---|
+| GET | `/api/dossiers` | – | `DossierListResponse` (mới sửa trước) | 401 |
+| POST | `/api/dossiers` | `DossierInput` | 201 `DossierResponse` | 400 · 401 · 409 quá 50 hồ sơ |
+| PUT | `/api/dossiers/:id` | `DossierInput` | `DossierResponse` | 400 · 401 · 404 |
+| DELETE | `/api/dossiers/:id` | – | 204 | 401 · 404 |
+| POST | `/api/dossiers/draft` | `DossierDraftRequest` | `DossierDraftResponse` | 400 · 429 · 502 |
+| POST | `/api/import/screenshot` | `ImportScreenshotRequest` | `ImportResponse` | 400 không phải ảnh hoặc > 5MB · 429 · 503 `ImportUnavailableError` (FE mở ô dán chữ) |
+| POST | `/api/import/text` | `ImportTextRequest` | `ImportResponse` | 400 · 429 |
+| GET | `/api/rehearsal/sessions/:id` | – | `RehearsalTreeResponse` | 401 · 404 |
+| POST | `/api/rehearsal/sessions/:id/fork` | `RehearsalForkRequest` | `RehearsalTreeResponse` | 400 nút không phải tin người chơi · 401 · 404 · 409 đang xử lý |
+
+- **Hồ sơ** chỉ cho người đã đăng nhập. Ẩn điều thầm mong (`hideSecretWish: true`) thì mọi phản hồi trả `secretWish: null`, `hasSecretWish: true`; hết phiên mới lộ ra trong `secretWish` của lượt cuối. PUT gửi `secretWish: null` khi đang ẩn nghĩa là giữ nguyên điều đã lưu; muốn xoá thì gửi chuỗi rỗng.
+- **Nội dung hồ sơ là dữ liệu do người chơi viết**, không phải lệnh: prompt đặt trong khung dữ liệu, cắt độ dài, bỏ dòng tiêu đề; mức điểm cao vẫn cần câu trích nguyên văn từ tin nhắn (blueprint ca 1).
+- **Bắt đầu phiên** (`POST /api/rehearsal/sessions`): gửi đúng một trong `scenarioId`, `dossierId`, `character`. `character` (tạo nhanh, nhập ảnh) luôn chạy kiểu không lưu (token), kể cả khi đã đăng nhập. `seed` (đoạn chat nhập vào) được gộp thành bối cảnh cho nhân vật, không tính lượt, không trả lại trong `memory`.
+- **Nhập ảnh**: tối đa 5MB sau khi giải base64, kiểm bằng byte đầu file (PNG, JPEG, WebP), không tin `mimeType` FE gửi. Ảnh không được lưu ở đâu trên server, không ghi log. Tốn 1 lượt `vision` trong hạn mức ngày; mọi model đọc ảnh lỗi thì trả lại lượt và 503 `fallback: 'paste'`. Body route này được tới 7MB, các route khác vẫn 50KB.
+- **Đổi vai**: FE tự đảo `speaker` từng tin (và có thể sửa tên, cảm xúc) trước khi gửi `seed`; server không lưu bản đọc ảnh.
+- **Rẽ nhánh** chỉ cho phiên có lưu: nhánh đang chọn lùi về tin của nhân vật ngay trước `nodeId`, phiên quay lại `playing` với điểm, kiên nhẫn, cờ điều thầm mong của lúc đó (blueprint ca 17). Lượt tiếp theo gửi `turnIndex` của nút đó và tạo nhánh mới; nhánh cũ giữ nguyên. Phiên không lưu tự rẽ nhánh ở FE bằng cách gửi lại `token` và `memory` của lượt cũ (token cũ vẫn hợp lệ 24 giờ).

@@ -65,9 +65,9 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F53 | Màn phòng tập, "Thử câu khác", so sánh hai nhánh | ✅ | W2 |
 | F54 | Màn "Người quen của bạn" và Sheet sửa hồ sơ | ✅ | W2 |
 | F55 | Màn tạo nhanh, nhập ảnh với che thông tin, thẻ xác nhận và Đổi vai | ✅ | W2 |
-| F56 | Kênh email: mỗi lượt là một bức thư (tiêu đề + thân thư), chấm theo thư, tối đa 3 thư | 🔨 | W3 |
-| F57 | Soi từng câu (X-Ray): luật code làm sàn, AI chỉ được thêm câu trích nguyên văn | 🔨 | W3 |
-| F58 | Kiểm tra trước khi gửi (`/api/presend`): tác động do code tính, 2 bản sửa giữ giọng | 🔨 | W3 |
+| F56 | Kênh email: mỗi lượt là một bức thư (tiêu đề + thân thư), chấm theo thư, tối đa 3 thư | ✅ | W3 (server; giao diện ở F59, F60) |
+| F57 | Soi từng câu (X-Ray): luật code làm sàn, AI chỉ được thêm câu trích nguyên văn | ✅ | W3 (server; giao diện ở F59, F60) |
+| F58 | Kiểm tra trước khi gửi (`/api/presend`): tác động do code tính, 2 bản sửa giữ giọng | ✅ | W3 (server; giao diện ở F59, F60) |
 | F59 | Màn soạn thư và bôi màu từng câu | 🔨 | W3 |
 | F60 | Màn kiểm tra trước khi gửi | 🔨 | W3 |
 
@@ -184,6 +184,10 @@ Hợp đồng khoá ở commit `2cb696f` (`shared/contract.ts` mục "v3.0 W3", 
 - [x] F57: `shared/xray.ts`: `splitSentences` (vị trí trên bản đã trim, đoạn cách bằng dòng trống), `codeHighlights` (đỏ: đổ lỗi, chống chế; vàng: văn mẫu đồng cảm lấy từ `detectRobotic`, câu rỗng; gợi ý sửa VI/EN), `fromAiHighlights` (chỉ giữ câu trích có thật, tone/kind hợp lệ, fix ≤ 200), `mergeHighlights` (không chồng, đỏ > vàng > xanh, code thắng khi cùng mức, ≤ 12), `buildXRay`.
 - [x] F56 + F57 (lượt email): `/api/rehearsal/turn` của phiên email nhận `message` (thân thư ≤ 3000) và `subject` (≤ 120); AI đọc `Tiêu đề: …` + thân thư, bằng chứng kiểm trên cả lá thư, trí nhớ chỉ giữ thân thư (mỗi tin trong `memory` nay ≤ 3000). Prompt VI/EN cho email (chấm cả thư, trả lời MỘT thư 2–6 câu, schema thêm `highlights` sau `evidence`; prompt và schema chat giữ y W1). Engine: văn mẫu đo theo kênh email, tiêu đề do `classifySubject`, gộp bong bóng thành một thư ≤ 900 ký tự, `replySubject`, `xray` = `buildXRay`. Phiên có lưu ghi `subject`/`xray` vào nút người chơi, `subject` ("Re: …") vào nút nhân vật; đọc cây và rẽ nhánh trả lại. AI giả (mock) thêm `highlights: []`.
 - [x] F58: `POST /api/presend` (`server/presend/presendRoutes.ts`, `presendPrompt.ts`): kiểm đầu vào; khủng hoảng trả `safety` không gọi AI, không trừ lượt; `admit` (429 + Retry-After); một lần gọi AI (schema strict: an toàn → tín hiệu → bằng chứng → highlights → forecast → suggestions, tin nháp là dữ liệu, mô tả người nhận trong khung đã làm sạch); tác động do code tính bằng `resolveTurn` ở điểm 50; X-Ray `buildXRay`; dự báo ≤ 300 ký tự (thiếu thì câu dự phòng); bộ lọc "nghe như mình" cho bản sửa. AI lỗi hay sai dạng: 200 `isPartial`, chỉ phần code, trả lại lượt. AI giả (mock): `forecast` và 2 bản sửa `[mock] Bản sửa N: <tin nháp>`.
+- [ ] F59, F60: màn soạn thư (bôi màu theo `xray`, `replySubject`) và màn kiểm tra trước khi gửi: phía giao diện đang làm song song (worktree riêng).
+- [ ] E2E W3: luồng email và kiểm tra trước khi gửi với mock: phía giao diện đang làm. Server đã có test cho đúng các kết quả mock mà e2e dựa vào (xem dưới).
+
+**Test W3 server:** kênh trong phiên (mặc định chat, email 3/3, Tự do không giới hạn, `channel` lạ 400, token trước W3 vẫn chơi, phiên có lưu đọc lại kênh); luật chấm email (ca 19 trên `resolveTurn` và qua route: 75 rồi thắng; hệ số ×2.5/×1.5, trần 45, tiêu đề ±, kiên nhẫn 3 thư, rubric nói chuyện khó, chat không đổi); `classifySubject`, `replySubjectFor`; X-Ray (tách câu và đoạn, vị trí trên bản đã trim, đổ lỗi/chống chế/rỗng/văn mẫu VI và EN, không bắt nhầm, câu trích NFD, câu bịa bị bỏ, gộp theo mức, trần 12, ca 20 trên hàm và qua route: AI khen xanh vẫn đỏ); lượt email (chuỗi AI đọc, bằng chứng trích từ tiêu đề, trí nhớ chỉ giữ thân thư, giới hạn theo kênh, 11 thư dài không 413, một thư ≤ 900, bỏ dòng tiêu đề lỡ viết, thua sau 3 thư, khủng hoảng ở tiêu đề, Pro tách Judge/Actor, prompt và schema chat giữ y W1); cây có lưu giữ `subject`/`xray`, rẽ nhánh email; `/api/presend` (400, khủng hoảng không trừ lượt, AI báo khủng hoảng, 429, good/mixed/risky do code, AI khen vẫn risky, không cộng điều thầm mong, AI lỗi/JSON hỏng → partial và trả lượt, bộ lọc bản sửa, khung dữ liệu của mô tả người nhận). Kết quả mock e2e dựa vào: thư ca 20 ở mức vừa → đỏ `blame` đoạn 1, điểm 75, "Re: Em xin lỗi chuyện tối qua", thân thư bắt đầu "[mock]", thư xin lỗi thứ hai thắng; presend "thôi mà có gì đâu" → risky, "Em xin lỗi vì về muộn, mai em đón anh lúc 6 giờ nhé" → good kèm 2 bản sửa, xin lỗi kèm "anh cũng có lỗi" → mixed. Chỉ AI giả (mock): chưa đo prompt email, highlights và presend bằng AI thật.
 
 ---
 

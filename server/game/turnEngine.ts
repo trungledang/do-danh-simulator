@@ -1,5 +1,8 @@
-import type { ChatMessage, Scenario } from '../../shared/contract'
-import { GAME } from '../../shared/contract'
+import type { ChatLang, ChatMessage, RehearsalChannel, Scenario, XRayHighlight } from '../../shared/contract'
+import { EMAIL_LIMITS, GAME } from '../../shared/contract'
+import { classifySubject, replySubjectFor } from '../../shared/email'
+import { clampReply } from '../../shared/game'
+import { buildXRay } from '../../shared/xray'
 import type { ReplyBubble, ReplyPace } from '../../shared/bubbles'
 import { bubblesToText, clampReplies, withDelays } from '../../shared/bubbles'
 import { detectRobotic, isNearRepeat } from '../../shared/robotic'
@@ -42,15 +45,49 @@ export interface EngineState {
   rollingSummary?: string
   /** W2: tính cách dựng từ hồ sơ người quen */
   profile?: PersonaProfile
+  /** W3: kênh tập, mặc định chat */
+  channel?: RehearsalChannel
 }
 
 export type EngineResult =
   | { kind: 'safety'; notice: SafetyNotice; outcome: TurnOutcome }
-  | { kind: 'turn'; outcome: TurnOutcome; bubbles: ReplyBubble[]; reply: string; downgraded: string[] }
+  | {
+      kind: 'turn'
+      outcome: TurnOutcome
+      bubbles: ReplyBubble[]
+      reply: string
+      downgraded: string[]
+      /** W3, kênh email: soi từng câu trong thân thư người chơi */
+      xray?: XRayHighlight[]
+      /** W3, kênh email: tiêu đề thư trả lời */
+      replySubject?: string
+    }
 
 export interface EngineOptions {
   pace?: ReplyPace
   rand?: () => number
+  /** W3, kênh email: tiêu đề thư người chơi vừa gửi (message là thân thư) */
+  subject?: string
+}
+
+/** Lá thư AI nhìn thấy và nơi kiểm câu trích bằng chứng: tiêu đề + dòng trống + thân thư. */
+export function composeEmailForLlm(subject: string | undefined, body: string, lang: ChatLang): string {
+  const s = subject?.trim() ?? ''
+  const label = lang === 'en' ? 'Subject' : 'Tiêu đề'
+  const empty = lang === 'en' ? '(no subject)' : '(không có tiêu đề)'
+  return `${label}: ${s || empty}\n\n${body}`
+}
+
+const SUBJECT_LINE = /^\s*(?:tiêu đề|subject|re)\s*:[^\n]*\n+/iu
+
+/** Gộp mọi bong bóng thành một thân thư, bỏ dòng tiêu đề lỡ viết vào, kẹp ≤ EMAIL_LIMITS.replyBody ở ranh giới câu. */
+export function toEmailBody(raw: unknown[]): string {
+  const parts = raw
+    .map((b) => (typeof b === 'string' ? b : typeof b === 'object' && b !== null && typeof (b as { text?: unknown }).text === 'string' ? (b as { text: string }).text : ''))
+    .map((t) => t.trim())
+    .filter((t) => t !== '')
+  const joined = parts.join('\n\n').replace(SUBJECT_LINE, '').trim()
+  return joined === '' ? '' : clampReply(joined, EMAIL_LIMITS.replyBody)
 }
 
 const asLlms = (llm: Llm | TurnLlms): TurnLlms => ('generateJson' in llm ? { pipeline: 'single', combined: llm } : llm)
@@ -86,6 +123,10 @@ export async function runTurn(
   const patience = state.patience ?? null
   const secretWishClaimed = state.secretWishClaimed ?? false
   const difficulty: ReasonDifficulty = state.difficulty ?? scenario.difficulty ?? 'medium'
+  const channel: RehearsalChannel = state.channel ?? 'chat'
+  const isEmail = channel === 'email'
+  // Email: AI đọc cả tiêu đề lẫn thân thư, bằng chứng kiểm trên cùng chuỗi đó. Trí nhớ chỉ giữ thân thư.
+  const llmMessage = isEmail ? composeEmailForLlm(opts.subject, message, lang) : message
 
   const emptyRubric: RubricSignals =
     goalType === 'apology'
@@ -99,6 +140,7 @@ export async function runTurn(
     mode,
     patience,
     secretWishClaimed,
+    channel,
   }
   const halt = (kind: 'self_harm' | 'abuse'): EngineResult => ({
     kind: 'safety',
@@ -107,7 +149,7 @@ export async function runTurn(
   })
 
   // 1. Lớp code: câu rõ nghĩa thì dừng ngay, không gửi nội dung này cho AI.
-  const crisis = detectCrisis(message)
+  const crisis = detectCrisis(llmMessage)
   if (crisis) return halt(crisis)
 
   const llms = asLlms(llmOrLlms)
@@ -120,6 +162,7 @@ export async function runTurn(
     isUnlimited: mode === 'unlimited',
     rollingSummary: state.rollingSummary,
     profile: state.profile,
+    channel,
   }
 
   // 2. Chấm (+ nhập vai).
@@ -129,8 +172,8 @@ export async function runTurn(
     {
       system: buildTurnSystemPrompt(scenario, score, turnsLeft, { ...promptOpts, part: judgePart }),
       history: llmHistory,
-      message,
-      jsonSchema: turnJsonSchema(goalType, judgePart),
+      message: llmMessage,
+      jsonSchema: turnJsonSchema(goalType, judgePart, channel),
     },
     judgePart,
   )
@@ -143,10 +186,11 @@ export async function runTurn(
   if (parsed.safety) return halt(parsed.safety)
 
   // 3. Bằng chứng tất định từ code.
-  const { rubric, downgraded } = applyEvidence(parsed, message)
+  const { rubric, downgraded } = applyEvidence(parsed, llmMessage)
   const codeChecks = {
-    isRobotic: detectRobotic(message, { channel: 'chat', lang }).isRobotic,
+    isRobotic: detectRobotic(message, { channel, lang }).isRobotic,
     isRepeat: isNearRepeat(message, previousUserTexts(history)),
+    ...(isEmail ? { subject: classifySubject(opts.subject, lang) } : {}),
   }
 
   // 4. Code tính điểm.
@@ -164,8 +208,8 @@ export async function runTurn(
           actorBrief: { emotion: outcome.emotion, delta: outcome.delta, reasonCodes: outcome.reasonCodes },
         }),
         history: llmHistory,
-        message,
-        jsonSchema: turnJsonSchema(goalType, 'actor'),
+        message: llmMessage,
+        jsonSchema: turnJsonSchema(goalType, 'actor', channel),
       },
       'actor',
     )
@@ -174,12 +218,31 @@ export async function runTurn(
     rawBubbles = acted.bubbles
   }
 
+  const pace = { pace: opts.pace ?? 'natural', reducedMotion: false, rand: opts.rand ?? Math.random } as const
+  if (isEmail) {
+    // 6'. Email: một thư trả lời, một bong bóng; X-Ray soi thân thư người chơi (luật code + câu trích AI đã kiểm).
+    const body = toEmailBody(rawBubbles)
+    if (body === '') {
+      console.error('[turn] thư trả lời rỗng:', JSON.stringify(rawBubbles).slice(0, 200))
+      return null
+    }
+    return {
+      kind: 'turn',
+      outcome,
+      bubbles: withDelays([{ text: body }], pace),
+      reply: body,
+      downgraded,
+      xray: buildXRay(message, parsed.highlights, { lang, channel }),
+      replySubject: replySubjectFor(opts.subject, lang),
+    }
+  }
+
   // 6. Kẹp số bong bóng theo cảm xúc CODE tính (không theo cảm xúc AI tự diễn).
   const clean = clampReplies(rawBubbles, outcome.emotion)
   if (clean.length === 0) {
     console.error('[turn] không có bong bóng dùng được:', JSON.stringify(rawBubbles).slice(0, 200))
     return null
   }
-  const bubbles = withDelays(clean, { pace: opts.pace ?? 'natural', reducedMotion: false, rand: opts.rand ?? Math.random })
+  const bubbles = withDelays(clean, pace)
   return { kind: 'turn', outcome, bubbles, reply: bubblesToText(clean), downgraded }
 }

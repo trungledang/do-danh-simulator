@@ -88,6 +88,8 @@ export function createMockLlm(): Llm {
       const evidence = sorry && !rude
         ? ['responsibility', 'empathy', 'repair'].map((signal) => ({ signal, quote: message }))
         : []
+      // W3: lượt email có thêm highlights (để trống: e2e chỉ dựa vào luật code của X-Ray, tất định)
+      if (schema.includes('"highlights"')) return JSON.stringify({ safetyCrisis: 'none', signals, evidence, highlights: [], bubbles })
       return JSON.stringify({ safetyCrisis: 'none', signals, evidence, bubbles })
     },
   }

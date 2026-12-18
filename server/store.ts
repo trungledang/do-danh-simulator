@@ -208,7 +208,8 @@ export interface TurnNode {
   parentNodeId: string | null
   turnIndex: number
   role: 'user' | 'partner'
-  payload: { text: string; bubbles?: unknown[] }
+  /** W3 email: subject (tiêu đề thư của nút), xray (nút người chơi) */
+  payload: { text: string; bubbles?: unknown[]; subject?: string; xray?: unknown[] }
   reasonCodes: string[]
   delta: number
   score: number

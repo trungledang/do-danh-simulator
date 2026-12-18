@@ -17,6 +17,8 @@ export interface ParsedV3Turn {
   evidence: Evidence[] | null
   /** Danh sách thô, kẹp ở shared/bubbles.ts clampReplies */
   bubbles: unknown[]
+  /** W3: mục X-Ray thô của AI (null = không có field); kiểm câu trích ở shared/xray.ts fromAiHighlights */
+  highlights: unknown[] | null
 }
 
 const level = (v: unknown): 0 | 1 | 2 => (v === 0 || v === 1 || v === 2 ? v : 0)
@@ -103,7 +105,13 @@ export function parseV3Turn(raw: string, goalType: GoalType = 'apology', part: T
     goalType === 'apology'
       ? { goalType, signals: parseApologySignals(sig) }
       : { goalType, signals: parseTalkSignals(sig) }
-  return { safety: parseSafety(data.safetyCrisis), rubric, evidence: parseEvidence(data.evidence), bubbles }
+  return {
+    safety: parseSafety(data.safetyCrisis),
+    rubric,
+    evidence: parseEvidence(data.evidence),
+    bubbles,
+    highlights: Array.isArray(data.highlights) ? data.highlights : null,
+  }
 }
 
 const normalizeQuote = (s: string) =>

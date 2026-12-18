@@ -68,6 +68,8 @@ export interface EngineOptions {
   rand?: () => number
   /** W3, kênh email: tiêu đề thư người chơi vừa gửi (message là thân thư) */
   subject?: string
+  /** trần mỗi lần gọi AI, mặc định TURN_LLM_TIMEOUT_MS */
+  timeoutMs?: number
 }
 
 /** Lá thư AI nhìn thấy và nơi kiểm câu trích bằng chứng: tiêu đề + dòng trống + thân thư. */
@@ -92,12 +94,25 @@ export function toEmailBody(raw: unknown[]): string {
 
 const asLlms = (llm: Llm | TurnLlms): TurnLlms => ('generateJson' in llm ? { pipeline: 'single', combined: llm } : llm)
 
-async function callJson(llm: Llm, req: Parameters<Llm['generateJson']>[0], tag: string): Promise<string | null> {
+/**
+ * Trần thời gian cho MỘT lần gọi AI trong lượt (cả chuỗi dự phòng). Groq tự ngắt sau 20 giây mỗi model, nhưng Gemini
+ * không có hạn giờ: AI treo thì lượt treo theo và khoá phiên (busy) không bao giờ mở. Hết giờ = AI lỗi → 502, trả lượt
+ * (blueprint ca 14). 45 giây chừa đủ cho một model Groq hết giờ rồi model sau trả lời.
+ */
+export const TURN_LLM_TIMEOUT_MS = 45_000
+
+async function callJson(llm: Llm, req: Parameters<Llm['generateJson']>[0], tag: string, timeoutMs: number): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`quá ${timeoutMs}ms`)), timeoutMs)
+  })
   try {
-    return await llm.generateJson(req)
+    return await Promise.race([llm.generateJson(req), timeout])
   } catch (err) {
     console.error(`[turn:${tag}] LLM lỗi:`, (err as Error).message)
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -127,6 +142,7 @@ export async function runTurn(
   const isEmail = channel === 'email'
   // Email: AI đọc cả tiêu đề lẫn thân thư, bằng chứng kiểm trên cùng chuỗi đó. Trí nhớ chỉ giữ thân thư.
   const llmMessage = isEmail ? composeEmailForLlm(opts.subject, message, lang) : message
+  const timeoutMs = opts.timeoutMs ?? TURN_LLM_TIMEOUT_MS
 
   const emptyRubric: RubricSignals =
     goalType === 'apology'
@@ -176,6 +192,7 @@ export async function runTurn(
       jsonSchema: turnJsonSchema(goalType, judgePart, channel),
     },
     judgePart,
+    timeoutMs,
   )
   if (raw === null) return null
   const parsed = parseV3Turn(raw, goalType, judgePart)
@@ -212,6 +229,7 @@ export async function runTurn(
         jsonSchema: turnJsonSchema(goalType, 'actor', channel),
       },
       'actor',
+      timeoutMs,
     )
     const acted = actorRaw === null ? null : parseV3Turn(actorRaw, goalType, 'actor')
     if (!acted) return null

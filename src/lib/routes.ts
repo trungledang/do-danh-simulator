@@ -5,6 +5,9 @@ export type Route =
   | { name: 'welcome' | 'pick' | 'profile' | 'verify' | 'result' }
   | { name: 'auth'; mode: AuthMode }
   | { name: 'chat'; scenarioId: string }
+  // v3.0 W2: phòng tập với người thật. Phiên có lưu có id trong địa chỉ để tải lại được; phiên không lưu thì không.
+  | { name: 'quick' | 'import' | 'people' }
+  | { name: 'rehearsal'; sessionId?: string }
 
 const STATIC_ROUTES: Record<string, Route> = {
   '/': { name: 'pick' },
@@ -15,10 +18,15 @@ const STATIC_ROUTES: Record<string, Route> = {
   '/forgot-password': { name: 'auth', mode: 'forgot' },
   '/verify': { name: 'verify' },
   '/result': { name: 'result' },
+  '/practice/quick': { name: 'quick' },
+  '/practice/import': { name: 'import' },
+  '/people': { name: 'people' },
+  '/practice/session': { name: 'rehearsal' },
 }
 
 export function toPath(route: Route): string {
   if (route.name === 'chat') return `/play/${encodeURIComponent(route.scenarioId)}`
+  if (route.name === 'rehearsal') return route.sessionId ? `/practice/session/${encodeURIComponent(route.sessionId)}` : '/practice/session'
   const isSame = (r: Route) => r.name === route.name && (r.name !== 'auth' || (route.name === 'auth' && r.mode === route.mode))
   return Object.keys(STATIC_ROUTES).find((path) => isSame(STATIC_ROUTES[path])) ?? '/'
 }
@@ -28,6 +36,8 @@ export function parsePath(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/'
   const scenarioId = /^\/play\/([\w-]+)$/.exec(path)?.[1]
   if (scenarioId) return { name: 'chat', scenarioId }
+  const sessionId = /^\/practice\/session\/([\w-]+)$/.exec(path)?.[1]
+  if (sessionId) return { name: 'rehearsal', sessionId }
   return Object.hasOwn(STATIC_ROUTES, path) ? STATIC_ROUTES[path] : { name: 'pick' }
 }
 

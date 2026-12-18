@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { Me, SavedGame, Scenario } from '../shared/contract'
+import type { ChatMessage, Me, RehearsalState, SavedGame, Scenario } from '../shared/contract'
 import { findScenario } from '../shared/scenarios'
 import AuthScreen from './components/auth/AuthScreen'
 import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
 import ConfirmDialog from './components/ConfirmDialog'
+import PeopleScreen from './components/dossier/PeopleScreen'
 import PlayerBadge from './components/PlayerBadge'
+import ImportScreen from './components/practice/ImportScreen'
+import PracticeEntry from './components/practice/PracticeEntry'
+import QuickCreateScreen from './components/practice/QuickCreateScreen'
+import RehearsalScreen, { type RehearsalStart } from './components/rehearsal/RehearsalScreen'
 import ProfileScreen from './components/profile/ProfileScreen'
 import ResultScreen from './components/ResultScreen'
 import ResumeCard from './components/ResumeCard'
@@ -19,6 +24,8 @@ import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './l
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
 import { readLocal, removeLocal, writeLocal } from './lib/localStore'
 import { useSettings } from './lib/useSettings'
+import { getRehearsalTree } from './lib/rehearsalApi'
+import { turnsFromTree } from './lib/rehearsalTree'
 
 const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
 
@@ -28,6 +35,9 @@ type Screen =
   | { name: 'auth'; mode: AuthMode; isVerifying?: boolean; notice?: string }
   | { name: 'chat'; scenario: Scenario; round: number; game?: SavedGame }
   | { name: 'result'; scenario: Scenario; result: GameResult }
+  // v3.0 W2: phòng tập với người thật
+  | { name: 'quick' | 'import' | 'people' }
+  | { name: 'rehearsal'; start: RehearsalStart; context?: ChatMessage[]; round: number }
 
 function toRoute(screen: Screen): Route | null {
   switch (screen.name) {
@@ -37,6 +47,8 @@ function toRoute(screen: Screen): Route | null {
       return screen.isVerifying ? { name: 'verify' } : { name: 'auth', mode: screen.mode }
     case 'chat':
       return { name: 'chat', scenarioId: screen.scenario.id }
+    case 'rehearsal':
+      return { name: 'rehearsal', sessionId: screen.start.state.sessionId }
     default:
       return { name: screen.name }
   }
@@ -89,6 +101,18 @@ function App() {
     if (route.name === 'verify' && isSignedOut && screen.name === 'auth') return open({ ...screen, isVerifying: true }, true)
     if (route.name === 'profile' && me) return open({ name: 'profile' }, true)
     if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
+    if (route.name === 'quick' || route.name === 'import') return open({ name: route.name }, true)
+    if (route.name === 'people' && me) return open({ name: 'people' }, true)
+    if (route.name === 'rehearsal' && route.sessionId && me) {
+      // Phiên có lưu: tải lại nhánh đang chọn từ server. Phiên không lưu (token) không mở lại được sau khi tải trang.
+      setScreen({ name: 'loading' })
+      const tree = await getRehearsalTree(route.sessionId).catch(() => null)
+      if (version !== addressVersion.current) return
+      if (tree) {
+        const { opening, turns } = turnsFromTree(tree)
+        return open({ name: 'rehearsal', start: { state: tree.state, opening, turns }, round: nextRound() }, true)
+      }
+    }
     if (route.name === 'chat' && me) {
       setScreen({ name: 'loading' })
       const game = await getCurrentGame().then((res) => res.game, () => null)
@@ -114,8 +138,9 @@ function App() {
 
   const handlePopState = useEffectEvent(() => {
     if (addressVersion.current === 0) return // /api/me chưa trả lời, lát nữa đọc địa chỉ sau
-    if (screen.name === 'chat' && hasUnsavedGame.current) {
-      setAddress({ name: 'chat', scenarioId: screen.scenario.id }) // Back đã đổi địa chỉ, trả lại rồi mới hỏi
+    const route = toRoute(screen)
+    if ((screen.name === 'chat' || screen.name === 'rehearsal') && hasUnsavedGame.current && route) {
+      setAddress(route) // Back đã đổi địa chỉ, trả lại rồi mới hỏi
       setIsSettingsOpen(false)
       setIsLeavingGame(true)
       return
@@ -142,6 +167,17 @@ function App() {
       isStale = true
     }
   }, [isPicking, user])
+
+  /** Vào phòng tập. Từ tạo nhanh, nhập ảnh thì thay màn đó (Back về màn chọn); từ người quen thì Back về danh sách. */
+  function openRehearsal(state: RehearsalState, context?: ChatMessage[]) {
+    hasUnsavedGame.current = false
+    const isReplacing = screen.name === 'quick' || screen.name === 'import'
+    open({ name: 'rehearsal', start: { state, opening: state.opening ?? '' }, context, round: nextRound() }, isReplacing)
+  }
+
+  const handleRehearsalUnsaved = useCallback((hasUnsaved: boolean) => {
+    hasUnsavedGame.current = hasUnsaved
+  }, [])
 
   function playAsGuest() {
     rememberGuest()
@@ -272,6 +308,14 @@ function App() {
             settingsButton={settingsButton}
             defaultLevel={settings.difficulty}
             resumeCard={renderResumeCard()}
+            practiceSection={
+              <PracticeEntry
+                isLoggedIn={user !== null}
+                onQuickCreate={() => open({ name: 'quick' })}
+                onImport={() => open({ name: 'import' })}
+                onPeople={() => open({ name: 'people' })}
+              />
+            }
           />
         )
       case 'profile':
@@ -311,6 +355,42 @@ function App() {
             }}
           />
         )
+      case 'quick':
+        return (
+          <QuickCreateScreen
+            isLoggedIn={user !== null}
+            onBack={() => goBack({ name: 'pick' })}
+            onStarted={(state) => openRehearsal(state)}
+            onSessionExpired={handleSessionExpired}
+          />
+        )
+      case 'import':
+        return (
+          <ImportScreen
+            isLoggedIn={user !== null}
+            onBack={() => goBack({ name: 'pick' })}
+            onStarted={openRehearsal}
+            onSessionExpired={handleSessionExpired}
+          />
+        )
+      case 'people':
+        return (
+          user && (
+            <PeopleScreen onBack={() => goBack({ name: 'pick' })} onStarted={(state) => openRehearsal(state)} onSessionExpired={handleSessionExpired} />
+          )
+        )
+      case 'rehearsal':
+        return (
+          <RehearsalScreen
+            key={screen.round}
+            start={screen.start}
+            context={screen.context}
+            settingsButton={settingsButton}
+            pacing={settings.replyPace === 'fast' ? FAST_PACING : REAL_PACING}
+            onUnsavedChange={handleRehearsalUnsaved}
+            onBack={() => (hasUnsavedGame.current ? setIsLeavingGame(true) : leaveGame())}
+          />
+        )
       case 'result':
         return (
           <ResultScreen
@@ -347,14 +427,25 @@ function App() {
         />
       )}
       {isLeavingGame && (
-        <ConfirmDialog
-          title="Bỏ ván này?"
-          description="Bạn đang chơi với tư cách khách, rời màn này là mất ván."
-          confirmLabel="Bỏ ván"
-          cancelLabel="Chơi tiếp"
-          onConfirm={leaveGame}
-          onCancel={() => setIsLeavingGame(false)}
-        />
+        screen.name === 'rehearsal' ? (
+          <ConfirmDialog
+            title="Bỏ phiên tập này?"
+            description="Phiên này không được lưu, rời màn này là mất cuộc trò chuyện."
+            confirmLabel="Bỏ phiên tập"
+            cancelLabel="Tập tiếp"
+            onConfirm={leaveGame}
+            onCancel={() => setIsLeavingGame(false)}
+          />
+        ) : (
+          <ConfirmDialog
+            title="Bỏ ván này?"
+            description="Bạn đang chơi với tư cách khách, rời màn này là mất ván."
+            confirmLabel="Bỏ ván"
+            cancelLabel="Chơi tiếp"
+            onConfirm={leaveGame}
+            onCancel={() => setIsLeavingGame(false)}
+          />
+        )
       )}
       {scenarioToConfirm && (
         <ConfirmDialog

@@ -148,6 +148,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 Làm song song với backend W2, code theo `shared/contract.ts` mục "v3.0 W2". Mã F của W2 do người gộp nhánh đặt; tạm ghi W2-UIn.
 - [x] W2-UI1: `src/lib/http.ts` (hàm `request` dùng chung, đọc thêm header `Retry-After`, 204 không body) và `src/lib/rehearsalApi.ts` cho mọi route phiên tập, hồ sơ, nhập ảnh, rẽ nhánh.
 - [x] W2-UI2: `Sheet.tsx`: dưới md trượt từ đáy, từ md là ngăn kéo bên phải; giữ focus, Esc/chạm nền/✕ để đóng, trả focus về nút đã mở.
+- [x] W2-UI3: `RehearsalScreen.tsx` chơi một phiên tập: tên, avatar, cảm xúc từ `RehearsalState`; Thử thách hiện "Kiên nhẫn x/12", Tự do không giới hạn lượt; bong bóng hiện dần; bảng hỗ trợ khi khủng hoảng; kết quả kèm điều thầm mong; lỗi 429/502/409 báo nhẹ, giữ câu đã gõ. 7B: nút "Thử câu khác" ở mỗi tin của người chơi (phiên có lưu gọi `/fork`, phiên không lưu dùng lại token của lượt đó) và `BranchDiffSheet` so sánh hai nhánh (đọc từ cây hoặc lịch sử trên máy). Từ điển VI/EN cho kiểu giao tiếp, ngôn ngữ, độ khó, chế độ.
 
 ---
 

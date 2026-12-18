@@ -37,4 +37,20 @@ export const en = {
     vi: { RESPECT_HIGH: '✓ Respectful forms of address', DISRESPECT: '✗ Disrespectful forms of address' },
     en: { RESPECT_HIGH: '✓ Considerate tone', DISRESPECT: '✗ Dismissive tone' },
   },
+  practice: {
+    commStyles: {
+      analyst: { label: 'Logical', hint: 'Wants facts and a clear explanation' },
+      accommodator: { label: 'Gives in', hint: 'Avoids conflict, keeps things inside' },
+      assertive: { label: 'Direct', hint: 'Says it straight, wants it fixed now' },
+      mixed: { label: 'Depends', hint: 'Soft one moment, firm the next' },
+    },
+    dossierLangs: { vi: 'Vietnamese', en: 'English', mixed: 'Vietnamese with English' },
+    difficulties: { easy: 'Easy', medium: 'Medium', hard: 'Hard', boss: 'Boss' },
+    modes: {
+      ranked: { label: 'Challenge', hint: 'They only have so much patience' },
+      unlimited: { label: 'Free practice', hint: 'No turn limit, take your time' },
+    },
+    patience: 'Patience {left}/{max}',
+    unlimitedTurns: 'Free practice · {turns} turns so far',
+  },
 } as const satisfies Dictionary

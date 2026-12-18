@@ -479,6 +479,19 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     expect(await screen.findByRole('heading', { name: 'Người quen của bạn' })).toBeInTheDocument()
   })
 
+  it('khách chọn kênh email ở màn kịch bản: mở phòng tập viết thư với kịch bản đó', async () => {
+    rememberGuest()
+    vi.mocked(startRehearsal).mockResolvedValue({ ...saved, sessionId: undefined, token: 't0', memory: [], isEphemeral: true, channel: 'email', patience: 3, patienceMax: 3, scenarioId: 's1', partnerName: 'Mẹ', opening: 'Con ra đây.' })
+    render(<App />)
+    await userEvent.click(await screen.findByText('Email / Tâm thư'))
+    await pickMom()
+    expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: 's1', difficulty: 'medium', mode: 'ranked', channel: 'email' })
+    expect(await screen.findByRole('article', { name: 'Thư của Mẹ: Thư mở đầu' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nội dung thư')).toBeInTheDocument()
+    expect(location.pathname).toBe('/practice/session')
+    expect(startGame).not.toHaveBeenCalled()
+  })
+
   it('tải lại phiên có lưu: đọc nhánh đang chọn từ server', async () => {
     vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
     vi.mocked(getRehearsalTree).mockResolvedValue({

@@ -196,7 +196,17 @@ describe('PeopleScreen', () => {
     await screen.findByRole('heading', { name: 'Lan' })
     await userEvent.click(screen.getByText('Tự do'))
     await userEvent.click(screen.getByRole('button', { name: 'Tập với Lan' }))
-    expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'unlimited' })
+    expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'unlimited', channel: 'chat' })
     expect(onStarted).toHaveBeenCalledWith(started)
+  })
+
+  it('chọn kênh "Email / Tâm thư" thì phiên mở bằng channel email', async () => {
+    vi.mocked(startRehearsal).mockResolvedValue(started)
+    setup()
+    await screen.findByRole('heading', { name: 'Lan' })
+    await userEvent.click(screen.getByText('Email / Tâm thư'))
+    expect(screen.getByText(/viết thư dài, tối đa 3 bức/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tập với Lan' }))
+    expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'ranked', channel: 'email' })
   })
 })

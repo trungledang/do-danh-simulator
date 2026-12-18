@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Dossier, RehearsalMode, RehearsalState } from '../../../shared/contract'
+import type { Dossier, RehearsalChannel, RehearsalMode, RehearsalState } from '../../../shared/contract'
 import { practiceText } from '../../i18n'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
@@ -7,6 +7,7 @@ import { dossierToInput, emptyDossier } from '../../lib/dossierForm'
 import { createDossier, deleteDossier, listDossiers, startRehearsal, updateDossier } from '../../lib/rehearsalApi'
 import ConfirmDialog from '../ConfirmDialog'
 import ScreenHeader from '../ScreenHeader'
+import ChannelPicker from '../practice/ChannelPicker'
 import ModePicker from '../practice/ModePicker'
 import DossierEditorSheet from './DossierEditorSheet'
 
@@ -28,6 +29,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired }: Pr
   const [editing, setEditing] = useState<Editing | null>(null)
   const [toDelete, setToDelete] = useState<Dossier | null>(null)
   const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [startingId, setStartingId] = useState<string | null>(null)
   const [alert, setAlert] = useState('')
 
@@ -88,7 +90,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired }: Pr
     setAlert('')
     setStartingId(dossier.id)
     try {
-      onStarted(await startRehearsal({ dossierId: dossier.id, mode }))
+      onStarted(await startRehearsal({ dossierId: dossier.id, mode, channel }))
     } catch (err) {
       handleError(err)
       setStartingId(null)
@@ -140,6 +142,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired }: Pr
       {dossiers.length > 0 && (
         <>
           <ModePicker value={mode} onChange={setMode} />
+          <ChannelPicker value={channel} onChange={setChannel} />
           <ul aria-label="Danh sách người quen" className="flex flex-col gap-3">
             {dossiers.map((d) => (
               <li key={d.id} className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">

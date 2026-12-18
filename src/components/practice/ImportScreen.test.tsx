@@ -111,6 +111,7 @@ describe('ImportScreen', () => {
       seed: [{ role: 'user', text: 'Sao giờ mới trả lời?' }],
       opening: 'Xin lỗi, hôm nay mình bận quá',
       mode: 'ranked',
+      channel: 'chat',
     })
     expect(onStarted).toHaveBeenCalledWith(state, [{ role: 'user', text: 'Sao giờ mới trả lời?' }])
   })

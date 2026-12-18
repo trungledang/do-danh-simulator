@@ -45,4 +45,15 @@ describe('ChatBubble', () => {
     render(<ChatBubble role="partner" typing partnerName="Linh" />)
     expect(screen.getByRole('status')).toHaveTextContent('Linh đang gõ…')
   })
+
+  it('W4: bong bóng dùng token theo kiểu chat (warm/zalo đổi ở <html>, không đổi class)', () => {
+    render(
+      <>
+        <ChatBubble role="partner" text="Hừ." />
+        <ChatBubble role="user" text="Em xin lỗi" />
+      </>,
+    )
+    expect(screen.getByText('Em xin lỗi')).toHaveClass('bg-bubble-user', 'text-on-bubble-user', 'px-bubble-x', 'py-bubble-y')
+    expect(screen.getByText('Hừ.')).toHaveClass('bg-card', 'px-bubble-x', 'py-bubble-y')
+  })
 })

@@ -753,5 +753,12 @@ describe('phòng phân tích tâm lý (W4)', () => {
     expect(await screen.findByText('Chưa có ghi chú nào về Lan.')).toBeInTheDocument()
     expect(listNotes).toHaveBeenCalledWith('d1')
   })
+
+  it('server tắt tài khoản: không có lối vào sổ tay', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: false })
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Tập với người thật' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /sổ tay của bạn/i })).not.toBeInTheDocument()
+  })
 })
 

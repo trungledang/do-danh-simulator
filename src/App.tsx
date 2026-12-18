@@ -128,7 +128,7 @@ function App() {
     if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
     if (route.name === 'quick' || route.name === 'import' || route.name === 'presend') return open({ name: route.name }, true)
     if (route.name === 'people' && me) return open({ name: 'people' }, true)
-    if (route.name === 'notebook') return open({ name: 'notebook' }, true) // khách thấy lời mời đăng nhập
+    if (route.name === 'notebook' && (me || canSignIn)) return open({ name: 'notebook' }, true) // khách thấy lời mời đăng nhập
     if (route.name === 'rehearsal' && route.sessionId && me) {
       // Phiên có lưu: tải lại nhánh đang chọn từ server. Phiên không lưu (token) không mở lại được sau khi tải trang.
       setScreen({ name: 'loading' })
@@ -420,7 +420,7 @@ function App() {
                 onPresend={() => open({ name: 'presend' })}
                 localHistory={{ count: localHistoryCount, ttlHours, onOpen: () => setIsHistoryOpen(true) }}
                 onPlaybook={() => setIsPlaybookOpen(true)}
-                onNotebook={() => open({ name: 'notebook' })}
+                onNotebook={hasAccounts ? () => open({ name: 'notebook' }) : undefined} // server tắt tài khoản thì không có sổ tay
                 uiLang={settings.uiLang}
               />
             }

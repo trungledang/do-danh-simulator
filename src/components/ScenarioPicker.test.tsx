@@ -53,13 +53,13 @@ describe('ScenarioPicker', () => {
     expect(onSelect).toHaveBeenCalledWith({ ...three[1], difficulty: three[1].difficulty ?? 'medium' })
   })
 
-  it('kênh "Email / Tâm thư": bấm thẻ mở phòng tập viết thư thay cho ván chat', async () => {
+  it('kênh "Email": bấm thẻ mở phòng tập viết thư thay cho ván chat', async () => {
     getScenariosMock.mockResolvedValue(three)
     const onSelect = vi.fn()
     const onSelectRehearsal = vi.fn()
     render(<ScenarioPicker onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
     expect(screen.getByRole('radio', { name: 'Tin nhắn' })).toBeChecked() // mặc định vẫn là tin nhắn
-    await userEvent.click(screen.getByText('Email / Tâm thư'))
+    await userEvent.click(screen.getByText('Email'))
     await userEvent.click(screen.getByRole('radio', { name: 'Vừa' }))
     await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
     expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', difficulty: 'medium' }), 'email')
@@ -70,7 +70,7 @@ describe('ScenarioPicker', () => {
     getScenariosMock.mockResolvedValue(three)
     render(<ScenarioPicker onSelect={() => {}} />)
     await screen.findByRole('button', { name: /kịch bản 2/i })
-    expect(screen.queryByRole('radio', { name: 'Email / Tâm thư' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Email' })).not.toBeInTheDocument()
   })
 
   it('chọn độ khó "Khó" thì kịch bản được chọn mang difficulty hard', async () => {
@@ -172,7 +172,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('kịch bản tiếng Anh ở kênh thư: onSelectRehearsal với "email"', async () => {
     const onSelectRehearsal = vi.fn()
     render(<Controlled initial="en" onSelectRehearsal={onSelectRehearsal} />)
-    await userEvent.click(screen.getByText('Email / Tâm thư'))
+    await userEvent.click(screen.getByText('Email'))
     await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
     expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }), 'email')
   })
@@ -208,4 +208,18 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }))
     expect(screen.queryByRole('group', { name: /ngôn ngữ cuộc nhắn/i })).not.toBeInTheDocument()
   })
+})
+
+it('mặc định VI vào phòng tập, chỉ mở ván cũ khi chọn 10 lượt', async () => {
+  getScenariosMock.mockResolvedValue(three)
+  const onSelect = vi.fn()
+  const onSelectRehearsal = vi.fn()
+  render(<ScenarioPicker onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
+  const card = await screen.findByRole('button', { name: /kịch bản 2/i })
+  await userEvent.click(card)
+  expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's2' }), 'chat')
+  expect(onSelect).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('checkbox', { name: /10 lượt/i }))
+  await userEvent.click(card)
+  expect(onSelect).toHaveBeenCalledOnce()
 })

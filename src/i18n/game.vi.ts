@@ -21,7 +21,9 @@ export const gameVi = {
     guestNote: 'Khách không lưu được thành tích.',
   },
   picker: {
-    title: 'Chọn kịch bản',
+    title: 'Hoặc tập nhanh với tình huống mẫu',
+    email: 'Email',
+    classic: 'Ván cổ điển · 10 lượt',
     difficulty: 'Độ khó',
     // W5 (F40): ngôn ngữ cuộc nhắn, tách khỏi ngôn ngữ giao diện
     chatLang: 'Ngôn ngữ cuộc nhắn',

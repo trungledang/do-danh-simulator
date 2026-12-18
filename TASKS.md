@@ -92,6 +92,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F64 Giữ tương phản lựa chọn khi hover và focus.
 
+- [x] F40/F49/F55 Ưu tiên lối vào thật, mở V3 cho cả hai ngôn ngữ và kênh.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

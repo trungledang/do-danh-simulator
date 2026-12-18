@@ -14,7 +14,7 @@ const firstCard = PLAYBOOK[0]
 async function openAsGuest(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
 }
 
 async function tryFirstCard(page: Page) {

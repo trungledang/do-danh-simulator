@@ -23,7 +23,7 @@ export async function signUp(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Kiểm tra email' })).toBeVisible()
   await expect.poll(() => readLastCode(email)).toMatch(/^\d{6}$/)
   await page.getByLabel('Mã 6 số').fill(readLastCode(email))
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
 }
 
 /** Ảnh PNG trắng w×h dựng bằng zlib, để thử nhập ảnh mà không cần file mẫu trong repo. */

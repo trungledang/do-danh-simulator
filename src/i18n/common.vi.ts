@@ -28,7 +28,7 @@ export const commonVi = {
   turnOf: 'Lượt {used}/{max}',
   /** aria-valuetext của thanh điểm: "45/100, Đang giận" */
   scoreValue: '{score}/100, {emotion}',
-  tagline: '10 lượt để được tha thứ',
+  tagline: 'Phòng tập trước khi nhắn thật',
   playAsGuest: 'Chơi với tư cách khách',
   login: 'Đăng nhập',
   register: 'Tạo tài khoản',

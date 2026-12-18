@@ -4,7 +4,6 @@ import type { ChatLang, Difficulty, RehearsalChannel } from "../../shared/contra
 import { getScenarios } from "../lib/api";
 import { PRIMARY_BUTTON } from "../lib/buttonStyles";
 import { useDictionary, useUiLang } from "../lib/uiLang";
-import ChannelPicker from "./practice/ChannelPicker";
 import ChoiceGroup from "./settings/ChoiceGroup";
 
 const DIFFICULTY_CHIP = {
@@ -23,7 +22,7 @@ interface Props {
   defaultLevel?: Difficulty | null;
   /** ván đang dở, nằm trên danh sách */
   resumeCard?: ReactNode;
-  /** v3.0 W2: lối vào phòng tập với người thật, nằm dưới danh sách kịch bản */
+  /** v3.0 W2: lối vào phòng tập với người thật, đặt trước danh sách kịch bản */
   practiceSection?: ReactNode;
   /**
    * Mở phòng tập với kịch bản này. Có thì hiện nút chọn kênh: kênh "Email / Tâm thư" (v3.0 W3) luôn vào đây.
@@ -58,6 +57,8 @@ export default function ScenarioPicker({
   const text = t.game.picker;
   const levels = t.practice.difficulties;
   const [channel, setChannel] = useState<RehearsalChannel>("chat");
+  const [classic, setClassic] = useState(false);
+  const canPlayClassic = lang === "vi" && channel === "chat";
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
   const [level, setLevel] = useState<Difficulty | null>(defaultLevel);
@@ -103,7 +104,7 @@ export default function ScenarioPicker({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-5 px-4 py-4">
       {(playerBadge || settingsButton) && (
         <div className="-mb-2 flex items-center gap-2 self-end">
           {playerBadge}
@@ -120,17 +121,18 @@ export default function ScenarioPicker({
         </p>
       </header>
 
+      {practiceSection}
       {resumeCard}
 
-      <section aria-labelledby="pick-title" className="flex flex-col gap-4">
-        <h2 id="pick-title" className="text-xl font-bold text-ink">
+      <section aria-labelledby="pick-title" className="flex flex-col gap-3">
+        <h2 id="pick-title" className="text-base font-bold text-ink-muted">
           {text.title}
         </h2>
 
         <div
           role="radiogroup"
           aria-label={text.difficulty}
-          className="flex flex-wrap gap-2"
+          className="grid grid-cols-[auto_1fr_1fr_1fr] gap-1"
         >
           {([null, "easy", "medium", "hard"] as const).map((d) => (
             <button
@@ -139,7 +141,7 @@ export default function ScenarioPicker({
               role="radio"
               aria-checked={level === d}
               onClick={() => setLevel(d)}
-              className={`min-h-11 rounded-chip px-4 text-sm font-semibold transition-colors ${
+              className={`min-h-11 rounded-chip px-2 text-sm font-semibold transition-colors ${
                 level === d
                   ? "bg-primary text-on-primary shadow-press"
                   : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
@@ -150,17 +152,35 @@ export default function ScenarioPicker({
           ))}
         </div>
 
-        {onSelectRehearsal && onChatLangChange && (
-          <ChoiceGroup
-            label={text.chatLang}
-            hint={text.chatLangHints[lang]}
-            value={lang}
-            options={(["vi", "en"] as const).map((l) => ({ value: l, label: t.practice.dossierLangs[l] }))}
-            onChange={onChatLangChange}
-          />
+        {onSelectRehearsal && (
+          <div className="flex flex-col gap-1">
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[1.1fr_1fr]">
+              {onChatLangChange && (
+                <ChoiceGroup
+                  compact
+                  label={text.chatLang}
+                  hint={text.chatLangHints[lang]}
+                  value={lang}
+                  options={(["vi", "en"] as const).map((l) => ({ value: l, label: t.practice.dossierLangs[l] }))}
+                  onChange={(l) => { setClassic(false); onChatLangChange(l); }}
+                />
+              )}
+              <ChoiceGroup
+                compact
+                label={t.practiceUi.entry.channel}
+                value={channel}
+                options={(["chat", "email"] as const).map((c) => ({ value: c, label: c === "email" ? text.email : t.practice.channels.chat.label }))}
+                onChange={(c) => { setClassic(false); setChannel(c); }}
+              />
+            </div>
+            {canPlayClassic && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-1 text-sm font-semibold text-ink-muted">
+                <input type="checkbox" checked={classic} onChange={(e) => setClassic(e.target.checked)} className="size-5 accent-primary" />
+                {text.classic}
+              </label>
+            )}
+          </div>
         )}
-
-        {onSelectRehearsal && <ChannelPicker value={channel} onChange={setChannel} />}
 
         {state.kind === "loading" && (
           <div
@@ -206,8 +226,7 @@ export default function ScenarioPicker({
                   type="button"
                   onClick={() => {
                     const picked = { ...s, difficulty: effective(s) };
-                    const isRehearsal = channel === "email" || picked.chatLang === "en";
-                    if (isRehearsal && onSelectRehearsal) onSelectRehearsal(picked, channel);
+                    if (onSelectRehearsal && !(canPlayClassic && classic)) onSelectRehearsal(picked, channel);
                     else onSelect(picked);
                   }}
                   className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
@@ -244,7 +263,6 @@ export default function ScenarioPicker({
         )}
       </section>
 
-      {practiceSection}
     </div>
   );
 }

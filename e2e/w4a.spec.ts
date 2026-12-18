@@ -31,13 +31,13 @@ const VAULT_DB = 'do-danh-vault' // src/lib/privacyVault.ts
 async function openAsGuest(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
 }
 
 /** Khách vào phòng tập (không phải ván chat 10 lượt cũ) qua "Tạo nhanh bằng một câu". */
 async function startGuestRehearsal(page: Page) {
   await openAsGuest(page)
-  await page.getByRole('button', { name: /tạo nhanh bằng một câu/i }).click()
+  await page.getByRole('button', { name: /tạo nhanh 1 câu/i }).click()
   await page.getByLabel('Bạn muốn tập nói chuyện với ai?').fill('mẹ mình, 50 tuổi, giận vì mình về muộn mà không báo')
   await page.getByRole('button', { name: 'Tạo nhân vật' }).click()
   await page.getByRole('button', { name: 'Bắt đầu tập' }).click({ timeout: REPLY_TIMEOUT })
@@ -132,12 +132,13 @@ test('giao diện Tối: đổi trong cài đặt thì <html> có data-theme="da
 
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
   expect(await background()).toBe(dark)
 })
 
 test('bị block trong ván chat: khung nhập thành thanh khoá "Bạn không thể nhắn tin cho người này", rồi sang kết quả', async ({ page }) => {
   await openAsGuest(page)
+  await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /khánh|nhóm trưởng/i }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
   await send(page, 'đồ điên, làm quá')

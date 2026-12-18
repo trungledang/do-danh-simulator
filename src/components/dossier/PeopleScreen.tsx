@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Dossier, RehearsalMode, RehearsalState } from '../../../shared/contract'
+import { practiceText } from '../../i18n'
+import { errorMessage, hasStatus } from '../../lib/apiError'
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import { dossierToInput, emptyDossier } from '../../lib/dossierForm'
+import { createDossier, deleteDossier, listDossiers, startRehearsal, updateDossier } from '../../lib/rehearsalApi'
+import ConfirmDialog from '../ConfirmDialog'
+import ScreenHeader from '../ScreenHeader'
+import ModePicker from '../practice/ModePicker'
+import DossierEditorSheet from './DossierEditorSheet'
+
+interface Props {
+  onBack: () => void
+  /** phiên tập vừa tạo từ hồ sơ */
+  onStarted: (state: RehearsalState) => void
+  /** 401: phiên đăng nhập đã hết */
+  onSessionExpired: () => void
+}
+
+type ListState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; dossiers: Dossier[] }
+type Editing = { kind: 'new' } | { kind: 'edit'; dossier: Dossier }
+
+/** "Người quen của bạn": hồ sơ đã lưu (chỉ khi đăng nhập), sửa trong Sheet, tập với từng người. */
+export default function PeopleScreen({ onBack, onStarted, onSessionExpired }: Props) {
+  const text = practiceText()
+  const [list, setList] = useState<ListState>({ kind: 'loading' })
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [toDelete, setToDelete] = useState<Dossier | null>(null)
+  const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [startingId, setStartingId] = useState<string | null>(null)
+  const [alert, setAlert] = useState('')
+
+  const handleError = useCallback(
+    (err: unknown) => {
+      if (hasStatus(err, 401)) onSessionExpired()
+      else setAlert(errorMessage(err))
+    },
+    [onSessionExpired],
+  )
+
+  const fetchList = useCallback(() => {
+    listDossiers().then(
+      (res) => setList({ kind: 'ready', dossiers: res.dossiers }),
+      (err: unknown) => {
+        if (hasStatus(err, 401)) onSessionExpired()
+        else setList({ kind: 'error', message: errorMessage(err) })
+      },
+    )
+  }, [onSessionExpired])
+  useEffect(fetchList, [fetchList])
+  const retry = () => {
+    setList({ kind: 'loading' })
+    fetchList()
+  }
+
+  const dossiers = list.kind === 'ready' ? list.dossiers : []
+  const replace = (next: Dossier[]) => setList({ kind: 'ready', dossiers: next })
+
+  async function save(input: Parameters<typeof createDossier>[0]) {
+    try {
+      if (editing?.kind === 'edit') {
+        const { dossier } = await updateDossier(editing.dossier.id, input)
+        replace([dossier, ...dossiers.filter((d) => d.id !== dossier.id)]) // mới sửa lên đầu, như server
+      } else {
+        const { dossier } = await createDossier(input)
+        replace([dossier, ...dossiers])
+      }
+      setEditing(null)
+    } catch (err) {
+      if (hasStatus(err, 401)) return onSessionExpired()
+      throw err // sheet giữ nguyên nội dung và hiện lỗi
+    }
+  }
+
+  async function remove(dossier: Dossier) {
+    setToDelete(null)
+    setAlert('')
+    try {
+      await deleteDossier(dossier.id)
+      replace(dossiers.filter((d) => d.id !== dossier.id))
+    } catch (err) {
+      handleError(err)
+    }
+  }
+
+  async function practice(dossier: Dossier) {
+    setAlert('')
+    setStartingId(dossier.id)
+    try {
+      onStarted(await startRehearsal({ dossierId: dossier.id, mode }))
+    } catch (err) {
+      handleError(err)
+      setStartingId(null)
+    }
+  }
+
+  const meta = (d: Dossier) => [d.roleOrJob, d.age ? `${d.age} tuổi` : null, text.difficulties[d.reasonDifficulty]].filter(Boolean).join(' · ')
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
+      <ScreenHeader title="Người quen của bạn" backLabel="Quay lại chọn kịch bản" onBack={onBack} />
+      <p className="text-base text-ink-muted">Lưu lại người bạn hay phải nói chuyện khó, để tập trước khi nhắn thật.</p>
+
+      <button type="button" onClick={() => setEditing({ kind: 'new' })} className={SECONDARY_BUTTON}>
+        + Thêm người quen
+      </button>
+
+      {alert && (
+        <p role="alert" className="rounded-card bg-emotion-furious-soft px-4 py-3 text-sm font-semibold text-emotion-furious">
+          ⚠️ {alert}
+        </p>
+      )}
+
+      {list.kind === 'loading' && (
+        <div role="status" aria-label="Đang tải người quen" className="flex flex-col gap-3">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-32 rounded-card bg-surface-high motion-safe:animate-pulse" />
+          ))}
+        </div>
+      )}
+
+      {list.kind === 'error' && (
+        <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center shadow-card">
+          <p role="alert" className="text-base text-danger">
+            😵 {list.message}
+          </p>
+          <button type="button" onClick={retry} className={PRIMARY_BUTTON}>
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {list.kind === 'ready' && dossiers.length === 0 && (
+        <p className="rounded-card bg-card p-6 text-center text-base text-ink-muted shadow-card">
+          Chưa có ai ở đây. Thêm một người như mẹ, sếp hay người yêu để tập nói chuyện với họ.
+        </p>
+      )}
+
+      {dossiers.length > 0 && (
+        <>
+          <ModePicker value={mode} onChange={setMode} />
+          <ul aria-label="Danh sách người quen" className="flex flex-col gap-3">
+            {dossiers.map((d) => (
+              <li key={d.id} className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
+                <div className="flex items-start gap-3">
+                  <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-input bg-primary-soft text-2xl">
+                    {d.avatar || '🙂'}
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="text-base font-semibold break-words text-ink">{d.name}</h2>
+                    {meta(d) && <p className="text-sm text-ink-muted">{meta(d)}</p>}
+                    {d.defaultReason && <p className="line-clamp-2 text-sm text-ink">Hay giận vì: {d.defaultReason}</p>}
+                    {d.hasSecretWish && d.secretWish === null && <p className="text-sm text-ink-muted">🔒 Có điều thầm mong (đang ẩn)</p>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void practice(d)}
+                    disabled={startingId !== null}
+                    aria-label={`Tập với ${d.name}`}
+                    className={`${PRIMARY_BUTTON} flex-1`}
+                  >
+                    {startingId === d.id ? 'Đang mở phòng tập…' : 'Tập với người này'}
+                  </button>
+                  <button type="button" onClick={() => setEditing({ kind: 'edit', dossier: d })} aria-label={`Sửa ${d.name}`} className={TEXT_BUTTON}>
+                    Sửa
+                  </button>
+                  <button type="button" onClick={() => setToDelete(d)} aria-label={`Xoá ${d.name}`} className={TEXT_BUTTON}>
+                    Xoá
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {editing && (
+        <DossierEditorSheet
+          title={editing.kind === 'new' ? 'Thêm người quen' : `Sửa hồ sơ ${editing.dossier.name}`}
+          initial={editing.kind === 'new' ? emptyDossier() : dossierToInput(editing.dossier)}
+          hasHiddenWish={editing.kind === 'edit' && editing.dossier.hasSecretWish && editing.dossier.secretWish === null}
+          isNew={editing.kind === 'new'}
+          submitLabel={editing.kind === 'new' ? 'Lưu người quen' : 'Lưu thay đổi'}
+          onSubmit={save}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title={`Xoá hồ sơ ${toDelete.name}?`}
+          description="Hồ sơ này sẽ bị xoá khỏi tài khoản, không lấy lại được."
+          confirmLabel="Xoá hồ sơ"
+          cancelLabel="Giữ lại"
+          onConfirm={() => void remove(toDelete)}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
+    </div>
+  )
+}

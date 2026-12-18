@@ -1,13 +1,12 @@
-import { practiceText } from '../../i18n'
+import { uiText } from '../../i18n'
 import { XRAY_STYLE } from '../../lib/xray'
 import { useUiLang } from '../../lib/uiLang'
-
-const MEANING = { red: 'dễ gây phật ý', yellow: 'câu rỗng', green: 'chạm lòng' } as const
 
 /** Chú thích một dòng dưới văn bản đã soi: ký hiệu, tên màu và nghĩa, kèm cách xem chi tiết. */
 export default function XRayLegend() {
   const uiLang = useUiLang()
-  const dict = practiceText(uiLang)
+  const dict = uiText(uiLang).practice
+  const t = uiText(uiLang).rehearsal.xray
   return (
     <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
       {(['red', 'yellow', 'green'] as const).map((tone) => (
@@ -15,10 +14,10 @@ export default function XRayLegend() {
           <span aria-hidden="true" className={`font-bold ${XRAY_STYLE[tone].text}`}>
             {XRAY_STYLE[tone].icon}
           </span>{' '}
-          {dict.xrayTones[tone]}: {MEANING[tone]}
+          {dict.xrayTones[tone]}: {t.meanings[tone]}
         </span>
       ))}
-      <span>· Chạm vào câu để xem vì sao</span>
+      <span>{t.tapHint}</span>
     </p>
   )
 }

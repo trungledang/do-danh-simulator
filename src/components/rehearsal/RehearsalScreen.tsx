@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type PlaybookCard, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
 import { PATIENCE } from '../../../shared/rules'
-import { fill, labText, practiceText, type UiLang } from '../../i18n'
+import { fill, labText, practiceText, uiText, type UiLang } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
 import { buildAutopsyRequest } from '../../lib/autopsy'
 import { isBlockedEnding } from '../../lib/blocked'
@@ -79,18 +79,17 @@ interface Fork {
 
 type Phase = 'idle' | 'seen' | 'typing' | 'forking'
 
-const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
-
 /** mặc định cố định (không tạo mảng mới mỗi lần vẽ) để effect chép vào kho không chạy lại vô cớ */
 const NO_CONTEXT: ChatMessage[] = []
 
 const fullView = (t: ChatTurn): TurnView => ({ ...t, shown: t.replies.length })
 
-/** Câu báo lỗi nhẹ nhàng: lỗi có câu rõ ràng của server thì giữ, AI lỗi thì nói chung chung. */
-function friendlyError(err: unknown): string {
+/** Câu báo lỗi nhẹ nhàng: lỗi có câu rõ ràng của server thì giữ, AI lỗi thì nói chung chung (theo ngôn ngữ giao diện). */
+function friendlyError(err: unknown, lang: UiLang): string {
+  const aiBusy = uiText(lang).common.aiBusy
   if (hasStatus(err, 400, 401, 403, 404, 409, 429)) return err.message
-  if (err instanceof ApiRequestError) return AI_BUSY
-  return err instanceof Error ? err.message : AI_BUSY
+  if (err instanceof ApiRequestError) return aiBusy
+  return err instanceof Error ? err.message : aiBusy
 }
 
 export default function RehearsalScreen({
@@ -109,6 +108,8 @@ export default function RehearsalScreen({
   const uiLang = uiLangProp ?? contextLang
   const text = practiceText(uiLang)
   const lab = labText(uiLang)
+  const dict = uiText(uiLang)
+  const t = dict.rehearsal
   const [session, setSession] = useState<RehearsalState>(start.state)
   const [opening, setOpening] = useState(start.opening)
   const [turns, setTurns] = useState<TurnView[]>(() => (start.turns ?? []).map(fullView))
@@ -196,7 +197,7 @@ export default function RehearsalScreen({
       setPending(null)
       setInput((cur) => cur || message) // không mất câu đã gõ
       if (isEmail) setSubject((cur) => cur || subjectText)
-      setError({ message: friendlyError(err), canReload: isSaved && hasStatus(err, 409) })
+      setError({ message: friendlyError(err, uiLang), canReload: isSaved && hasStatus(err, 409) })
       setPhase('idle')
       return
     }
@@ -262,7 +263,7 @@ export default function RehearsalScreen({
         const tree = await getRehearsalTree(sessionId)
         nodeId = activePath(tree.nodes, tree.activeNodeId).filter((n) => n.role === 'user')[index]?.id
       }
-      if (!nodeId) throw new Error('Không tìm thấy tin này trong phiên, tải lại trang rồi thử lại nhé.')
+      if (!nodeId) throw new Error(t.forkNotFound)
       const tree = await forkRehearsal(sessionId, { nodeId })
       if (!alive.current) return
       const rebuilt = turnsFromTree(tree)
@@ -271,7 +272,7 @@ export default function RehearsalScreen({
       setTurns(rebuilt.turns.map(fullView))
       afterFork({ index, previous: sideOfTurn(target), forkedNodeId: nodeId }, target)
     } catch (err) {
-      if (alive.current) setError({ message: friendlyError(err), canReload: hasStatus(err, 409) })
+      if (alive.current) setError({ message: friendlyError(err, uiLang), canReload: hasStatus(err, 409) })
     } finally {
       if (alive.current) setPhase('idle')
     }
@@ -300,7 +301,7 @@ export default function RehearsalScreen({
       setFork(null)
       setError(null)
     } catch (err) {
-      if (alive.current) setError({ message: friendlyError(err), canReload: true })
+      if (alive.current) setError({ message: friendlyError(err, uiLang), canReload: true })
     } finally {
       if (alive.current) setPhase('idle')
     }
@@ -342,7 +343,7 @@ export default function RehearsalScreen({
     try {
       await onTryCard(card)
     } catch (err) {
-      if (alive.current) setError({ message: friendlyError(err), canReload: false })
+      if (alive.current) setError({ message: friendlyError(err, uiLang), canReload: false })
     }
   }
 
@@ -352,7 +353,7 @@ export default function RehearsalScreen({
       <>
         <span aria-hidden="true">{fill(isEmail ? text.letters : text.patience, { left: session.patience, max: patienceMax })}</span>
         <span className="sr-only">
-          {isEmail ? `Còn ${session.patience} trên ${patienceMax} bức thư` : `Kiên nhẫn còn ${session.patience} trên ${patienceMax}`}
+          {fill(isEmail ? t.lettersSr : t.patienceSr, { left: session.patience, max: patienceMax })}
         </span>
       </>
     ) : (
@@ -360,20 +361,22 @@ export default function RehearsalScreen({
     )
 
   /** Nút rẽ nhánh dưới tin/thư của người chơi */
-  const forkButton = (t: TurnView, i: number) =>
-    (isSaved || t.before) && (
+  const forkButton = (turn: TurnView, i: number) =>
+    (isSaved || turn.before) && (
       <button
         type="button"
         onClick={() => void handleFork(i)}
         disabled={busy || isPaused}
-        aria-label={isEmail ? `Thử câu khác thay cho thư: ${t.subject || t.user.slice(0, 40)}` : `Thử câu khác thay cho: ${t.user}`}
+        aria-label={
+          isEmail ? fill(t.tryAgainForLetter, { subject: turn.subject || turn.user.slice(0, 40) }) : fill(t.tryAgainFor, { message: turn.user })
+        }
         className={
           isEmail
             ? 'min-h-11 shrink-0 rounded-chip px-3 text-sm font-semibold whitespace-nowrap text-primary transition-colors enabled:hover:bg-primary-soft disabled:text-ink-muted'
             : '-mt-1 min-h-11 shrink-0 rounded-chip px-3 text-sm font-semibold whitespace-nowrap text-primary transition-colors enabled:hover:bg-primary-soft disabled:text-ink-muted pointer-fine:absolute pointer-fine:top-0 pointer-fine:right-full pointer-fine:mt-0 pointer-fine:mr-1 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 motion-safe:transition-opacity'
         }
       >
-        ↺ Thử câu khác
+        {t.tryAgain}
       </button>
     )
 
@@ -417,16 +420,18 @@ export default function RehearsalScreen({
     <div className={`mx-auto flex h-dvh w-full flex-col bg-surface ${isEmail ? 'max-w-[720px]' : 'max-w-[600px]'}`}>
       <header className="sticky top-0 z-10 flex flex-col gap-3 bg-surface px-4 pt-3 pb-3">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onBack} aria-label="Rời phòng tập" className={ICON_BUTTON}>
+          <button type="button" onClick={onBack} aria-label={t.leave} className={ICON_BUTTON}>
             ←
           </button>
           <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-chip text-2xl ${mood.soft}`}>
             {session.avatar || '🙂'}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="text-xl font-bold break-words text-ink">{session.partnerName}</h1>
+            <h1 lang={session.chatLang} className="text-xl font-bold break-words text-ink">
+              {session.partnerName}
+            </h1>
             <span className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}>
-              {mood.emoji} {mood.label}
+              {mood.emoji} {dict.common.emotions[session.emotion]}
             </span>
           </div>
           <button type="button" onClick={() => setIsToolsOpen(true)} aria-label={lab.tools.open} className={ICON_BUTTON}>
@@ -443,71 +448,71 @@ export default function RehearsalScreen({
           subtitle={subtitle}
         />
         {hasComparison && (
-          <div className="flex items-center justify-between gap-2 rounded-card bg-surface-low px-4 py-1">
-            <span className="text-sm text-ink-muted">Bạn vừa thử một cách nói khác.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface-low px-4 py-1">
+            <span className="min-w-0 text-sm text-ink-muted">{t.forkedNote}</span>
             <button type="button" onClick={openComparison} className={TEXT_BUTTON}>
-              So sánh hai nhánh
+              {t.compare}
             </button>
           </div>
         )}
       </header>
 
-      <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+      <ol aria-label={dict.common.conversation} className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
         {context.length > 0 && (
           <>
-            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">Đoạn chat thật bạn đã nhập</li>
+            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">{t.contextStart}</li>
             {context.map((m, i) => (
               <ChatBubble key={`c${i}`} role={m.role} text={m.text} />
             ))}
-            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">Từ đây là phòng tập</li>
+            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">{t.contextEnd}</li>
           </>
         )}
         {isEmail ? (
           <>
             {opening && <EmailCard from="partner" partnerName={session.partnerName} body={opening} isOpening />}
-            {turns.map((t, i) => [
+            {turns.map((turn, i) => [
               <EmailCard
                 key={`u${i}`}
                 from="user"
                 partnerName={session.partnerName}
-                subject={t.subject}
-                body={t.user}
-                xray={t.xray}
-                action={forkButton(t, i)}
+                subject={turn.subject}
+                body={turn.user}
+                xray={turn.xray}
+                action={forkButton(turn, i)}
               />,
-              t.replies.length > 0 && (
+              turn.replies.length > 0 && (
                 <EmailCard
                   key={`p${i}`}
                   from="partner"
                   partnerName={session.partnerName}
-                  subject={t.replySubject ?? `Re: ${t.subject || session.partnerName}`}
-                  body={t.replies.join('\n')}
-                  reasons={displayReasons({ reasonCodes: t.reasonCodes }, langs)}
+                  subject={turn.replySubject ?? `Re: ${turn.subject || session.partnerName}`}
+                  body={turn.replies.join('\n')}
+                  reasons={displayReasons({ reasonCodes: turn.reasonCodes }, langs)}
                 />
               ),
             ])}
             {pending !== null && (
-              <EmailCard from="user" partnerName={session.partnerName} subject={pending.subject} body={pending.message} status="Đã gửi" />
+              <EmailCard from="user" partnerName={session.partnerName} subject={pending.subject} body={pending.message} status={t.sent} />
             )}
             {phase === 'typing' && (
               <li role="status" className="rounded-card bg-surface-low px-4 py-3 text-sm text-ink-muted">
-                ✍️ {session.partnerName} đang viết thư trả lời…
+                ✍️ {fill(t.writingReply, { name: session.partnerName })}
               </li>
             )}
           </>
         ) : (
           <>
             {opening && <ChatBubble role="partner" text={opening} />}
-            {turns.map((t, i) => {
-              const isDone = t.shown >= t.replies.length
+            {turns.map((turn, i) => {
+              const isDone = turn.shown >= turn.replies.length
               return [
-                <ChatBubble key={`u${i}`} role="user" text={t.user} action={forkButton(t, i)} />,
-                t.replies.length > 0 && (
+                <ChatBubble key={`u${i}`} role="user" text={turn.user} action={forkButton(turn, i)} />,
+                turn.replies.length > 0 && (
                   <ChatBubble
                     key={`p${i}`}
                     role="partner"
-                    text={t.replies.slice(0, t.shown).join('\n')}
-                    reasons={isDone ? displayReasons({ reasonCodes: t.reasonCodes }, langs) : undefined}
+                    text={turn.replies.slice(0, turn.shown).join('\n')}
+                    reasons={isDone ? displayReasons({ reasonCodes: turn.reasonCodes }, langs) : undefined}
                   />
                 ),
               ]
@@ -522,19 +527,15 @@ export default function RehearsalScreen({
               aria-labelledby="rehearsal-result"
               className={`flex flex-col gap-2 rounded-card px-4 py-4 shadow-card ${session.status === 'won' ? 'bg-emotion-happy-soft' : 'bg-card'}`}
             >
-              <h2 id="rehearsal-result" className="text-xl font-bold text-ink">
-                {session.status === 'won'
-                  ? `🎉 ${session.partnerName} đã nguôi rồi`
-                  : session.status === 'lost'
-                    ? `💔 Lần này ${session.partnerName} chưa nguôi`
-                    : 'Phiên tập đã tạm dừng'}
+              <h2 id="rehearsal-result" className="text-xl font-bold break-words text-ink">
+                {session.status === 'won' ? fill(t.won, { name: session.partnerName }) : session.status === 'lost' ? fill(t.lost, { name: session.partnerName }) : t.halted}
               </h2>
               {secretWish && (
                 <p className="text-base text-ink">
-                  <span className="font-semibold">Điều {session.partnerName} thầm mong:</span> {secretWish}
+                  <span className="font-semibold">{fill(t.secretWish, { name: session.partnerName })}</span> <span data-content>{secretWish}</span>
                 </p>
               )}
-              <p className="text-sm text-ink-muted">Bấm "Thử câu khác" ở một tin bất kỳ để tập lại từ chỗ đó.</p>
+              <p className="text-sm text-ink-muted">{t.forkHint}</p>
               <div className="flex flex-wrap gap-2">
                 {session.status !== 'halted_safety' && turns.length > 0 && (
                   <button type="button" onClick={openAutopsy} className={PRIMARY_BUTTON}>
@@ -542,7 +543,7 @@ export default function RehearsalScreen({
                   </button>
                 )}
                 <button type="button" onClick={onBack} className={SECONDARY_BUTTON}>
-                  Rời phòng tập
+                  {t.leave}
                 </button>
               </div>
             </section>
@@ -563,10 +564,10 @@ export default function RehearsalScreen({
 
       {error && (
         <div role="alert" className="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-card bg-emotion-furious-soft px-4 py-3 text-sm font-semibold text-emotion-furious">
-          <span className="flex-1">😵 {error.message}</span>
+          <span className="min-w-0 flex-1 break-words">😵 {error.message}</span>
           {error.canReload && (
             <button type="button" onClick={() => void reloadSaved()} className={TEXT_BUTTON}>
-              Tải lại phiên
+              {t.reloadSession}
             </button>
           )}
         </div>
@@ -593,7 +594,7 @@ export default function RehearsalScreen({
         <form onSubmit={handleSubmit} className="flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
           <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
             <label htmlFor="rehearsal-input" className="sr-only">
-              Tin nhắn của bạn
+              {dict.common.yourMessage}
             </label>
             <input
               id="rehearsal-input"
@@ -601,7 +602,7 @@ export default function RehearsalScreen({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={GAME.MAX_MESSAGE_LENGTH}
-              placeholder={isOver ? 'Phiên đã xong, thử câu khác ở một tin bên trên' : `Nhắn gì đó cho ${session.partnerName}…`}
+              placeholder={isOver ? t.overPlaceholder : fill(dict.common.messagePlaceholder, { name: session.partnerName })}
               autoComplete="off"
               disabled={isPaused || isOver}
               className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
@@ -615,7 +616,7 @@ export default function RehearsalScreen({
             disabled={!canSend}
             className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
           >
-            Gửi
+            {dict.common.send}
           </button>
         </form>
       )}

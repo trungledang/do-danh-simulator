@@ -11,6 +11,7 @@ import { getCurrentGame, getMe, getScenarios, getSettings, getStats, login, logo
 import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { privacyVault } from './lib/privacyVault'
+import { listNotes } from './lib/labApi'
 import { draftDossier, getRehearsalTree, listDossiers, postRehearsalTurn, startRehearsal } from './lib/rehearsalApi'
 
 const scenario: Scenario = {
@@ -726,6 +727,31 @@ describe('phòng phân tích tâm lý (W4)', () => {
     expect(startRehearsal).toHaveBeenLastCalledWith(expect.objectContaining({ scenarioId: other.scenarioId, goalType: 'difficult_talk' }))
     expect(screen.getByRole('complementary', { name: 'Chiêu đang tập' })).toHaveTextContent(other.vi.title)
     expect(screen.queryByText('Ừ.')).not.toBeInTheDocument()
+  })
+
+  it('khách mở "Sổ tay của bạn": địa chỉ /notebook, lời mời đăng nhập dẫn tới form đăng nhập', async () => {
+    rememberGuest()
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /sổ tay của bạn/i }))
+    expect(location.pathname).toBe('/notebook')
+    expect(screen.getByRole('heading', { name: 'Đăng nhập để dùng sổ tay' })).toBeInTheDocument()
+    expect(listNotes).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+    expect(location.pathname).toBe('/login')
+  })
+
+  it('đã đăng nhập: từ người quen bấm "Ghi chú về Lan" thì sổ tay lọc theo Lan', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(listDossiers).mockResolvedValue({
+      dossiers: [{ id: 'd1', name: 'Lan', likes: [], dislikes: [], commStyle: 'mixed', reasonDifficulty: 'medium', hideSecretWish: false, chatLang: 'vi', hasSecretWish: false, createdAt: 1, updatedAt: 1 }],
+    })
+    vi.mocked(listNotes).mockResolvedValue({ notes: [] })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /người quen của bạn/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ghi chú về Lan' }))
+    expect(location.pathname).toBe('/notebook')
+    expect(await screen.findByText('Chưa có ghi chú nào về Lan.')).toBeInTheDocument()
+    expect(listNotes).toHaveBeenCalledWith('d1')
   })
 })
 

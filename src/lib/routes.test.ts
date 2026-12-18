@@ -20,6 +20,7 @@ const ROUTES: Route[] = [
   { name: 'rehearsal' },
   { name: 'rehearsal', sessionId: 'a1b2-c3' },
   { name: 'presend' },
+  { name: 'notebook' },
 ]
 
 it('mỗi màn một địa chỉ riêng, đọc ngược lại ra đúng màn', () => {

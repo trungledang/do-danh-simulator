@@ -209,4 +209,13 @@ describe('PeopleScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tập với Lan' }))
     expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'ranked', channel: 'email' })
   })
+
+  it('W4: "Ghi chú về người này" mở sổ tay của đúng người đó', async () => {
+    vi.mocked(listDossiers).mockResolvedValue({ dossiers: [lan] })
+    const onOpenNotes = vi.fn()
+    render(<PeopleScreen onBack={() => {}} onStarted={() => {}} onSessionExpired={() => {}} onOpenNotes={onOpenNotes} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ghi chú về Lan' }))
+    expect(onOpenNotes).toHaveBeenCalledWith(lan)
+  })
 })
+

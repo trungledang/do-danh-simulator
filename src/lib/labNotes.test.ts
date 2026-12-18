@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NOTE_LIMITS, type AutopsyTurn } from '../../shared/contract'
 import { PLAYBOOK } from '../../shared/playbook'
-import { playbookPinNote, rewriteNote } from './labNotes'
+import { parseTags, playbookPinNote, rewriteNote } from './labNotes'
 
 const turn: AutopsyTurn & { rewrite: string } = {
   index: 0,
@@ -39,5 +39,11 @@ describe('labNotes', () => {
     expect(note.title).toBe('chữ chữ chữ chữ chữ chữ chữ chữ')
     expect(note.content.length).toBe(NOTE_LIMITS.content)
     expect(note.content.endsWith('…')).toBe(true)
+  })
+
+  it('parseTags: tách theo dấu phẩy, bỏ #, trống và trùng, tối đa 5 nhãn, mỗi nhãn ≤ 24 ký tự', () => {
+    expect(parseTags(' mẹ, #xin lỗi ,, Mẹ, a,b,c,d,e')).toEqual(['mẹ', 'xin lỗi', 'a', 'b', 'c'])
+    expect(parseTags('x'.repeat(40))).toEqual(['x'.repeat(NOTE_LIMITS.tag)])
+    expect(parseTags('   ')).toEqual([])
   })
 })

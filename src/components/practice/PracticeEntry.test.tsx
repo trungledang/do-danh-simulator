@@ -41,4 +41,12 @@ describe('PracticeEntry', () => {
     await userEvent.click(row)
     expect(onPlaybook).toHaveBeenCalledOnce()
   })
+
+  it('W4: có lối vào "Sổ tay của bạn" cho cả khách', async () => {
+    const onNotebook = vi.fn()
+    render(<PracticeEntry isLoggedIn={false} onQuickCreate={() => {}} onImport={() => {}} onPeople={() => {}} onPresend={() => {}} onNotebook={onNotebook} />)
+    await userEvent.click(screen.getByRole('button', { name: /sổ tay của bạn/i }))
+    expect(onNotebook).toHaveBeenCalledOnce()
+  })
 })
+

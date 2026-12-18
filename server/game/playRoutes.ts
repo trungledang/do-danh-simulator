@@ -126,9 +126,9 @@ export function createPlayRoutes({ llm, account, limits }: PlayDeps): Router {
     if (req.body?.gameId !== undefined) return handleSavedTurn(req, res)
     const parsed = parseTurnRequest(req.body)
     if (!parsed.ok) return sendError(res, 400, parsed.error)
-    const { scenarioId, score, history, message, difficulty } = parsed.value
+    const { scenarioId, score, history, message, difficulty, chatLang } = parsed.value
 
-    const scenario = findScenario(scenarioId)
+    const scenario = findScenario(scenarioId, chatLang)
     if (!scenario) return sendError(res, 404, 'Không tìm thấy kịch bản')
     const turnsUsed = countTurnsUsed(history)
     if (turnsUsed >= GAME.MAX_TURNS) return sendError(res, 400, 'Đã hết lượt')
@@ -143,9 +143,9 @@ export function createPlayRoutes({ llm, account, limits }: PlayDeps): Router {
     if (req.body?.gameId !== undefined) return handleSavedHint(req, res)
     const parsed = parseHintRequest(req.body)
     if (!parsed.ok) return sendError(res, 400, parsed.error)
-    const { scenarioId, score, history } = parsed.value
+    const { scenarioId, score, history, chatLang } = parsed.value
 
-    const scenario = findScenario(scenarioId)
+    const scenario = findScenario(scenarioId, chatLang)
     if (!scenario) return sendError(res, 404, 'Không tìm thấy kịch bản')
     if (!checkAiLimit(req, res)) return
 

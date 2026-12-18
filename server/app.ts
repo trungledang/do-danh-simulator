@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express'
 import type { MeResponse } from '../shared/contract'
-import { SCENARIOS } from '../shared/scenarios'
+import { scenariosFor } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
 import { createGoogleRoutes } from './account/googleRoutes'
 import type { GoogleVerifier } from './account/googleVerifier'
@@ -58,8 +58,9 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true })
   })
 
-  app.get('/api/scenarios', (_req, res) => {
-    res.json(SCENARIOS)
+  // ?lang=en trả bản viết bản địa tiếng Anh (v3.0 W0, F40); không gửi hoặc giá trị lạ = tiếng Việt như v2.
+  app.get('/api/scenarios', (req, res) => {
+    res.json(scenariosFor(req.query.lang === 'en' ? 'en' : 'vi'))
   })
 
   const account =

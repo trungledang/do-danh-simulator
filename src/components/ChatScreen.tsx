@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { GAME, type BadgeId, type ChatMessage, type Emotion, type GameStatus, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
+import { GAME, type BadgeId, type ChatMessage, type Emotion, type GameStatus, type SafetyNotice, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
 import { displayReasons } from '../lib/reasons'
@@ -12,6 +12,7 @@ import { isMotionReduced } from '../lib/useSettings'
 import ChatBubble from './ChatBubble'
 import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
+import SafetyPanel from './SafetyPanel'
 import Tutorial, { type TutorialStep } from './Tutorial'
 
 export interface GameResult {
@@ -46,6 +47,12 @@ type Phase = 'idle' | 'seen' | 'typing'
 
 const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 
+// v3.0 W1: nhân vật nhắn 1–4 tin. Server cũ (chưa có bubbles) thì cả reply là một tin.
+function bubbleTexts(res: TurnResponse): string[] {
+  const texts = (res.bubbles ?? []).map((b) => b.text || b.reaction || '').filter((t) => t !== '')
+  return texts.length > 0 ? texts : [res.reply]
+}
+
 function effectOf({ status, delta }: TurnResponse): Effect {
   if (status !== 'playing') return status
   return delta >= 0 ? 'gain' : 'loss'
@@ -68,6 +75,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
   const [input, setInput] = useState('')
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [safety, setSafety] = useState<SafetyNotice | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
@@ -80,13 +88,14 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
   const [tutorialStep, setTutorialStep] = useState<TutorialStep>('score')
   const shownStep = onTutorialDone && tutorialStep
   const pending = phase !== 'idle'
+  const isPaused = safety !== null // đang hiện bảng hỗ trợ: tạm dừng nhập vai
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'end' })
   }, [lines.length, phase])
 
   const message = input.trim()
-  const canSend = !pending && message.length > 0 && message.length <= GAME.MAX_MESSAGE_LENGTH
+  const canSend = !pending && !isPaused && message.length > 0 && message.length <= GAME.MAX_MESSAGE_LENGTH
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -123,16 +132,34 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
       setPhase('idle')
       return
     }
-    await sleep(pacing.typingMs(res.reply) - (Date.now() - typingStart))
+    if (res.safety) {
+      // Lượt không được tính và không vào lịch sử: bỏ tin vừa gửi khỏi cuộc chat, hiện bảng hỗ trợ.
+      setLines((prev) => prev.slice(0, -1))
+      setSafety(res.safety)
+      setPhase('idle')
+      return
+    }
+
+    const texts = bubbleTexts(res)
+    await sleep(pacing.typingMs(texts[0]) - (Date.now() - typingStart))
     if (!alive.current) return
 
     const used = turnsUsed + 1
     const reasons = displayReasons(res, langs)
-    setLines((prev) => [...prev, { role: 'partner', text: res.reply, reasons }])
+    // Tin đầu hiện cùng điểm mới; các tin sau mỗi tin một nhịp "đang gõ…". Lý do hiện khi đã nhắn xong.
+    // Cả lượt vẫn là MỘT tin trong lịch sử (các bong bóng nối bằng xuống dòng) để gửi lại cho server.
+    setLines((prev) => [...prev, { role: 'partner', text: texts[0] }])
     setScore(res.score)
     setEmotion(res.emotion)
     setLastDelta(res.delta)
     setTurnsUsed(used)
+    for (let i = 1; i < texts.length; i++) {
+      await sleep(pacing.typingMs(texts[i]))
+      if (!alive.current) return
+      const text = texts.slice(0, i + 1).join('\n')
+      setLines((prev) => [...prev.slice(0, -1), { role: 'partner', text }])
+    }
+    setLines((prev) => [...prev.slice(0, -1), { role: 'partner', text: texts.join('\n'), reasons }])
     setPhase('idle')
     playEffect(effectOf(res))
     if (res.status !== 'playing') {
@@ -200,6 +227,16 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         <div ref={endRef} />
       </ol>
 
+      {safety && (
+        <SafetyPanel
+          notice={safety}
+          onContinue={() => {
+            setSafety(null)
+            inputRef.current?.focus()
+          }}
+        />
+      )}
+
       {error && (
         <p
           role="alert"
@@ -216,7 +253,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
           gameId={game?.gameId}
           history={lines.map(({ role, text }) => ({ role, text }))}
           score={score}
-          disabled={pending}
+          disabled={pending || isPaused}
           isHighlighted={shownStep === 'hint'}
           onAsk={onTutorialDone}
           onUse={(suggestion) => {
@@ -236,6 +273,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
             maxLength={GAME.MAX_MESSAGE_LENGTH}
             placeholder={`Nhắn gì đó cho ${scenario.partnerName}…`}
             autoComplete="off"
+            disabled={isPaused}
             className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
           />
           <span className="self-end text-sm text-ink-muted" aria-hidden="true">

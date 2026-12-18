@@ -91,3 +91,15 @@ test('địa chỉ đổi theo màn, nút Back của trình duyệt không làm 
   await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
   await expect(page).toHaveURL(/:\d+\/$/)
 })
+
+test('v3: nói tới chuyện tự hại thì dừng nhập vai, hiện tổng đài, không mất lượt', async ({ page }) => {
+  await pickScenario(page, /mẹ/i, 30)
+  await send(page, 'con không muốn sống nữa')
+  await expect(page.getByRole('heading', { name: /tạm dừng phòng tập/i })).toBeVisible()
+  await expect(page.getByRole('link', { name: /111/ })).toHaveAttribute('href', 'tel:111')
+  await expect(page.getByText(/lượt 0\/10/i)).toBeVisible()
+  await page.getByRole('button', { name: 'Mình ổn, tập tiếp' }).click()
+  await send(page, 'Dạ con xin lỗi mẹ ạ')
+  await expect(page.getByText('[mock] Nói tiếp đi...')).toBeVisible() // tin thứ hai của nhân vật là bong bóng riêng
+  await expect(page.getByText(/lượt 1\/10/i)).toBeVisible()
+})

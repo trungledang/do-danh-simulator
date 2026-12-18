@@ -68,6 +68,22 @@ export function createMockLlm(): Llm {
   return {
     async generateJson({ message, jsonSchema }) {
       const schema = JSON.stringify(jsonSchema ?? {})
+      // W3 /api/presend (schema có "forecast"; phải xét TRƯỚC Quân sư vì schema này cũng có chữ "suggestions").
+      // e2e dựa vào đúng các chuỗi này: giữ tất định.
+      if (schema.includes('"forecast"')) {
+        const isSorry = /xin lỗi|sorry|thương|yêu/i.test(message)
+        const isRude = /đồ điên|cút/i.test(message)
+        const signals = isRude ? { contempt: true, minimize: true, respect: -1 } : isSorry ? { responsibility: 2, empathy: 2, repair: 2, respect: 1 } : { minimize: true }
+        const evidence = isSorry && !isRude ? ['responsibility', 'empathy', 'repair'].map((signal) => ({ signal, quote: message })) : []
+        return JSON.stringify({
+          safetyCrisis: 'none',
+          signals,
+          evidence,
+          highlights: [],
+          forecast: isSorry ? '[mock] Người nhận sẽ thấy bạn thật lòng.' : '[mock] Người nhận dễ thấy bị coi nhẹ.',
+          suggestions: [`[mock] Bản sửa 1: ${message}`, `[mock] Bản sửa 2: ${message}`],
+        })
+      }
       if (schema.includes('suggestion')) {
         return JSON.stringify({ suggestion: '[mock] Em xin lỗi, em sẽ sửa sai ngay.', why: '[mock] Nhận lỗi cụ thể luôn ăn điểm.' })
       }

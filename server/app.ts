@@ -17,6 +17,7 @@ import { createImportRoutes, SCREENSHOT_PATH } from './contacts/importRoutes'
 import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
+import { createPresendRoutes } from './presend/presendRoutes'
 import { createRateLimiter } from './rateLimiter'
 import { createRehearsalRoutes } from './rehearsal/rehearsalRoutes'
 import { rehearsalSecretFromEnv } from './rehearsal/token'
@@ -108,7 +109,7 @@ export function createApp(deps: AppDeps) {
   // Một bộ đếm theo phút dùng chung cho /api/turn và /api/rehearsal: đổi đường không lách được giới hạn.
   const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
   const entitlements = deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now)
-  // /api/rehearsal, /api/dossiers, /api/import phải đứng trước bộ route /api chung để không bị nuốt.
+  // /api/rehearsal, /api/dossiers, /api/import, /api/presend phải đứng trước bộ route /api chung để không bị nuốt.
   app.use(
     '/api/rehearsal',
     createRehearsalRoutes({
@@ -125,6 +126,8 @@ export function createApp(deps: AppDeps) {
     '/api/import',
     createImportRoutes({ llm: deps.llm, vision: deps.vision === undefined ? createVisionFromEnv() : deps.vision, account, entitlements, limits }),
   )
+  // Kiểm tra trước khi gửi (v3.0 W3, F58): khách dùng được, cùng cổng chống spam và hạn mức ngày.
+  app.use('/api/presend', createPresendRoutes({ llm: deps.llm, account, entitlements, limits }))
   app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
 
   app.use(handleError)

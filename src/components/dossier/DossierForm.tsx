@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { DOSSIER_LIMITS, type CommStyle, type DossierInput, type DossierLang, type RehearsalDifficulty } from '../../../shared/contract'
-import { practiceText } from '../../i18n'
+import { fill, uiText } from '../../i18n'
 import { TEXT_BUTTON } from '../../lib/buttonStyles'
 import ChoiceGroup from '../settings/ChoiceGroup'
 import Switch from '../settings/Switch'
@@ -24,7 +24,9 @@ const AVATAR_IDEAS = ['🙂', '👩', '👨', '👵', '👴', '🧑‍💼', '�
 /** Đủ các trường của DossierInput, giới hạn theo DOSSIER_LIMITS. Dùng chung cho tạo, sửa và xem lại bản nháp. */
 export default function DossierForm({ value, onChange, hasHiddenWish = false, errors = {} }: Props) {
   const uiLang = useUiLang()
-  const text = practiceText(uiLang)
+  const dict = uiText(uiLang)
+  const text = dict.practice
+  const t = dict.practiceUi.dossier
   const ageId = useId()
   const [isClearingWish, setIsClearingWish] = useState(false)
   const set = <K extends keyof DossierInput>(key: K, v: DossierInput[K]) => onChange({ ...value, [key]: v })
@@ -33,24 +35,24 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
   return (
     <div className="flex flex-col gap-5">
       <CountedField
-        label="Tên hoặc cách bạn gọi"
+        label={t.name}
         value={value.name}
         onChange={(v) => set('name', v)}
         maxLength={DOSSIER_LIMITS.name}
-        placeholder="Mẹ, anh Tuấn, Lan…"
+        placeholder={t.namePlaceholder}
         error={errors.name}
         isRequired
       />
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-base font-semibold text-ink">Biểu tượng</legend>
+        <legend className="mb-1 text-base font-semibold text-ink">{t.avatar}</legend>
         <div className="flex flex-wrap gap-1">
           {AVATAR_IDEAS.map((emoji) => (
             <button
               key={emoji}
               type="button"
               aria-pressed={value.avatar === emoji}
-              aria-label={`Chọn biểu tượng ${emoji}`}
+              aria-label={fill(t.pickAvatar, { emoji })}
               onClick={() => set('avatar', emoji)}
               className={`grid size-11 place-items-center rounded-chip text-xl transition-colors ${
                 value.avatar === emoji ? 'bg-primary-soft ring-2 ring-primary' : 'hover:bg-surface-high'
@@ -60,13 +62,13 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
             </button>
           ))}
         </div>
-        <CountedField label="Hoặc gõ một emoji khác" value={value.avatar ?? ''} onChange={(v) => set('avatar', v)} maxLength={DOSSIER_LIMITS.avatar} />
+        <CountedField label={t.otherEmoji} value={value.avatar ?? ''} onChange={(v) => set('avatar', v)} maxLength={DOSSIER_LIMITS.avatar} />
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ageId} className="text-base font-semibold text-ink">
-            Tuổi
+            {t.age}
           </label>
           <input
             id={ageId}
@@ -88,23 +90,23 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
             </p>
           )}
         </div>
-        <CountedField label="Giới tính" value={value.gender ?? ''} onChange={(v) => set('gender', v)} maxLength={DOSSIER_LIMITS.gender} placeholder="nữ, nam…" />
+        <CountedField label={t.gender} value={value.gender ?? ''} onChange={(v) => set('gender', v)} maxLength={DOSSIER_LIMITS.gender} placeholder={t.genderPlaceholder} />
       </div>
 
       <CountedField
-        label="Vai trò hoặc nghề"
+        label={t.role}
         value={value.roleOrJob ?? ''}
         onChange={(v) => set('roleOrJob', v)}
         maxLength={DOSSIER_LIMITS.roleOrJob}
-        placeholder="mẹ mình, sếp trực tiếp, bạn thân…"
+        placeholder={t.rolePlaceholder}
       />
 
-      <ListField label="Người này thích" items={value.likes} onChange={(v) => set('likes', v)} placeholder="được hỏi han, đúng giờ…" />
-      <ListField label="Người này không thích" items={value.dislikes} onChange={(v) => set('dislikes', v)} placeholder="bị cắt ngang, viện cớ…" />
+      <ListField label={t.likes} items={value.likes} onChange={(v) => set('likes', v)} placeholder={t.likesPlaceholder} />
+      <ListField label={t.dislikes} items={value.dislikes} onChange={(v) => set('dislikes', v)} placeholder={t.dislikesPlaceholder} />
 
       <div className="flex flex-col gap-1">
         <ChoiceGroup
-          label="Cách người này nói chuyện"
+          label={t.commStyle}
           value={value.commStyle}
           options={COMM_STYLES.map((c) => ({ value: c, label: text.commStyles[c].label }))}
           onChange={(v) => set('commStyle', v)}
@@ -113,24 +115,24 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
       </div>
 
       <CountedField
-        label="Thường giận vì chuyện gì"
+        label={t.reason}
         value={value.defaultReason ?? ''}
         onChange={(v) => set('defaultReason', v)}
         maxLength={DOSSIER_LIMITS.defaultReason}
         isMultiline
-        placeholder="mình về muộn mà không báo…"
+        placeholder={t.reasonPlaceholder}
       />
       <CountedField
-        label="Mô tả thêm"
+        label={t.description}
         value={value.description ?? ''}
         onChange={(v) => set('description', v)}
         maxLength={DOSSIER_LIMITS.description}
         isMultiline
-        placeholder="Tính cách, cách xưng hô, chuyện cũ hay nhắc lại…"
+        placeholder={t.descriptionPlaceholder}
       />
 
       <ChoiceGroup
-        label="Độ khó để làm lành"
+        label={t.difficulty}
         value={value.reasonDifficulty}
         options={DIFFICULTIES.map((d) => ({ value: d, label: text.difficulties[d] }))}
         onChange={(v) => set('reasonDifficulty', v)}
@@ -138,11 +140,11 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
 
       <div className="flex flex-col gap-2 rounded-card bg-surface-low p-4">
         {isKeepingHiddenWish && !isClearingWish && (
-          <p className="text-base font-semibold text-ink">🔒 Đã có điều thầm mong (đang ẩn)</p>
+          <p className="text-base font-semibold text-ink">{t.wishKept}</p>
         )}
         {isClearingWish && value.secretWish === '' && (
           <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
-            Sẽ xoá điều thầm mong khi lưu.
+            {t.wishWillClear}
             <button
               type="button"
               className={TEXT_BUTTON}
@@ -151,12 +153,12 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
                 set('secretWish', null)
               }}
             >
-              Hoàn tác
+              {dict.common.undo}
             </button>
           </p>
         )}
         <CountedField
-          label={hasHiddenWish ? 'Viết điều thầm mong mới' : 'Điều người này thầm mong'}
+          label={hasHiddenWish ? t.newWish : t.wish}
           value={value.secretWish ?? ''}
           onChange={(v) => {
             setIsClearingWish(false)
@@ -164,8 +166,8 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
           }}
           maxLength={DOSSIER_LIMITS.secretWish}
           isMultiline
-          hint={hasHiddenWish ? 'Để trống thì giữ nguyên điều cũ.' : 'Điều người ta mong mà không nói ra. Chạm đúng thì được cộng thêm.'}
-          placeholder="muốn được hỏi han trước khi giải thích…"
+          hint={hasHiddenWish ? t.wishKeepHint : t.wishHint}
+          placeholder={t.wishPlaceholder}
         />
         {isKeepingHiddenWish && !isClearingWish && (
           <button
@@ -176,15 +178,15 @@ export default function DossierForm({ value, onChange, hasHiddenWish = false, er
               set('secretWish', '')
             }}
           >
-            Xoá điều thầm mong
+            {t.clearWish}
           </button>
         )}
-        <Switch label="Ẩn điều thầm mong" isOn={value.hideSecretWish} onChange={(v) => set('hideSecretWish', v)} />
-        <p className="text-sm text-ink-muted">Bật để tự đoán khi tập, hết phiên mới lộ ra.</p>
+        <Switch label={t.hideWish} isOn={value.hideSecretWish} onChange={(v) => set('hideSecretWish', v)} />
+        <p className="text-sm text-ink-muted">{t.hideWishHint}</p>
       </div>
 
       <ChoiceGroup
-        label="Ngôn ngữ khi nhắn"
+        label={t.chatLang}
         value={value.chatLang}
         options={LANGS.map((l) => ({ value: l, label: text.dossierLangs[l] }))}
         onChange={(v) => set('chatLang', v)}

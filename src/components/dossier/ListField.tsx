@@ -1,5 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { DOSSIER_LIMITS } from '../../../shared/contract'
+import { fill } from '../../i18n'
+import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
   label: string
@@ -10,6 +12,8 @@ interface Props {
 
 /** Danh sách ngắn (thích, không thích) dạng chip: gõ rồi Enter hoặc bấm Thêm, ✕ để bỏ. */
 export default function ListField({ label, items, onChange, placeholder }: Props) {
+  const dict = useDictionary()
+  const t = dict.practiceUi.dossier
   const id = useId()
   const [draft, setDraft] = useState('')
   const isFull = items.length >= DOSSIER_LIMITS.listItems
@@ -37,12 +41,14 @@ export default function ListField({ label, items, onChange, placeholder }: Props
       {items.length > 0 && (
         <ul aria-label={label} className="flex flex-wrap gap-1.5">
           {items.map((item) => (
-            <li key={item} className="flex items-center rounded-chip bg-primary-soft pl-3 text-sm font-semibold text-primary">
-              {item}
+            <li key={item} className="flex min-w-0 items-center rounded-chip bg-primary-soft pl-3 text-sm font-semibold text-primary">
+              <span data-content className="min-w-0 break-words">
+                {item}
+              </span>
               <button
                 type="button"
                 onClick={() => onChange(items.filter((i) => i !== item))}
-                aria-label={`Bỏ "${item}"`}
+                aria-label={fill(t.listRemove, { item })}
                 className="grid size-11 place-items-center rounded-chip transition-colors hover:bg-primary-soft-hover"
               >
                 ✕
@@ -59,7 +65,7 @@ export default function ListField({ label, items, onChange, placeholder }: Props
           onKeyDown={handleKeyDown}
           maxLength={DOSSIER_LIMITS.listItem}
           disabled={isFull}
-          placeholder={isFull ? `Đủ ${DOSSIER_LIMITS.listItems} mục rồi` : placeholder}
+          placeholder={isFull ? fill(t.listFull, { max: DOSSIER_LIMITS.listItems }) : placeholder}
           aria-describedby={`${id}-note`}
           className="min-h-12 min-w-0 flex-1 rounded-input border-2 border-field bg-card px-4 text-base text-ink outline-none placeholder:text-ink-muted focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:bg-surface-low"
         />
@@ -69,11 +75,11 @@ export default function ListField({ label, items, onChange, placeholder }: Props
           disabled={!canAdd}
           className="min-h-12 shrink-0 rounded-input border-2 border-primary px-4 font-semibold text-primary transition-colors enabled:hover:bg-primary-soft disabled:border-track disabled:text-ink-muted"
         >
-          Thêm
+          {dict.common.add}
         </button>
       </div>
       <p id={`${id}-note`} className="text-sm text-ink-muted">
-        {isDuplicate && value ? 'Đã có mục này rồi.' : `${items.length}/${DOSSIER_LIMITS.listItems} mục, mỗi mục tối đa ${DOSSIER_LIMITS.listItem} ký tự`}
+        {isDuplicate && value ? t.listDuplicate : fill(t.listCount, { count: items.length, max: DOSSIER_LIMITS.listItems, length: DOSSIER_LIMITS.listItem })}
       </p>
     </div>
   )

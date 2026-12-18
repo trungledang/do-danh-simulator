@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { PRESEND_LIMITS, type ChatLang, type PreSendImpact, type PreSendResponse, type RehearsalChannel, type RehearsalGoal } from '../../../shared/contract'
-import { practiceText } from '../../i18n'
+import { fill, uiText } from '../../i18n'
 import { errorMessage } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { displayReasons, REASON_CHIP, reasonTone } from '../../lib/reasons'
@@ -19,10 +19,7 @@ interface Props {
   settingsButton?: ReactNode
 }
 
-const GOALS: { value: RehearsalGoal; label: string }[] = [
-  { value: 'apology', label: 'Xin lỗi' },
-  { value: 'difficult_talk', label: 'Nói chuyện khó' },
-]
+const GOALS: RehearsalGoal[] = ['apology', 'difficult_talk']
 
 /** Dòng dự báo: màu + ký hiệu + chữ, không chỉ dựa vào màu. */
 const IMPACT_STYLE: Record<PreSendImpact, { icon: string; box: string }> = {
@@ -46,12 +43,14 @@ interface Checked {
  */
 export default function PreSendScreen({ onBack, settingsButton }: Props) {
   const uiLang = useUiLang()
-  const text = practiceText(uiLang)
+  const dict = uiText(uiLang)
+  const text = dict.practice
+  const t = dict.practiceUi.presend
   const [draft, setDraft] = useState('')
   const [context, setContext] = useState('')
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [goalType, setGoalType] = useState<RehearsalGoal>('apology')
-  const [chatLang, setChatLang] = useState<ChatLang>('vi')
+  const [chatLang, setChatLang] = useState<ChatLang>(uiLang) // tin nháp thường cùng ngôn ngữ với giao diện, đổi được
   const [isChecking, setIsChecking] = useState(false)
   const [error, setError] = useState('')
   const [checked, setChecked] = useState<Checked | null>(null)
@@ -99,13 +98,13 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
       await navigator.clipboard.writeText(suggestion)
       setCopied(index)
     } catch {
-      setCopyError('Máy chưa cho chép tự động, bạn chọn chữ rồi chép tay nhé.')
+      setCopyError(dict.common.copyFailed)
     }
   }
 
   function use(suggestion: string) {
     setDraft(suggestion.slice(0, PRESEND_LIMITS.text))
-    setUsedNotice('Đã đưa bản sửa vào ô tin nhắn. Sửa thêm nếu cần rồi kiểm tra lại.')
+    setUsedNotice(t.used)
     const field = draftBox.current?.querySelector('textarea')
     field?.focus()
     field?.scrollIntoView?.({ block: 'center' })
@@ -117,18 +116,18 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Kiểm tra tin trước khi gửi" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
-      <p className="text-base text-ink-muted">Dán tin bạn định gửi thật. AI đoán người nhận sẽ cảm thấy gì, chỉ câu nào nên sửa, và gợi ý bản sửa nhẹ vẫn giữ giọng của bạn.</p>
+      <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />
+      <p className="text-base text-ink-muted">{t.intro}</p>
 
       <form onSubmit={handleCheck} className="flex flex-col gap-4">
         <div ref={draftBox}>
           <CountedField
-            label="Tin bạn định gửi"
+            label={t.draft}
             value={draft}
             onChange={setDraft}
             maxLength={PRESEND_LIMITS.text}
             isMultiline
-            placeholder="thôi mà có gì đâu, mai mình đi chơi bù nhé"
+            placeholder={t.draftPlaceholder}
           />
         </div>
         {usedNotice && (
@@ -137,28 +136,28 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
           </p>
         )}
         <CountedField
-          label="Gửi cho ai, chuyện gì?"
+          label={t.context}
           value={context}
           onChange={setContext}
           maxLength={PRESEND_LIMITS.context}
-          placeholder="người yêu, giận vì mình quên hẹn"
-          hint="Không bắt buộc, có thì dự báo sát hơn."
+          placeholder={t.contextPlaceholder}
+          hint={t.contextHint}
         />
         <ChoiceGroup
-          label="Gửi qua"
+          label={t.channel}
           value={channel}
           options={(['chat', 'email'] as const).map((c) => ({ value: c, label: text.channels[c].label }))}
           onChange={setChannel}
         />
-        <ChoiceGroup label="Bạn muốn" value={goalType} options={GOALS} onChange={setGoalType} />
+        <ChoiceGroup label={t.goal} value={goalType} options={GOALS.map((value) => ({ value, label: dict.lab.goals[value] }))} onChange={setGoalType} />
         <ChoiceGroup
-          label="Ngôn ngữ của tin"
+          label={t.lang}
           value={chatLang}
           options={(['vi', 'en'] as const).map((l) => ({ value: l, label: text.dossierLangs[l] }))}
           onChange={setChatLang}
         />
         <button type="submit" disabled={!canCheck} className={PRIMARY_BUTTON}>
-          {isChecking ? 'Đang soi tin…' : 'Kiểm tra'}
+          {isChecking ? t.checking : t.check}
         </button>
       </form>
 
@@ -191,21 +190,25 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
             <span aria-hidden="true">{IMPACT_STYLE[result.impact].icon}</span>
             {text.presendImpacts[result.impact]}
           </h2>
-          {result.forecast && <p className="text-base text-ink">{result.forecast}</p>}
+          {result.forecast && (
+            <p data-content className="text-base text-ink">
+              {result.forecast}
+            </p>
+          )}
           {result.isPartial && (
             <p role="status" className="rounded-card bg-surface-low px-4 py-3 text-sm text-ink-muted">
-              AI đang bận, mới soi được phần tự kiểm. Bạn chưa mất lượt.
+              {t.partial}
             </p>
           )}
 
           <div className="flex flex-col gap-2 rounded-card bg-card px-4 py-3 shadow-card">
-            <h3 className="text-base font-bold text-ink">Soi từng câu</h3>
+            <h3 className="text-base font-bold text-ink">{t.sentences}</h3>
             <XRayText text={checked.text} highlights={result.highlights} className="text-base text-ink" />
-            {result.highlights.length > 0 ? <XRayLegend /> : <p className="text-sm text-ink-muted">Chưa thấy câu nào cần lưu ý.</p>}
+            {result.highlights.length > 0 ? <XRayLegend /> : <p className="text-sm text-ink-muted">{t.noHighlights}</p>}
           </div>
 
           {reasons.length > 0 && (
-            <ul aria-label="Vì sao" className="flex flex-wrap gap-1.5">
+            <ul aria-label={t.why} className="flex flex-wrap gap-1.5">
               {reasons.map((r, i) => (
                 <li key={i} data-tone={reasonTone(r)} className={`rounded-chip px-2.5 py-0.5 text-sm font-semibold ${REASON_CHIP[reasonTone(r)]}`}>
                   {r}
@@ -216,17 +219,19 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
 
           {suggestions.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h3 className="text-base font-bold text-ink">Gợi ý sửa nhẹ</h3>
+              <h3 className="text-base font-bold text-ink">{t.suggestions}</h3>
               {suggestions.map((s, i) => (
-                <article key={i} aria-label={`Bản sửa ${i + 1}`} className="flex flex-col gap-2 rounded-card bg-surface-low px-4 py-3">
-                  <p className="text-base whitespace-pre-wrap text-ink">{s}</p>
+                <article key={i} aria-label={fill(t.suggestion, { index: i + 1 })} className="flex flex-col gap-2 rounded-card bg-surface-low px-4 py-3">
+                  <p data-content className="text-base whitespace-pre-wrap text-ink">
+                    {s}
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => use(s)} className={SECONDARY_BUTTON}>
-                      Dùng bản này
+                      {t.use}
                     </button>
                     {canCopy && (
                       <button type="button" onClick={() => void copy(s, i)} className={TEXT_BUTTON}>
-                        {copied === i ? 'Đã chép ✓' : 'Chép'}
+                        {copied === i ? dict.common.copied : dict.common.copy}
                       </button>
                     )}
                   </div>
@@ -238,7 +243,7 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
                 </p>
               )}
               <p aria-live="polite" className="sr-only">
-                {copied !== null ? 'Đã chép' : ''}
+                {copied !== null ? dict.common.copiedStatus : ''}
               </p>
             </div>
           )}

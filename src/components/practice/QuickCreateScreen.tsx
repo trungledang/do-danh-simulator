@@ -3,6 +3,8 @@ import { DOSSIER_LIMITS, type DossierInput, type RehearsalChannel, type Rehearsa
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
 import { createDossier, draftDossier, startRehearsal } from '../../lib/rehearsalApi'
+import { fill } from '../../i18n'
+import { useDictionary } from '../../lib/uiLang'
 import CountedField from '../dossier/CountedField'
 import DossierEditorSheet from '../dossier/DossierEditorSheet'
 import ScreenHeader from '../ScreenHeader'
@@ -27,6 +29,8 @@ const TEXT_MAX = 300
 
 /** Tạo nhanh nhân vật từ một dòng mô tả (khách cũng dùng được), xem lại, sửa rồi vào tập. */
 export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode = 'ranked', settingsButton }: Props) {
+  const dict = useDictionary()
+  const t = dict.practiceUi.quick
   const [description, setDescription] = useState('')
   const [draft, setDraft] = useState<DossierInput | null>(null)
   const [opening, setOpening] = useState('')
@@ -85,20 +89,20 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Tạo nhanh bằng một câu" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
+      <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />
 
       <form onSubmit={handleDraft} className="flex flex-col gap-3">
         <CountedField
-          label="Bạn muốn tập nói chuyện với ai?"
+          label={t.who}
           value={description}
           onChange={setDescription}
           maxLength={TEXT_MAX}
           isMultiline
-          placeholder="mẹ mình, 50 tuổi, giận vì mình về muộn mà không báo"
-          hint="Một câu là đủ: người đó là ai, bao nhiêu tuổi, đang giận vì chuyện gì."
+          placeholder={t.whoPlaceholder}
+          hint={t.whoHint}
         />
         <button type="submit" disabled={trimmed.length < TEXT_MIN || busy !== null} className={draft ? SECONDARY_BUTTON : PRIMARY_BUTTON}>
-          {busy === 'draft' ? 'Đang dựng nhân vật…' : draft ? 'Tạo lại từ câu này' : 'Tạo nhân vật'}
+          {busy === 'draft' ? t.drafting : draft ? t.redraft : t.draft}
         </button>
       </form>
 
@@ -112,27 +116,27 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
         <>
           <DraftPreview draft={draft} onEdit={() => setIsEditing(true)} />
           <CountedField
-            label={`Câu mở đầu của ${draft.name}`}
+            label={fill(t.opening, { name: draft.name })}
             value={opening}
             onChange={setOpening}
             maxLength={DOSSIER_LIMITS.opening}
             isMultiline
-            hint="Tin nhắn đầu tiên người kia gửi. Để trống thì dùng câu mặc định."
+            hint={t.openingHint}
           />
           <ModePicker value={mode} onChange={setMode} />
           <ChannelPicker value={channel} onChange={setChannel} />
           <div className="flex flex-col gap-3">
             <button type="button" onClick={() => void handleStart()} disabled={busy !== null} className={PRIMARY_BUTTON}>
-              {busy === 'start' ? 'Đang mở phòng tập…' : 'Bắt đầu tập'}
+              {busy === 'start' ? dict.common.openingRehearsal : t.start}
             </button>
             {isLoggedIn && (
               <button type="button" onClick={() => void handleSave()} disabled={busy !== null || savedName !== null} className={SECONDARY_BUTTON}>
-                {busy === 'save' ? 'Đang lưu…' : savedName ? 'Đã lưu vào người quen' : 'Lưu vào người quen'}
+                {busy === 'save' ? dict.common.saving : savedName ? dict.common.savedToPeopleShort : dict.common.saveToPeople}
               </button>
             )}
             {savedName && (
               <p role="status" className="text-center text-sm text-ink-muted">
-                Đã lưu {savedName} vào "Người quen của bạn".
+                {fill(dict.common.savedToPeople, { name: savedName })}
               </p>
             )}
           </div>
@@ -141,10 +145,10 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
 
       {isEditing && draft && (
         <DossierEditorSheet
-          title={`Sửa nhân vật ${draft.name}`}
+          title={fill(t.editTitle, { name: draft.name })}
           initial={draft}
           isNew
-          submitLabel="Xong"
+          submitLabel={dict.common.done}
           onSubmit={(next) => {
             setDraft(next)
             setSavedName(null)

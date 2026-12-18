@@ -28,11 +28,12 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
   const uiLang = uiLangProp ?? contextLang
   const dict = uiText(uiLang)
   const lab = labText(uiLang)
+  const text = dict.practiceUi.entry
   const rows = [
-    { emoji: '✍️', title: 'Tạo nhanh bằng một câu', hint: 'Tả người đó là ai, đang giận vì gì', onClick: onQuickCreate },
-    { emoji: '📸', title: 'Nhập ảnh chụp đoạn chat', hint: 'Tập tiếp đúng cuộc nói chuyện đang dở', onClick: onImport },
-    ...(isLoggedIn ? [{ emoji: '👥', title: 'Người quen của bạn', hint: 'Hồ sơ đã lưu để tập nhiều lần', onClick: onPeople }] : []),
-    { emoji: '🔍', title: 'Kiểm tra tin trước khi gửi', hint: 'Dán tin nháp, xem người nhận sẽ thấy sao', onClick: onPresend },
+    { emoji: '✍️', title: text.quickTitle, hint: text.quickHint, onClick: onQuickCreate },
+    { emoji: '📸', title: text.importTitle, hint: text.importHint, onClick: onImport },
+    ...(isLoggedIn ? [{ emoji: '👥', title: text.peopleTitle, hint: text.peopleHint, onClick: onPeople }] : []),
+    { emoji: '🔍', title: text.presendTitle, hint: text.presendHint, onClick: onPresend },
     ...(localHistory && localHistory.count > 0
       ? [
           {
@@ -50,9 +51,9 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
     <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">
       <div className="flex flex-col gap-1">
         <h2 id="practice-title" className="text-xl font-bold text-ink">
-          Tập với người thật
+          {text.title}
         </h2>
-        <p className="text-sm text-ink-muted">Tập trước khi nhắn thật, với đúng người bạn đang cần làm lành.</p>
+        <p className="text-sm text-ink-muted">{text.intro}</p>
       </div>
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
@@ -62,7 +63,7 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
                 {r.emoji}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="text-base font-semibold text-ink">{r.title}</span>
+                <span className="text-base font-semibold break-words text-ink">{r.title}</span>
                 <span className="text-sm text-ink-muted">{r.hint}</span>
               </span>
             </button>

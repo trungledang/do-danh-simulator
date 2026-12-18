@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Dossier, RehearsalChannel, RehearsalMode, RehearsalState } from '../../../shared/contract'
-import { fill, labText, practiceText } from '../../i18n'
+import { fill, labText, practiceText, uiText } from '../../i18n'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { dossierToInput, emptyDossier } from '../../lib/dossierForm'
@@ -34,6 +34,8 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
   const uiLang = useUiLang()
   const text = practiceText(uiLang)
   const lab = labText(uiLang)
+  const dict = uiText(uiLang)
+  const t = dict.practiceUi.people
   const [list, setList] = useState<ListState>({ kind: 'loading' })
   const [editing, setEditing] = useState<Editing | null>(null)
   const [toDelete, setToDelete] = useState<Dossier | null>(null)
@@ -106,15 +108,15 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
     }
   }
 
-  const meta = (d: Dossier) => [d.roleOrJob, d.age ? `${d.age} tuổi` : null, text.difficulties[d.reasonDifficulty]].filter(Boolean).join(' · ')
+  const meta = (d: Dossier) => [d.roleOrJob, d.age ? fill(dict.common.age, { age: d.age }) : null, text.difficulties[d.reasonDifficulty]].filter(Boolean).join(' · ')
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Người quen của bạn" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
-      <p className="text-base text-ink-muted">Lưu lại người bạn hay phải nói chuyện khó, để tập trước khi nhắn thật.</p>
+      <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />
+      <p className="text-base text-ink-muted">{t.intro}</p>
 
       <button type="button" onClick={() => setEditing({ kind: 'new' })} className={SECONDARY_BUTTON}>
-        + Thêm người quen
+        {t.add}
       </button>
 
       {alert && (
@@ -124,7 +126,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
       )}
 
       {list.kind === 'loading' && (
-        <div role="status" aria-label="Đang tải người quen" className="flex flex-col gap-3">
+        <div role="status" aria-label={t.loading} className="flex flex-col gap-3">
           {[0, 1].map((i) => (
             <div key={i} className="h-32 rounded-card bg-surface-high motion-safe:animate-pulse" />
           ))}
@@ -137,14 +139,14 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
             😵 {list.message}
           </p>
           <button type="button" onClick={retry} className={PRIMARY_BUTTON}>
-            Thử lại
+            {dict.common.retry}
           </button>
         </div>
       )}
 
       {list.kind === 'ready' && dossiers.length === 0 && (
         <p className="rounded-card bg-card p-6 text-center text-base text-ink-muted shadow-card">
-          Chưa có ai ở đây. Thêm một người như mẹ, sếp hay người yêu để tập nói chuyện với họ.
+          {t.empty}
         </p>
       )}
 
@@ -152,7 +154,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
         <>
           <ModePicker value={mode} onChange={setMode} />
           <ChannelPicker value={channel} onChange={setChannel} />
-          <ul aria-label="Danh sách người quen" className="flex flex-col gap-3">
+          <ul aria-label={t.list} className="flex flex-col gap-3">
             {dossiers.map((d) => (
               <li key={d.id} className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
                 <div className="flex items-start gap-3">
@@ -162,8 +164,8 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-base font-semibold break-words text-ink">{d.name}</h2>
                     {meta(d) && <p className="text-sm text-ink-muted">{meta(d)}</p>}
-                    {d.defaultReason && <p className="line-clamp-2 text-sm text-ink">Hay giận vì: {d.defaultReason}</p>}
-                    {d.hasSecretWish && d.secretWish === null && <p className="text-sm text-ink-muted">🔒 Có điều thầm mong (đang ẩn)</p>}
+                    {d.defaultReason && <p className="line-clamp-2 text-sm text-ink">{fill(t.upsetAbout, { reason: d.defaultReason })}</p>}
+                    {d.hasSecretWish && d.secretWish === null && <p className="text-sm text-ink-muted">{t.hiddenWish}</p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -171,16 +173,16 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
                     type="button"
                     onClick={() => void practice(d)}
                     disabled={startingId !== null}
-                    aria-label={`Tập với ${d.name}`}
+                    aria-label={fill(t.practiceWith, { name: d.name })}
                     className={`${PRIMARY_BUTTON} flex-1`}
                   >
-                    {startingId === d.id ? 'Đang mở phòng tập…' : 'Tập với người này'}
+                    {startingId === d.id ? dict.common.openingRehearsal : t.practice}
                   </button>
-                  <button type="button" onClick={() => setEditing({ kind: 'edit', dossier: d })} aria-label={`Sửa ${d.name}`} className={TEXT_BUTTON}>
-                    Sửa
+                  <button type="button" onClick={() => setEditing({ kind: 'edit', dossier: d })} aria-label={fill(t.editName, { name: d.name })} className={TEXT_BUTTON}>
+                    {dict.common.edit}
                   </button>
-                  <button type="button" onClick={() => setToDelete(d)} aria-label={`Xoá ${d.name}`} className={TEXT_BUTTON}>
-                    Xoá
+                  <button type="button" onClick={() => setToDelete(d)} aria-label={fill(t.deleteName, { name: d.name })} className={TEXT_BUTTON}>
+                    {dict.common.delete}
                   </button>
                   {onOpenNotes && (
                     <button
@@ -201,11 +203,11 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
 
       {editing && (
         <DossierEditorSheet
-          title={editing.kind === 'new' ? 'Thêm người quen' : `Sửa hồ sơ ${editing.dossier.name}`}
+          title={editing.kind === 'new' ? t.newTitle : fill(t.editTitle, { name: editing.dossier.name })}
           initial={editing.kind === 'new' ? emptyDossier() : dossierToInput(editing.dossier)}
           hasHiddenWish={editing.kind === 'edit' && editing.dossier.hasSecretWish && editing.dossier.secretWish === null}
           isNew={editing.kind === 'new'}
-          submitLabel={editing.kind === 'new' ? 'Lưu người quen' : 'Lưu thay đổi'}
+          submitLabel={editing.kind === 'new' ? t.saveNew : t.saveEdit}
           onSubmit={save}
           onClose={() => setEditing(null)}
         />
@@ -213,10 +215,10 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
 
       {toDelete && (
         <ConfirmDialog
-          title={`Xoá hồ sơ ${toDelete.name}?`}
-          description="Hồ sơ này sẽ bị xoá khỏi tài khoản, không lấy lại được."
-          confirmLabel="Xoá hồ sơ"
-          cancelLabel="Giữ lại"
+          title={fill(t.deleteTitle, { name: toDelete.name })}
+          description={t.deleteDescription}
+          confirmLabel={t.deleteConfirm}
+          cancelLabel={t.deleteCancel}
           onConfirm={() => void remove(toDelete)}
           onCancel={() => setToDelete(null)}
         />

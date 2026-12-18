@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { normalizeRect, paintMasked, type LoadedImage, type MaskRect } from '../../lib/imageImport'
 import { TEXT_BUTTON } from '../../lib/buttonStyles'
+import { fill } from '../../i18n'
+import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
   image: LoadedImage
@@ -17,6 +19,8 @@ type Point = { x: number; y: number }
 
 /** Che thông tin riêng trước khi gửi: kéo trên ảnh để phủ ô đen lên tên, ảnh đại diện, số điện thoại. */
 export default function PrivacyMaskCanvas({ image, rects, onChange }: Props) {
+  const dict = useDictionary()
+  const t = dict.practiceUi.importer
   const ref = useRef<HTMLCanvasElement>(null)
   const [drag, setDrag] = useState<{ start: Point; end: Point } | null>(null)
   const scale = Math.min(1, PREVIEW_SIDE / Math.max(image.width, image.height, 1))
@@ -65,7 +69,7 @@ export default function PrivacyMaskCanvas({ image, rects, onChange }: Props) {
         width={Math.round(image.width * scale)}
         height={Math.round(image.height * scale)}
         role="img"
-        aria-label={`Ảnh chụp đoạn chat, đã che ${rects.length} chỗ`}
+        aria-label={fill(t.canvas, { count: rects.length })}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
         onPointerUp={handleUp}
@@ -74,14 +78,14 @@ export default function PrivacyMaskCanvas({ image, rects, onChange }: Props) {
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-ink-muted" aria-live="polite">
-          {rects.length === 0 ? 'Chưa che chỗ nào.' : `Đã che ${rects.length} chỗ.`}
+          {rects.length === 0 ? t.noMasks : fill(t.masks, { count: rects.length })}
         </span>
         <div className="flex gap-1">
           <button type="button" onClick={() => onChange(rects.slice(0, -1))} disabled={rects.length === 0} className={TEXT_BUTTON}>
-            Hoàn tác
+            {dict.common.undo}
           </button>
           <button type="button" onClick={() => onChange([])} disabled={rects.length === 0} className={TEXT_BUTTON}>
-            Bỏ hết ô che
+            {t.clearMasks}
           </button>
         </div>
       </div>

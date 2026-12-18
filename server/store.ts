@@ -10,6 +10,7 @@ import type {
   DossierLang,
   FinishedGame,
   GameStatus,
+  NoteKind,
   RehearsalChannel,
   RehearsalDifficulty,
   RehearsalGoal,
@@ -176,6 +177,15 @@ export interface Store {
   updateDossier(id: string, userId: string, input: DossierRecord, now: number): StoredDossier | null
   deleteDossier(id: string, userId: string): boolean
 
+  /** W4: sổ tay của chính người này, mới sửa trước; có dossierId thì chỉ ghi chú về người quen đó */
+  listNotes(userId: string, dossierId?: string): StoredNote[]
+  findNote(id: string, userId: string): StoredNote | null
+  countNotes(userId: string): number
+  createNote(userId: string, input: NoteRecord, now: number): StoredNote
+  /** null = không có ghi chú này của người này */
+  updateNote(id: string, userId: string, input: NoteRecord, now: number): StoredNote | null
+  deleteNote(id: string, userId: string): boolean
+
   close(): void
 }
 
@@ -232,6 +242,23 @@ export interface StoredDossier extends Omit<DossierInput, 'secretWish'> {
   createdAt: number
   updatedAt: number
 }
+
+// v3.0 W4: sổ tay (bảng user_notes từ migration 5). Xoá hồ sơ người quen thì ghi chú về người đó bị xoá theo
+// (dossier_id ON DELETE CASCADE); xoá tài khoản thì mất hết (user_id ON DELETE CASCADE).
+export interface StoredNote {
+  id: string
+  userId: string
+  kind: NoteKind
+  title: string
+  content: string
+  dossierId: string | null
+  tags: string[]
+  createdAt: number
+  updatedAt: number
+}
+
+/** Dữ liệu ghi vào DB (đã kiểm và chuẩn hoá ở route) */
+export type NoteRecord = Pick<StoredNote, 'kind' | 'title' | 'content' | 'dossierId' | 'tags'>
 
 // Mỗi phần tử là một phiên bản cấu trúc. CHỈ THÊM vào cuối, không sửa cái đã phát hành,
 // không xoá hay đổi tên cột: code cũ vẫn phải đọc được DB mới khi cần revert.
@@ -439,6 +466,21 @@ const toRehearsal = (r: Row | undefined): RehearsalSession | null =>
         chatLang: r.chat_lang === 'en' ? 'en' : 'vi',
         status: r.status as RehearsalStatus,
         activeNodeId: r.active_node_id as string | null,
+        createdAt: r.created_at as number,
+        updatedAt: r.updated_at as number,
+      }
+    : null
+
+const toNote = (r: Row | undefined): StoredNote | null =>
+  r
+    ? {
+        id: r.id as string,
+        userId: r.user_id as string,
+        kind: r.kind as NoteKind,
+        title: r.title as string,
+        content: r.content as string,
+        dossierId: r.dossier_id as string | null,
+        tags: JSON.parse(r.tags_json as string) as string[],
         createdAt: r.created_at as number,
         updatedAt: r.updated_at as number,
       }
@@ -860,6 +902,29 @@ export function createSqliteStore(path: string): Store {
       return changes === 1 ? toDossier(db.prepare('SELECT * FROM dossiers WHERE id = ?').get(id)) : null
     },
     deleteDossier: (id, userId) => db.prepare('DELETE FROM dossiers WHERE id = ? AND user_id = ?').run(id, userId).changes === 1,
+
+    listNotes: (userId, dossierId) =>
+      (dossierId === undefined
+        ? db.prepare('SELECT * FROM user_notes WHERE user_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC').all(userId)
+        : db.prepare('SELECT * FROM user_notes WHERE user_id = ? AND dossier_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC').all(userId, dossierId)
+      ).map((r) => toNote(r)!),
+    findNote: (id, userId) => toNote(db.prepare('SELECT * FROM user_notes WHERE id = ? AND user_id = ?').get(id, userId)),
+    countNotes: (userId) => Number(db.prepare('SELECT COUNT(*) AS n FROM user_notes WHERE user_id = ?').get(userId)?.n ?? 0),
+    createNote(userId, n, now) {
+      const id = randomUUID()
+      db.prepare(
+        `INSERT INTO user_notes (id, user_id, dossier_id, kind, title, content, tags_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(id, userId, n.dossierId, n.kind, n.title, n.content, JSON.stringify(n.tags), now, now)
+      return { ...n, tags: [...n.tags], id, userId, createdAt: now, updatedAt: now }
+    },
+    updateNote(id, userId, n, now) {
+      const { changes } = db
+        .prepare('UPDATE user_notes SET dossier_id = ?, kind = ?, title = ?, content = ?, tags_json = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+        .run(n.dossierId, n.kind, n.title, n.content, JSON.stringify(n.tags), now, id, userId)
+      return changes === 1 ? toNote(db.prepare('SELECT * FROM user_notes WHERE id = ?').get(id)) : null
+    },
+    deleteNote: (id, userId) => db.prepare('DELETE FROM user_notes WHERE id = ? AND user_id = ?').run(id, userId).changes === 1,
 
     close: () => db.close(),
   }

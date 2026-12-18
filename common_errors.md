@@ -84,3 +84,6 @@ HTTP 200 có thể chứa JSON hỏng hoặc không có lời thoại. Đưa đi
 
 ## Vừa hỗn vừa coi nhẹ vẫn được cộng nhận lỗi
 AI có thể bỏ sót mỉa mai. Thêm ví dụ vào prompt và xoá điểm nhận lỗi khi hai tín hiệu cùng xuất hiện, giữ cách xét block của #30.
+
+## Gemini 2.5 Flash Lite có trong danh mục nhưng trả 404
+Phải thử generateContent bằng prompt thật trước khi đưa vào chuỗi. Dùng abortSignal ở client, đặt httpOptions.timeout 8 giây bị v1beta trả 400 về deadline.

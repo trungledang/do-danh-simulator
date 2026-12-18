@@ -83,3 +83,19 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 - Mỗi người một ván dở. Muốn bỏ ván cũ thì gửi `replaceCurrent: true`; ván bỏ không tính thua.
 - Ván dở giữ 24 giờ kể từ lượt cuối. Hết ván thì nội dung chat bị xoá.
 - **429 ở `/api/turn`, `/api/hint`** (cả khách): gọi AI quá nhanh. Không mất lượt, FE giữ nguyên tin đang gõ và hiện `error`.
+
+## Phiên tập v3 (W1, F46)
+
+| Method | Path | Body | 200/201 | Lỗi riêng |
+|---|---|---|---|---|
+| POST | `/api/rehearsal/sessions` | `RehearsalStartRequest` | 201 `RehearsalState` (có `opening`) | 400 giá trị lạ · 403 chưa mở chế độ Tự do · 404 kịch bản lạ |
+| POST | `/api/rehearsal/turn` | `RehearsalTurnRequest` | `RehearsalTurnResponse` | 400 token/cửa sổ sai hoặc hết hạn · 401 phiên DB mà chưa đăng nhập · 404 phiên không còn · 409 hết ván, lệch `turnIndex` hoặc đang xử lý · 429 · 502 AI lỗi |
+
+- `mode`: `ranked` (mặc định, có `patience`, hết kiên nhẫn là thua) hoặc `unlimited` (`patience: null`, không giới hạn lượt). `difficulty`: `easy|medium|hard|boss`, mặc định theo kịch bản.
+- **Đã đăng nhập** và không gửi `isEphemeral: true`: server giữ phiên, trả `sessionId`. Lượt sau gửi `{ sessionId, message, turnIndex }`.
+- **Khách** hoặc `isEphemeral: true`: không ghi DB, trả `token` (ký HMAC, sống 24 giờ) và `memory` (cửa sổ tin gần nhất). Lượt sau gửi lại nguyên `token` và `memory`; sửa một chữ trong `memory` là 400.
+- `turnIndex` là số lượt đã chơi FE đang thấy. Lệch với server là 409 (tab khác đã chơi tiếp).
+- Trí nhớ cuộn: tới lượt 12 server gộp 10 lượt cũ vào tóm tắt, `memory` chỉ còn 2 lượt gần nhất.
+- Hạn mức ngày theo gói (khách 60, free 200, pro không giới hạn, đổi bằng `QUOTA_*`): hết thì 429 + `Retry-After` tới 0h giờ Việt Nam. AI lỗi (502) không trừ lượt.
+- Có `safety` thì nhân vật dừng nhập vai: điểm, `turnIndex`, `patience`, `token` giữ nguyên, không trừ hạn mức, không lưu.
+- `/api/turn` và `/api/hint` của v2 không bị hạn mức ngày (chỉ giới hạn theo phút như cũ).

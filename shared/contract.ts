@@ -289,3 +289,64 @@ export interface StatsResponse {
   badges: BadgeId[] // đã đạt
   recentGames: FinishedGame[] // 20 ván gần nhất, mới nhất trước
 }
+
+// ───────────── v3.0 W1 (F46): phiên tập /api/rehearsal ─────────────
+// ranked = Thử thách (có kiên nhẫn, hết kiên nhẫn là thua); unlimited = Tự do (không giới hạn lượt, có trí nhớ cuộn).
+export type RehearsalMode = 'ranked' | 'unlimited'
+export type RehearsalGoal = 'apology' | 'difficult_talk'
+export type RehearsalDifficulty = Difficulty | 'boss'
+export type RehearsalStatus = GameStatus | 'halted_safety'
+
+export interface RehearsalStartRequest {
+  scenarioId: string
+  chatLang?: ChatLang
+  mode?: RehearsalMode // mặc định ranked
+  goalType?: RehearsalGoal // mặc định apology
+  difficulty?: RehearsalDifficulty // mặc định theo nhân vật
+  /** Đã đăng nhập mà vẫn không muốn lưu: server không ghi gì vào DB (giống khách) */
+  isEphemeral?: boolean
+}
+
+export interface RehearsalState {
+  /** Phiên có lưu (đã đăng nhập, không ephemeral) */
+  sessionId?: string
+  /** Phiên không lưu: FE cầm token và gửi lại nguyên văn */
+  token?: string
+  /** Phiên không lưu: các tin gần nhất FE phải gửi lại nguyên văn ở lượt sau (khớp hash trong token) */
+  memory?: ChatMessage[]
+  scenarioId: string
+  chatLang: ChatLang
+  mode: RehearsalMode
+  goalType: RehearsalGoal
+  difficulty: RehearsalDifficulty
+  score: number
+  emotion: Emotion
+  /** ranked: kiên nhẫn còn lại; unlimited: null */
+  patience: number | null
+  /** số lượt đã chơi */
+  turnIndex: number
+  status: RehearsalStatus
+  isEphemeral: boolean
+  /** chỉ có lúc bắt đầu: câu mở đầu của nhân vật */
+  opening?: string
+}
+
+export interface RehearsalTurnRequest {
+  sessionId?: string
+  token?: string
+  memory?: ChatMessage[]
+  message: string
+  /** số lượt FE đang thấy; lệch với server (tab cũ, gửi hai lần) thì 409 */
+  turnIndex: number
+}
+
+export interface RehearsalTurnResponse extends RehearsalState {
+  reply: string
+  bubbles: ReplyBubble[]
+  delta: number
+  reasonCodes: ReasonCode[]
+  safety?: SafetyNotice
+  /** chỉ khi hết phiên */
+  secretWish?: string
+}
+

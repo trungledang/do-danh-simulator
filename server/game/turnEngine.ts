@@ -111,7 +111,12 @@ export async function runTurn(
   const isDual = llms.pipeline === 'dual' && llms.judge !== undefined && llms.actor !== undefined
   const turnsLeft = GAME.MAX_TURNS - turnsUsed
   const llmHistory = toLlmHistory(history, lang)
-  const promptOpts = { goalType, patience: mode === 'ranked' ? patience : null, rollingSummary: state.rollingSummary }
+  const promptOpts = {
+    goalType,
+    patience: mode === 'ranked' ? patience : null,
+    isUnlimited: mode === 'unlimited',
+    rollingSummary: state.rollingSummary,
+  }
 
   // 2. Chấm (+ nhập vai).
   const judgePart = isDual ? 'judge' : 'combined'

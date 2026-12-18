@@ -2,7 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Avatar, Difficulty, FinishedGame, GameStatus, SavedGame, SavedMessage } from '../shared/contract'
+import type {
+  Avatar,
+  Difficulty,
+  FinishedGame,
+  GameStatus,
+  RehearsalDifficulty,
+  RehearsalGoal,
+  RehearsalMode,
+  RehearsalStatus,
+  SavedGame,
+  SavedMessage,
+} from '../shared/contract'
 
 // Mọi truy cập DB đi qua interface này (giống Llm), để test tiêm DB trong bộ nhớ.
 // Hàm đồng bộ vì node:sqlite đồng bộ: mỗi thao tác chạy trọn vẹn, không bị request khác chen ngang.
@@ -122,8 +133,56 @@ export interface Store {
   /** Trả lại 1 lượt khi AI lỗi (#14 blueprint: lỗi AI không trừ lượt). Không xuống dưới 0 */
   refundQuota(userId: string, kind: QuotaKind): void
 
+  /** v3.0 W1: tạo phiên tập kèm câu mở đầu (turn 0), active_node_id trỏ vào câu đó */
+  createRehearsal(s: Omit<RehearsalSession, 'id' | 'status' | 'activeNodeId' | 'createdAt' | 'updatedAt'>, opening: NewTurnNode, now: number): RehearsalSession
+  /** Chỉ phiên của chính người này */
+  findRehearsal(id: string, userId: string): RehearsalSession | null
+  /** Đường hội thoại đang chọn: từ câu mở đầu tới active_node_id (cây cho phép rẽ nhánh ở W2) */
+  listActivePath(sessionId: string): TurnNode[]
+  /**
+   * Ghi một lượt (tin người chơi + tin nhân vật) nối vào nhánh đang chọn, trong một transaction.
+   * Khoá lạc quan: chỉ ghi khi active_node_id vẫn là expectedActiveNodeId và phiên còn đang chơi. false = không ghi gì.
+   */
+  appendRehearsalTurn(sessionId: string, expectedActiveNodeId: string, user: NewTurnNode, partner: NewTurnNode, status: RehearsalStatus, now: number): boolean
+
   close(): void
 }
+
+// v3.0 W1 (F46): phiên tập của người đã đăng nhập. Phiên khách và phiên "không lưu" không vào DB.
+export type { RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus } from '../shared/contract'
+
+export interface RehearsalSession {
+  id: string
+  userId: string
+  scenarioId: string
+  goalType: RehearsalGoal
+  mode: RehearsalMode
+  difficulty: RehearsalDifficulty
+  chatLang: 'vi' | 'en'
+  status: RehearsalStatus
+  activeNodeId: string | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** Một tin trong cây hội thoại. turn_index: 0 = câu mở đầu, lượt k có tin người chơi và tin nhân vật cùng k. */
+export interface TurnNode {
+  id: string
+  sessionId: string
+  parentNodeId: string | null
+  turnIndex: number
+  role: 'user' | 'partner'
+  payload: { text: string; bubbles?: unknown[] }
+  reasonCodes: string[]
+  delta: number
+  score: number
+  patience: number | null
+  secretWishClaimed: boolean
+  rollingSummary: string | null
+  createdAt: number
+}
+
+export type NewTurnNode = Omit<TurnNode, 'id' | 'sessionId' | 'parentNodeId' | 'createdAt'>
 
 // Mỗi phần tử là một phiên bản cấu trúc. CHỈ THÊM vào cuối, không sửa cái đã phát hành,
 // không xoá hay đổi tên cột: code cũ vẫn phải đọc được DB mới khi cần revert.
@@ -317,6 +376,39 @@ const toPendingCode = (r: Row | undefined): PendingCode | null =>
       }
     : null
 
+const toRehearsal = (r: Row | undefined): RehearsalSession | null =>
+  r
+    ? {
+        id: r.id as string,
+        userId: r.user_id as string,
+        scenarioId: r.scenario_id as string,
+        goalType: r.goal_type as RehearsalGoal,
+        mode: r.mode as RehearsalMode,
+        difficulty: r.difficulty as RehearsalDifficulty,
+        chatLang: r.chat_lang === 'en' ? 'en' : 'vi',
+        status: r.status as RehearsalStatus,
+        activeNodeId: r.active_node_id as string | null,
+        createdAt: r.created_at as number,
+        updatedAt: r.updated_at as number,
+      }
+    : null
+
+const toTurnNode = (r: Row): TurnNode => ({
+  id: r.id as string,
+  sessionId: r.session_id as string,
+  parentNodeId: r.parent_node_id as string | null,
+  turnIndex: r.turn_index as number,
+  role: r.role as TurnNode['role'],
+  payload: JSON.parse(r.channel_payload_json as string) as TurnNode['payload'],
+  reasonCodes: JSON.parse(r.reason_codes_json as string) as string[],
+  delta: r.delta as number,
+  score: r.score as number,
+  patience: r.patience as number | null,
+  secretWishClaimed: r.secret_wish_claimed === 1,
+  rollingSummary: r.rolling_summary as string | null,
+  createdAt: r.created_at as number,
+})
+
 const toStoredGame = (r: Row | undefined): StoredGame | null =>
   r
     ? {
@@ -371,6 +463,41 @@ export function createSqliteStore(path: string): Store {
   } catch (err) {
     db.close() // không đóng thì Windows khoá file, không sao lưu hay thay file được
     throw err
+  }
+
+  // node:sqlite đồng bộ: BEGIN…COMMIT bao trọn, không request nào chen vào giữa.
+  function inTransaction<T>(fn: () => T): T {
+    db.exec('BEGIN')
+    try {
+      const out = fn()
+      db.exec('COMMIT')
+      return out
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+  }
+
+  function insertNode(id: string, sessionId: string, parentId: string | null, n: NewTurnNode, now: number) {
+    db.prepare(
+      `INSERT INTO turn_nodes (id, session_id, parent_node_id, turn_index, role, channel_payload_json, reason_codes_json,
+         delta, score, patience, secret_wish_claimed, rolling_summary, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      sessionId,
+      parentId,
+      n.turnIndex,
+      n.role,
+      JSON.stringify(n.payload),
+      JSON.stringify(n.reasonCodes),
+      n.delta,
+      n.score,
+      n.patience,
+      n.secretWishClaimed ? 1 : 0,
+      n.rollingSummary,
+      now,
+    )
   }
 
   const deleteStaleGames = (now: number) =>
@@ -556,6 +683,51 @@ export function createSqliteStore(path: string): Store {
     refundQuota(userId, kind) {
       const col = QUOTA_COLUMN[kind]
       db.prepare(`UPDATE entitlements SET ${col} = max(${col} - 1, 0) WHERE user_id = ?`).run(userId)
+    },
+
+    createRehearsal(r, opening, now) {
+      const id = randomUUID()
+      const nodeId = randomUUID()
+      inTransaction(() => {
+        db.prepare(
+          `INSERT INTO rehearsal_sessions (id, user_id, scenario_id, goal_type, mode, difficulty, chat_lang, is_ephemeral, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        ).run(id, r.userId, r.scenarioId, r.goalType, r.mode, r.difficulty, r.chatLang, now, now)
+        insertNode(nodeId, id, null, opening, now)
+        db.prepare('UPDATE rehearsal_sessions SET active_node_id = ? WHERE id = ?').run(nodeId, id)
+      })
+      return { ...r, id, status: 'playing', activeNodeId: nodeId, createdAt: now, updatedAt: now }
+    },
+    findRehearsal: (id, userId) =>
+      toRehearsal(db.prepare('SELECT * FROM rehearsal_sessions WHERE id = ? AND user_id = ?').get(id, userId)),
+    listActivePath(sessionId) {
+      const rows = db
+        .prepare(
+          `WITH RECURSIVE path(id) AS (
+             SELECT active_node_id FROM rehearsal_sessions WHERE id = :sid
+             UNION ALL
+             SELECT t.parent_node_id FROM turn_nodes t JOIN path p ON t.id = p.id WHERE t.parent_node_id IS NOT NULL
+           )
+           SELECT t.* FROM turn_nodes t JOIN path p ON t.id = p.id WHERE t.session_id = :sid ORDER BY t.turn_index, t.role = 'partner'`,
+        )
+        .all({ sid: sessionId })
+      return rows.map(toTurnNode)
+    },
+    appendRehearsalTurn(sessionId, expectedActiveNodeId, user, partner, status, now) {
+      const userId = randomUUID()
+      const partnerId = randomUUID()
+      return inTransaction(() => {
+        const { changes } = db
+          .prepare(
+            `UPDATE rehearsal_sessions SET active_node_id = ?, status = ?, updated_at = ?
+             WHERE id = ? AND active_node_id = ? AND status = 'playing' AND is_ephemeral = 0`,
+          )
+          .run(partnerId, status, now, sessionId, expectedActiveNodeId)
+        if (changes !== 1) return false
+        insertNode(userId, sessionId, expectedActiveNodeId, user, now)
+        insertNode(partnerId, sessionId, userId, partner, now)
+        return true
+      })
     },
 
     close: () => db.close(),

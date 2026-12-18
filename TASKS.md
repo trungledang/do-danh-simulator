@@ -44,12 +44,19 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 | Mã | Chức năng | Tình trạng | Wave |
 |---|---|---|---|
-| F35 | Lý do được/mất điểm dạng mã bất biến (`ReasonCode[]`) | 🔨 | W0 |
-| F36 | Cấu trúc DB v3: hồ sơ người quen, phiên tập dạng cây, sổ tay, hạn mức | 🔨 | W0 |
-| F37 | Gói khách/free/pro, hạn mức ngày, công tắc billing (`EntitlementService`) | 🔨 | W0 (nối vào route ở W1) |
-| F38 | Chọn model theo gói (`ProviderRouter`): free 1 lần gọi, pro tách Judge/Actor, BYOK | 🔨 | W0 (route chọn gói ở W1) |
-| F39 | Từ điển giao diện VI/EN, chip lý do đổi chữ theo mã | 🔨 | W0 (nút đổi ngôn ngữ ở W4) |
-| F40 | 5 kịch bản viết bản địa tiếng Anh, `chatLang` tách khỏi ngôn ngữ giao diện | 🔨 | W0 (chọn ở màn kịch bản ở W4) |
+| F35 | Lý do được/mất điểm dạng mã bất biến (`ReasonCode[]`) | ✅ | W0 |
+| F36 | Cấu trúc DB v3: hồ sơ người quen, phiên tập dạng cây, sổ tay, hạn mức | ✅ | W0 |
+| F37 | Gói khách/free/pro, hạn mức ngày, công tắc billing (`EntitlementService`) | ✅ | W0 (nối vào `/api/rehearsal` ở W1) |
+| F38 | Chọn model theo gói (`ProviderRouter`): free 1 lần gọi, pro tách Judge/Actor, BYOK | ✅ | W0 (route chọn gói ở W1) |
+| F39 | Từ điển giao diện VI/EN, chip lý do đổi chữ theo mã | ✅ | W0 (nút đổi ngôn ngữ ở W4) |
+| F40 | 5 kịch bản viết bản địa tiếng Anh, `chatLang` tách khỏi ngôn ngữ giao diện | ✅ | W0 (chọn ở màn kịch bản ở W4) |
+| F41 | Code đo văn mẫu (ChatGPT-style) và tin lặp gần y hệt | 🔨 | W1 |
+| F42 | Nhân vật trả 1–4 bong bóng, số tin theo cảm xúc, nhịp gõ và "đã xem" | 🔨 | W1 |
+| F43 | Luật chấm hai rubric (xin lỗi, nói chuyện khó), độ khó boss, kiên nhẫn, khoá điều thầm mong | 🔨 | W1 |
+| F44 | Nhận ra khủng hoảng, dừng nhập vai, đưa tổng đài hỗ trợ | 🔨 | W1 |
+| F45 | Lượt chơi v3: chấm có trích dẫn bằng chứng, tách Judge/Actor, chống chèn lệnh | 🔨 | W1 |
+| F46 | Phiên tập ranked/unlimited, trí nhớ cuộn, token cho khách, hạn mức ngày | 🔨 | W1 |
+| F47 | Màn chat hiện nhiều bong bóng, bảng hỗ trợ khi khủng hoảng | 🔨 | W1 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -103,7 +110,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 # v3.0: Phòng tập trước khi nhắn thật
 
 > Đặc tả: `V3-REHEARSAL-BLUEPRINT.md` (Tron gửi 2026-12-18). Backend: Express 5 chia module (mặc định của blueprint).
-> Mỗi wave một nhánh `feat/v3-wN-…`, một PR, mỗi tính năng một commit. Không commit thẳng `main`, không force-push. Tron merge.
+> Mỗi wave một nhánh `feat/v3-wN-…`, một PR, mỗi tính năng một commit. Không commit thẳng `main`, không force-push. Tron cho Claude tự merge khi đủ điều kiện "Trước khi merge" ở trên, bằng merge commit (từ W1; PR #43 của W0 đã vào `main` bằng rebase vì lúc đó repo chưa bật merge commit).
 
 | Wave | Nội dung | Nhánh |
 |---|---|---|
@@ -124,6 +131,18 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 - [x] F39: `src/i18n/vi.ts`, `src/i18n/en.ts` có nhãn cho cả 29 mã lý do (14 mã dành cho W1 đã có chữ). Nhãn respect đổi theo ngôn ngữ cuộc nhắn. Chip ở màn chat dựng từ `reasonCodes` qua từ điển; mã lạ hoặc ván cũ thì dùng chuỗi server như v2. Từ điển cho nút, menu, cài đặt và nút chọn ngôn ngữ làm cùng màn ở W4, để không có nút đổi ngôn ngữ mà nửa giao diện vẫn tiếng Việt.
 
 **Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2. Migration: đủ cột, bảng v2 nguyên vẹn, nâng từ DB v2 có dữ liệu, DB tự chặn 10 kiểu dữ liệu sai, xoá nút thì mất cây con, xoá tài khoản thì mất hết dữ liệu v3, hạn mức không vượt khi hai kết nối cùng trừ. Router: đúng nhiệt độ từng vai, free không dùng key riêng, key sai dạng hoặc chèn header bị từ chối, key hỏng rơi về chuỗi server, chế độ mock không gọi mạng. Tiếng Anh: cùng id/độ khó, không lẫn chữ tiếng Việt, không trùng nguyên văn bản Việt, không lộ điều thầm mong, prompt đúng ngôn ngữ, `chatLang` sai thì 400. Từ điển: nhãn Việt trùng y v2, ký hiệu khớp loại cộng/trừ, chip không quá 56 ký tự.
+
+### W1 · Lõi tâm lý, nhiều bong bóng, không giới hạn, an toàn · `feat/v3-w1-core-engine`
+- [x] F41: `shared/robotic.ts`: điểm văn mẫu (từ nối kiểu bài luận, câu thấu hiểu rập khuôn, gạch đầu dòng, độ dài đều) với ngưỡng 0.5; `isNearRepeat` (độ giống Dice ≥ 0.9 với 3 tin gần nhất của chính người chơi).
+- [x] F42: `shared/bubbles.ts`: kẹp 1–4 bong bóng theo cảm xúc code tính (giận dữ 1, giận 2, dỗi 3, dịu/vui 4), tối đa 180 ký tự/tin, 450 cả lượt; nhịp gõ theo độ dài, tôn trọng giảm chuyển động; gộp tin người chơi gửi dồn.
+- [x] F43: `shared/rules.ts`: `resolveTurn` cho hai rubric, độ khó easy/medium/hard/boss (boss chặn "bù đắp vội" khi chưa thấu hiểu), kiên nhẫn ranked (bắt đầu 10, tối đa 12, lượt mạnh hồi 1), điều thầm mong chỉ cộng một lần mỗi phiên bằng cờ.
+- [x] F44: `shared/safety.ts`: hai lớp (code bắt cụm rõ nghĩa trước khi gọi AI, AI báo `safetyCrisis`), không dừng oan câu cường điệu; thông báo VI/EN kèm 111, 115, 113.
+- [x] F45: `server/turnPrompt.ts`, `server/game/turnParse.ts`, `server/game/turnEngine.ts`: JSON theo thứ tự an toàn → tín hiệu → bằng chứng → bong bóng; mức 2 không có câu trích nguyên văn thì hạ xuống 1; tin người chơi là dữ liệu, không phải lệnh; pro có thể tách Judge (chấm) và Actor (nhập vai). `/api/turn` dùng engine mới ở chế độ cổ điển, vẫn trả `reply` và `reasons` cho FE v2.
+- [x] F46: `/api/rehearsal/sessions` và `/api/rehearsal/turn`: ranked (thua khi hết kiên nhẫn) và unlimited (không giới hạn lượt, cần tính năng `unlimitedMode`). Đã đăng nhập: lượt nối vào cây `turn_nodes` với khoá lạc quan theo nút đang chọn. Khách hoặc "không lưu": token ký HMAC 24 giờ + cửa sổ tin nhắn được băm khớp, không ghi DB. Trí nhớ cuộn: 12 lượt thì gộp 10 lượt cũ thành tóm tắt dựng bằng code. Hạn mức ngày (`EntitlementService`) chỉ áp cho `/api/rehearsal`; AI lỗi, khủng hoảng hay ghi DB thất bại đều trả lại lượt.
+- [x] F47: màn chat hiện từng bong bóng theo nhịp gõ, điểm cập nhật cùng bong bóng đầu; `SafetyPanel` khoá ô nhập, gọi được tổng đài bằng một chạm, nút "Mình ổn, tập tiếp".
+
+**Test:** văn mẫu VI/EN bị bắt còn câu tự nhiên thì không, kẹp bong bóng theo cảm xúc, luật hai rubric và boss, 26 câu khủng hoảng và cường điệu, engine (không gọi AI khi khủng hoảng, hạ mức khi không có trích dẫn, Judge không thấy bong bóng, Actor không thấy điều thầm mong), route phiên tập (token bị sửa, hết hạn, lệch lượt, thua vì hết kiên nhẫn, gộp trí nhớ ở lượt 12, hạn mức 429 và trả lại lượt, khủng hoảng không tính lượt, DB khoá lạc quan, người khác không đọc được phiên). Chưa có kết quả chạy với AI thật: mọi số liệu là AI giả (mock).
+
 
 ---
 

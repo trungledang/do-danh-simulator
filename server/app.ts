@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import type { MeResponse } from '../shared/contract'
 import { scenariosFor } from '../shared/scenarios'
 import { createAccountContext } from './account/context'
+import { createEntitlementServiceFromEnv, type EntitlementService } from './billing/entitlements'
 import { createGoogleRoutes } from './account/googleRoutes'
 import type { GoogleVerifier } from './account/googleVerifier'
 import { createLoginRoutes } from './account/loginRoutes'
@@ -14,6 +15,8 @@ import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
 import { createRateLimiter } from './rateLimiter'
+import { createRehearsalRoutes } from './rehearsal/rehearsalRoutes'
+import { rehearsalSecretFromEnv } from './rehearsal/token'
 import type { Store } from './store'
 
 export interface AiLimits {
@@ -38,6 +41,10 @@ export interface AppDeps {
   isSecure?: boolean
   /** số proxy đứng trước server, để req.ip là IP thật của người chơi */
   trustProxy?: number
+  /** hạn mức theo ngày và tính năng theo gói (v3.0); thiếu = đọc từ biến môi trường */
+  entitlements?: EntitlementService
+  /** khoá ký token phiên tập của khách (v3.0 W1); thiếu = REHEARSAL_SECRET hoặc khoá ngẫu nhiên */
+  rehearsalSecret?: Buffer
 }
 
 // Lỗi ngoài dự kiến: trả JSON gọn, không lộ stack. Không log body vì có thể chứa mật khẩu.
@@ -91,14 +98,21 @@ export function createApp(deps: AppDeps) {
   const now = deps.now ?? Date.now
   const aiLimits = deps.aiLimitsPerMinute ?? DEFAULT_AI_LIMITS
   const createAiLimiter = (max: number) => createRateLimiter({ max, windowMs: 60_000, now })
+  // Một bộ đếm theo phút dùng chung cho /api/turn và /api/rehearsal: đổi đường không lách được giới hạn.
+  const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
+  // /api/rehearsal phải đứng trước bộ route /api chung để không bị nuốt.
   app.use(
-    '/api',
-    createPlayRoutes({
+    '/api/rehearsal',
+    createRehearsalRoutes({
       llm: deps.llm,
       account,
-      limits: { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) },
+      entitlements: deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now),
+      limits,
+      secret: deps.rehearsalSecret ?? rehearsalSecretFromEnv(),
+      now,
     }),
   )
+  app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
 
   app.use(handleError)
 

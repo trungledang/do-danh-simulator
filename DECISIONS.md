@@ -38,3 +38,5 @@
 | 2026-12-18 | Bảng v3 có `CHECK` cho mọi giá trị liệt kê và `score BETWEEN 0 AND 100` | Lớp chặn cuối: code lỗi hay client gửi giả điểm cũng không ghi được dữ liệu sai vào DB |
 | 2026-12-18 | Xoá hồ sơ người quen thì xoá ghi chú về người đó, phiên tập chỉ bỏ liên kết (`SET NULL`) | Ghi chú về một người là dữ liệu riêng tư của người đó nên đi theo; lịch sử tập vẫn còn để xem lại tiến bộ |
 | 2026-12-18 | Hạn mức ngày trừ bằng một câu `UPDATE ... WHERE used < limit RETURNING` | Hai request cùng lúc không vượt hạn mức, không cần khoá. AI lỗi thì `refundQuota` trả lại lượt |
+| 2026-12-18 | Hạn mức khởi đầu: khách 60 lượt + 3 ảnh/ngày theo IP, free 200 + 10, pro không giới hạn lượt + 100 ảnh. Làm mới 0h giờ VN | Chưa có số đo thật; đủ rộng để người chơi bình thường không chạm, đủ chặn một người dùng hết quota Groq/Gemini miễn phí. Đổi bằng `QUOTA_*` không cần sửa code. Giới hạn theo phút của v2 vẫn giữ nguyên |
+| 2026-12-18 | Công tắc `BILLING_ENFORCED` mặc định tắt | Chưa thu phí thì không khoá tính năng cốt lõi của ai; chỉ Judge 2 model và BYOK gắn với gói pro vì tốn tiền thật. Khoá tính năng nào cho gói nào là quyết định sản phẩm của Tron khi mở bán |

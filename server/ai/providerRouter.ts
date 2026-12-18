@@ -5,6 +5,7 @@ import {
   createGroqLlm,
   createLlmFromEnv,
   createMockLlm,
+  DEFAULT_MODEL,
   GROQ_MODELS,
   type Llm,
 } from '../llm'
@@ -92,7 +93,7 @@ export function createByokLlmFactory(fetchImpl: typeof fetch = fetch): (key: str
     const key = rawKey.trim()
     const provider = detectByokProvider(key)
     if (provider === 'groq') return createFallbackLlm(GROQ_MODELS.map((m) => ({ name: `byok:${m}`, llm: createGroqLlm(key, m, fetchImpl) })))
-    if (provider === 'gemini') return createGeminiLlm(key, process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
+    if (provider === 'gemini') return createGeminiLlm(key, process.env.GEMINI_MODEL || DEFAULT_MODEL)
     return null
   }
 }

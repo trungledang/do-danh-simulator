@@ -84,6 +84,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F41/F43 Tách nhận lỗi thật và mỉa mai, phản ứng văn mẫu bằng lời.
 
+- [x] F45 Chuyển Gemini sang hai model đã trả lời đúng schema.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

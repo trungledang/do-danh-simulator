@@ -147,6 +147,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 ### W2 · Giao diện (frontend) · nhánh `w2-frontend`, gộp vào `feat/v3-w2-dossier-vision-fork`
 Làm song song với backend W2, code theo `shared/contract.ts` mục "v3.0 W2". Mã F của W2 do người gộp nhánh đặt; tạm ghi W2-UIn.
 - [x] W2-UI1: `src/lib/http.ts` (hàm `request` dùng chung, đọc thêm header `Retry-After`, 204 không body) và `src/lib/rehearsalApi.ts` cho mọi route phiên tập, hồ sơ, nhập ảnh, rẽ nhánh.
+- [x] W2-UI2: `Sheet.tsx`: dưới md trượt từ đáy, từ md là ngăn kéo bên phải; giữ focus, Esc/chạm nền/✕ để đóng, trả focus về nút đã mở.
 
 ---
 

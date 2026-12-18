@@ -121,7 +121,7 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
               <li key={i} data-speaker={m.speaker} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                 <p
                   className={`max-w-[85%] rounded-bubble px-4 py-2 text-base whitespace-pre-wrap ${
-                    isUser ? 'rounded-br-bubble-tail bg-primary text-card' : 'rounded-bl-bubble-tail bg-card text-ink shadow-card'
+                    isUser ? 'rounded-br-bubble-tail bg-primary text-on-primary' : 'rounded-bl-bubble-tail bg-card text-ink shadow-card'
                   }`}
                 >
                   <span className="sr-only">{isUser ? 'Bạn: ' : `${name}: `}</span>

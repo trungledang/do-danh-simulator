@@ -30,12 +30,12 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-base font-bold text-ink">{title}</h3>
         <span
-          className={`rounded-chip px-3 py-0.5 text-sm font-bold text-card ${side.delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'}`}
+          className={`rounded-chip px-3 py-0.5 text-sm font-bold text-on-primary ${side.delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'}`}
         >
           {signed(side.delta)} điểm
         </span>
       </div>
-      <p className="self-end rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-2 text-base whitespace-pre-wrap text-card">
+      <p className="self-end rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-2 text-base whitespace-pre-wrap text-on-primary">
         <span className="sr-only">Bạn: </span>
         {side.message}
       </p>

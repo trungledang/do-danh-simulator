@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import type { XRayHighlight } from '../../../shared/contract'
-import { practiceText } from '../../i18n'
+import { practiceText, uiText } from '../../i18n'
 import { segmentXRay, XRAY_STYLE } from '../../lib/xray'
 import Sheet from '../Sheet'
 import { useUiLang } from '../../lib/uiLang'
@@ -24,7 +24,7 @@ export default function XRayText({ text, highlights, className = '' }: Props) {
 
   return (
     <>
-      <p className={`whitespace-pre-wrap break-words ${className}`}>
+      <p data-content className={`whitespace-pre-wrap break-words ${className}`}>
         {segments.map((s, i) => {
           if (s.kind === 'plain') return <Fragment key={i}>{s.text}</Fragment>
           const { tone, kind } = s.highlight
@@ -57,27 +57,31 @@ export default function XRayText({ text, highlights, className = '' }: Props) {
 function XRayDetail({ highlight, sentence, onClose }: { highlight: XRayHighlight; sentence: string; onClose: () => void }) {
   const uiLang = useUiLang()
   const dict = practiceText(uiLang)
+  const t = uiText(uiLang)
+  const text = t.rehearsal.xray
   const style = XRAY_STYLE[highlight.tone]
   return (
-    <Sheet title="Soi câu này" onClose={onClose}>
+    <Sheet title={text.detailTitle} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <span className={`self-start rounded-chip px-3 py-1 text-sm font-semibold ${style.chip}`}>
           {style.icon} {dict.xrayTones[highlight.tone]} · {dict.xrayKinds[highlight.kind]}
         </span>
-        <blockquote className="rounded-card bg-card px-4 py-3 text-base whitespace-pre-wrap text-ink shadow-card">{sentence}</blockquote>
+        <blockquote data-content className="rounded-card bg-card px-4 py-3 text-base whitespace-pre-wrap text-ink shadow-card">{sentence}</blockquote>
         {highlight.fix ? (
           <section aria-labelledby="xray-fix" className="flex flex-col gap-1 rounded-card bg-primary-soft px-4 py-3">
             <h3 id="xray-fix" className="text-base font-bold text-primary">
-              Thử viết lại
+              {text.rewrite}
             </h3>
-            <p className="text-base text-ink">{highlight.fix}</p>
+            <p data-content className="text-base text-ink">
+              {highlight.fix}
+            </p>
           </section>
         ) : (
           <p className="text-base text-ink-muted">
-            {highlight.tone === 'green' ? 'Câu này chạm đúng chỗ, cứ giữ như vậy.' : 'Chưa có gợi ý sửa cho câu này.'}
+            {highlight.tone === 'green' ? text.keep : text.noFix}
           </p>
         )}
-        <p className="text-sm text-ink-muted">{highlight.source === 'ai' ? 'AI chỉ ra câu này.' : 'Luật soi câu tự bắt được câu này.'}</p>
+        <p className="text-sm text-ink-muted">{highlight.source === 'ai' ? text.fromAi : text.fromRules}</p>
       </div>
     </Sheet>
   )

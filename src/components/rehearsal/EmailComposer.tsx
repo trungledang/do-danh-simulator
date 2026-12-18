@@ -1,5 +1,7 @@
 import type { FormEvent, KeyboardEvent, Ref } from 'react'
 import { EMAIL_LIMITS } from '../../../shared/contract'
+import { fill } from '../../i18n'
+import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
   partnerName: string
@@ -16,6 +18,7 @@ interface Props {
 
 /** Ô soạn thư (v3.0 W3): tiêu đề + thân thư nhiều đoạn. Enter xuống dòng, Ctrl/⌘ + Enter để gửi. */
 export default function EmailComposer({ partnerName, subject, onSubjectChange, body, onBodyChange, onSubmit, canSend, isDisabled, isOver, bodyRef }: Props) {
+  const t = useDictionary().rehearsal.email
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && canSend) {
       e.preventDefault()
@@ -28,21 +31,21 @@ export default function EmailComposer({ partnerName, subject, onSubjectChange, b
       <div className="flex flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
         <div className="flex items-center gap-2 border-b border-track pb-1">
           <label htmlFor="email-subject" className="shrink-0 text-sm font-semibold text-ink-muted">
-            Tiêu đề
+            {t.subject}
           </label>
           <input
             id="email-subject"
             value={subject}
             onChange={(e) => onSubjectChange(e.target.value)}
             maxLength={EMAIL_LIMITS.subject}
-            placeholder="Nói rõ thư này về chuyện gì"
+            placeholder={t.subjectPlaceholder}
             autoComplete="off"
             disabled={isDisabled}
             className="min-h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-muted"
           />
         </div>
         <label htmlFor="email-body" className="sr-only">
-          Nội dung thư
+          {t.body}
         </label>
         <textarea
           id="email-body"
@@ -52,7 +55,7 @@ export default function EmailComposer({ partnerName, subject, onSubjectChange, b
           onKeyDown={handleKeyDown}
           maxLength={EMAIL_LIMITS.body}
           rows={4}
-          placeholder={isOver ? 'Phiên đã xong, thử câu khác ở một thư bên trên' : `Viết thư cho ${partnerName}… Để một dòng trống giữa các đoạn.`}
+          placeholder={isOver ? t.overPlaceholder : fill(t.bodyPlaceholder, { name: partnerName })}
           disabled={isDisabled}
           className="field-sizing-content max-h-[40dvh] min-h-24 resize-none bg-transparent py-2 text-base text-ink outline-none placeholder:text-ink-muted"
         />
@@ -65,7 +68,7 @@ export default function EmailComposer({ partnerName, subject, onSubjectChange, b
         disabled={!canSend}
         className="min-h-11 self-end rounded-input bg-primary px-6 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
       >
-        Gửi thư
+        {t.send}
       </button>
     </form>
   )

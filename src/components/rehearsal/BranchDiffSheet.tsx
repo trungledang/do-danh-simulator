@@ -5,7 +5,8 @@ import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
 import { displayReasons, reasonTone, type ReasonTone } from '../../lib/reasons'
 import type { BranchComparison, BranchSide } from '../../lib/rehearsalTree'
 import Sheet from '../Sheet'
-import { useUiLang } from '../../lib/uiLang'
+import { fill } from '../../i18n'
+import { useDictionary, useUiLang } from '../../lib/uiLang'
 
 interface Props {
   partnerName: string
@@ -26,6 +27,7 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 function Side({ title, side, partnerName, chatLang }: { title: string; side: BranchSide; partnerName: string; chatLang: ChatLang }) {
   const uiLang = useUiLang()
+  const dict = useDictionary()
   const reasons = displayReasons({ reasonCodes: side.reasonCodes }, { uiLang, chatLang }) ?? []
   return (
     <section aria-label={title} className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
@@ -34,14 +36,14 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
         <span
           className={`rounded-chip px-3 py-0.5 text-sm font-bold text-on-primary ${side.delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'}`}
         >
-          {signed(side.delta)} điểm
+          {fill(dict.rehearsal.diff.points, { delta: signed(side.delta) })}
         </span>
       </div>
-      <p className="self-end rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-2 text-base whitespace-pre-wrap text-on-bubble-user">
-        <span className="sr-only">Bạn: </span>
+      <p data-content className="self-end rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-2 text-base whitespace-pre-wrap text-on-bubble-user">
+        <span className="sr-only">{dict.common.youPrefix}</span>
         {side.message}
       </p>
-      <div className="flex flex-col items-start gap-1">
+      <div data-content className="flex flex-col items-start gap-1">
         {side.replies.map((r, i) => (
           <p key={i} className="rounded-bubble bg-surface-low px-4 py-2 text-base whitespace-pre-wrap text-ink">
             {i === 0 && <span className="sr-only">{partnerName}: </span>}
@@ -49,9 +51,9 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
           </p>
         ))}
       </div>
-      <p className="text-sm font-semibold text-ink-muted">Sau câu này: {side.score}/100</p>
+      <p className="text-sm font-semibold text-ink-muted">{fill(dict.rehearsal.diff.after, { score: side.score })}</p>
       {reasons.length > 0 && (
-        <ul aria-label="Vì sao được/mất điểm" className="flex flex-wrap gap-1.5">
+        <ul aria-label={dict.common.reasonsLabel} className="flex flex-wrap gap-1.5">
           {reasons.map((r, i) => (
             <li key={i} className={`rounded-chip px-2.5 py-0.5 text-sm font-semibold ${CHIP[reasonTone(r)]}`}>
               {r}
@@ -67,6 +69,8 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
 export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }: Props) {
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; data: BranchComparison }>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const dict = useDictionary()
+  const t = dict.rehearsal.diff
 
   useEffect(() => {
     let isStale = false
@@ -82,9 +86,9 @@ export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }
   const gap = state.kind === 'ready' ? state.data.current.delta - state.data.previous.delta : 0
 
   return (
-    <Sheet title="So sánh hai cách nói" onClose={onClose}>
+    <Sheet title={t.title} onClose={onClose}>
       {state.kind === 'loading' && (
-        <div role="status" aria-label="Đang tải hai nhánh" className="flex flex-col gap-3">
+        <div role="status" aria-label={t.loading} className="flex flex-col gap-3">
           {[0, 1].map((i) => (
             <div key={i} className="h-40 rounded-card bg-surface-high motion-safe:animate-pulse" />
           ))}
@@ -103,21 +107,17 @@ export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }
               setAttempt((n) => n + 1)
             }}
           >
-            Tải lại
+            {dict.common.reload}
           </button>
         </div>
       )}
       {state.kind === 'ready' && (
         <div className="flex flex-col gap-4">
           <p className="text-base text-ink">
-            {gap > 0
-              ? `Câu mới được hơn câu cũ ${gap} điểm.`
-              : gap < 0
-                ? `Câu cũ được hơn câu mới ${Math.abs(gap)} điểm.`
-                : 'Hai câu được điểm như nhau, xem lý do để chọn cách nói hợp hơn.'}
+            {gap > 0 ? fill(t.newBetter, { gap }) : gap < 0 ? fill(t.oldBetter, { gap: Math.abs(gap) }) : t.same}
           </p>
-          <Side title="Câu cũ" side={state.data.previous} partnerName={partnerName} chatLang={chatLang} />
-          <Side title="Câu mới" side={state.data.current} partnerName={partnerName} chatLang={chatLang} />
+          <Side title={t.previous} side={state.data.previous} partnerName={partnerName} chatLang={chatLang} />
+          <Side title={t.current} side={state.data.current} partnerName={partnerName} chatLang={chatLang} />
         </div>
       )}
     </Sheet>

@@ -93,6 +93,9 @@ const W_TALK = {
 } as const
 
 const SECRET_WISH_BONUS = 12
+// W3 email (blueprint ca 19): một bức thư là lời nhắn đã soạn trọn vẹn, không phải một tin trong chuỗi nhắn dồn,
+// nên một thư tốt được nhảy điểm xa hơn một tin chat và một thư tệ cũng đau hơn. Trần mỗi lượt 45 thay vì 30.
+export const EMAIL_SCORING = Object.freeze({ gain: 2.5, pain: 1.5, maxDelta: 45, subjectClear: 2, subjectMissing: -3 })
 const ROBOTIC_PENALTY = -6 // research-global §4: phạt có trần, không cho văn mẫu thắng nhưng cũng không đánh sập ván
 const PREMATURE_REPAIR_PENALTY = -8
 const HARD_GATE_SCORE = 35
@@ -118,10 +121,12 @@ export interface TurnInput {
   patience: number | null // ranked: kiên nhẫn trước lượt này; khác: null
   secretWishClaimed: boolean // đã từng chạm điều thầm mong ở lượt trước (khoá bằng cờ, không tin trí nhớ prompt)
   safetyCrisis: boolean
-  /** Bằng chứng tất định từ code, OR với ý kiến LLM */
-  codeChecks?: { isRobotic?: boolean; isRepeat?: boolean }
-  /** Email cho phép một lượt nhảy xa hơn chat (blueprint ca 19). Mặc định GAME.MAX_DELTA. */
+  /** Bằng chứng tất định từ code, OR với ý kiến LLM. subject: chất lượng tiêu đề thư do shared/email.ts classifySubject đo */
+  codeChecks?: { isRobotic?: boolean; isRepeat?: boolean; subject?: 'clear' | 'missing' }
+  /** Mặc định GAME.MAX_DELTA (chat) hoặc EMAIL_SCORING.maxDelta (email). */
   maxDelta?: number
+  /** W3: kênh tập, mặc định chat. Email nhân phần cộng ×2.5, phần trừ ×1.5, tối đa 3 thư. */
+  channel?: RehearsalChannel
 }
 
 export interface TurnOutcome {
@@ -159,8 +164,15 @@ function normalize(input: TurnInput): RubricSignals {
   return { goalType: 'difficult_talk', signals: s }
 }
 
-function scoreApology(s: ApologySignals, score: number, d: ReasonDifficulty) {
-  const { gain, pain, gate } = REASON_DIFFICULTY[d]
+/** Hệ số theo kênh: chat giữ nguyên v3 W1, email nhân theo EMAIL_SCORING. */
+const channelFactors = (channel: RehearsalChannel) =>
+  channel === 'email' ? { gain: EMAIL_SCORING.gain, pain: EMAIL_SCORING.pain } : { gain: 1, pain: 1 }
+
+function scoreApology(s: ApologySignals, score: number, d: ReasonDifficulty, channel: RehearsalChannel) {
+  const { gain: diffGain, pain: diffPain, gate } = REASON_DIFFICULTY[d]
+  const ch = channelFactors(channel)
+  const gain = diffGain * ch.gain
+  const pain = diffPain * ch.pain
   let repair: number = W_APOLOGY.repair[s.repair]
   let prematurePenalty = 0
   const isPremature = gate === 'strict' && score < BOSS_GATE_SCORE && s.repair === 2 && s.empathy === 0
@@ -186,8 +198,10 @@ function scoreApology(s: ApologySignals, score: number, d: ReasonDifficulty) {
   return { raw: positive * receptivity(score) * gain * roboticFactor + (s.secretWish ? SECRET_WISH_BONUS : 0) + negative * pain, isPremature }
 }
 
-function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty) {
-  const { gain, pain } = REASON_DIFFICULTY[d]
+function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty, channel: RehearsalChannel) {
+  const ch = channelFactors(channel)
+  const gain = REASON_DIFFICULTY[d].gain * ch.gain
+  const pain = REASON_DIFFICULTY[d].pain * ch.pain
   const positive =
     W_TALK.tacticalEmpathy[s.tacticalEmpathy] +
     W_TALK.clearBoundaryOrNeed[s.clearBoundaryOrNeed] +
@@ -221,7 +235,7 @@ const LEVEL = {
 /** Mã lý do theo thứ tự cố định: điều thầm mong, ✓, ~, ✗. Mảng đóng băng. */
 export function buildRubricReasonCodes(
   rubric: RubricSignals,
-  opts: { isBlocked?: boolean; isPrematureRepair?: boolean } = {},
+  opts: { isBlocked?: boolean; isPrematureRepair?: boolean; subject?: 'clear' | 'missing' } = {},
 ): readonly ReasonCode[] {
   const out: ReasonCode[] = []
   const s = rubric.signals
@@ -250,6 +264,8 @@ export function buildRubricReasonCodes(
     if (t.defensiveExcuse) out.push('DEFENSIVE_EXCUSE')
     if (t.peoplePleasing) out.push('PEOPLE_PLEASING')
   }
+  if (opts.subject === 'clear') out.push('EMAIL_SUBJECT_CLEAR')
+  if (opts.subject === 'missing') out.push('EMAIL_NO_SUBJECT')
   if (s.robotic) out.push('ROBOTIC_TONE')
   if (s.repeat) out.push('REPEAT')
   if (s.trigger) out.push('TRIGGER')
@@ -261,11 +277,14 @@ export function buildRubricReasonCodes(
 
 function nextPatience(input: TurnInput, eff: RubricSignals, delta: number): number | null {
   if (input.mode !== 'ranked') return null
+  const isEmail = input.channel === 'email'
+  const limits = patienceFor(input.channel)
   const s = eff.signals
   const harsh = eff.goalType === 'apology' ? eff.signals.contempt : eff.signals.attackOrBlame
   const drain = 1 + Math.min(2, Number(s.repeat) + Number(harsh) + Number(s.trigger))
-  const bonus = s.secretWish || delta >= PATIENCE.strongTurnDelta ? 1 : 0
-  return clamp((input.patience ?? PATIENCE.start) - drain + bonus, 0, PATIENCE.max)
+  // Email không có lượt "gia hạn": tối đa EMAIL_LIMITS.maxTurns bức thư dù thư hay tới đâu.
+  const bonus = !isEmail && (s.secretWish || delta >= PATIENCE.strongTurnDelta) ? 1 : 0
+  return clamp((input.patience ?? limits.start) - drain + bonus, 0, limits.max)
 }
 
 export function resolveTurn(input: TurnInput): TurnOutcome {
@@ -288,11 +307,16 @@ export function resolveTurn(input: TurnInput): TurnOutcome {
   const effective = normalize(input)
   const isBlocked =
     effective.goalType === 'apology' ? isInstantBlock(effective.signals) : talkIsBlocked(effective.signals)
-  const { raw, isPremature } =
+  const channel = input.channel ?? 'chat'
+  const scored =
     effective.goalType === 'apology'
-      ? scoreApology(effective.signals, score, input.difficulty)
-      : scoreTalk(effective.signals, score, input.difficulty)
-  const maxDelta = input.maxDelta ?? GAME.MAX_DELTA
+      ? scoreApology(effective.signals, score, input.difficulty, channel)
+      : scoreTalk(effective.signals, score, input.difficulty, channel)
+  const { isPremature } = scored
+  const subject = input.codeChecks?.subject
+  // Tiêu đề là điểm phẳng, không nhân theo độ khó hay kênh: chỉ là phép lịch sự của một bức thư.
+  const raw = scored.raw + (subject === 'clear' ? EMAIL_SCORING.subjectClear : subject === 'missing' ? EMAIL_SCORING.subjectMissing : 0)
+  const maxDelta = input.maxDelta ?? (channel === 'email' ? EMAIL_SCORING.maxDelta : GAME.MAX_DELTA)
   const delta = isBlocked ? -score : clamp(Math.round(Number.isFinite(raw) ? raw : 0), -maxDelta, maxDelta)
   const newScore = isBlocked ? GAME.LOSE_SCORE : clamp(score + delta, GAME.LOSE_SCORE, GAME.WIN_SCORE)
   const patience = nextPatience(input, effective, delta)
@@ -309,7 +333,7 @@ export function resolveTurn(input: TurnInput): TurnOutcome {
     patience,
     secretWishClaimed: input.secretWishClaimed || effective.signals.secretWish,
     effective,
-    reasonCodes: buildRubricReasonCodes(effective, { isBlocked, isPrematureRepair: isPremature }),
+    reasonCodes: buildRubricReasonCodes(effective, { isBlocked, isPrematureRepair: isPremature, subject }),
     isBlocked,
     isPrematureRepair: isPremature,
   }

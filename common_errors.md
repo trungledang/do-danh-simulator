@@ -78,3 +78,6 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: test vừa vẽ giao diện vừa dựng app Express báo "Cannot bundle Node.js built-in node:sqlite" ở môi trường `jsdom`; đổi docblock thành đường dẫn tới file môi trường tự viết thì không ăn.
 - Nguyên nhân: môi trường `jsdom` nạp module kiểu trình duyệt (không có built-in của Node). Docblock chỉ nhận tên khớp `[\w-]+`, nên `./adversarial/x.ts` không được đọc là môi trường.
 - Cách sửa: môi trường riêng `jsdom-server` (`adversarial/jsdomServerEnvironment.ts`: dùng lại `builtinEnvironments.jsdom.setup` từ `vitest/runtime`, khai `viteEnvironment: 'ssr'`), đăng ký bằng `test.alias` `'vitest-environment-jsdom-server'` trong `vite.config.ts` (dùng `fileURLToPath` cho chạy được trên Windows), rồi docblock `// @vitest-environment jsdom-server` ở dòng đầu.
+
+## Lượt trả 502 dù còn model
+HTTP 200 có thể chứa JSON hỏng hoặc không có lời thoại. Đưa điều kiện đọc được vào vòng thử, riêng giám khảo và cảnh báo an toàn không cần lời thoại.

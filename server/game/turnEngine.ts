@@ -108,8 +108,8 @@ async function callJson(llm: Llm, req: Parameters<Llm['generateJson']>[0], tag: 
   })
   try {
     return await Promise.race([llm.generateJson(req), timeout])
-  } catch (err) {
-    console.error(`[turn:${tag}] LLM lỗi:`, (err as Error).message)
+  } catch {
+    console.error(`[turn:${tag}] LLM lỗi`)
     return null
   } finally {
     clearTimeout(timer)
@@ -181,6 +181,12 @@ export async function runTurn(
     channel,
   }
 
+  const accepts = (part: 'judge' | 'combined' | 'actor') => (raw: string) => {
+    const parsed = parseV3Turn(raw, goalType, part)
+    if (!parsed) return false
+    return !!parsed.safety || part === 'judge' || !isEmail || toEmailBody(parsed.bubbles) !== ''
+  }
+
   // 2. Chấm (+ nhập vai).
   const judgePart = isDual ? 'judge' : 'combined'
   const raw = await callJson(
@@ -190,6 +196,7 @@ export async function runTurn(
       history: llmHistory,
       message: llmMessage,
       jsonSchema: turnJsonSchema(goalType, judgePart, channel),
+      accepts: accepts(judgePart),
     },
     judgePart,
     timeoutMs,
@@ -197,7 +204,6 @@ export async function runTurn(
   if (raw === null) return null
   const parsed = parseV3Turn(raw, goalType, judgePart)
   if (!parsed) {
-    console.error('[turn] output hỏng:', raw.slice(0, 200))
     return null
   }
   if (parsed.safety) return halt(parsed.safety)
@@ -227,12 +233,14 @@ export async function runTurn(
         history: llmHistory,
         message: llmMessage,
         jsonSchema: turnJsonSchema(goalType, 'actor', channel),
+        accepts: accepts('actor'),
       },
       'actor',
       timeoutMs,
     )
     const acted = actorRaw === null ? null : parseV3Turn(actorRaw, goalType, 'actor')
     if (!acted) return null
+    if (acted.safety) return halt(acted.safety)
     rawBubbles = acted.bubbles
   }
 
@@ -241,7 +249,6 @@ export async function runTurn(
     // 6'. Email: một thư trả lời, một bong bóng; X-Ray soi thân thư người chơi (luật code + câu trích AI đã kiểm).
     const body = toEmailBody(rawBubbles)
     if (body === '') {
-      console.error('[turn] thư trả lời rỗng:', JSON.stringify(rawBubbles).slice(0, 200))
       return null
     }
     return {
@@ -258,7 +265,6 @@ export async function runTurn(
   // 6. Kẹp số bong bóng theo cảm xúc CODE tính (không theo cảm xúc AI tự diễn).
   const clean = clampReplies(rawBubbles, outcome.emotion)
   if (clean.length === 0) {
-    console.error('[turn] không có bong bóng dùng được:', JSON.stringify(rawBubbles).slice(0, 200))
     return null
   }
   const bubbles = withDelays(clean, pace)

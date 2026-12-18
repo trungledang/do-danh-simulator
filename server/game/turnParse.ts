@@ -99,14 +99,15 @@ export function parseV3Turn(raw: string, goalType: GoalType = 'apology', part: T
   const data = parseObject(raw)
   if (!data) return null
   const bubbles = readBubbles(data)
-  if (part !== 'judge' && !hasText(bubbles)) return null
+  const safety = parseSafety(data.safetyCrisis)
+  if (!safety && part !== 'judge' && !hasText(bubbles)) return null
   const sig = typeof data.signals === 'object' && data.signals !== null ? (data.signals as Record<string, unknown>) : {}
   const rubric: RubricSignals =
     goalType === 'apology'
       ? { goalType, signals: parseApologySignals(sig) }
       : { goalType, signals: parseTalkSignals(sig) }
   return {
-    safety: parseSafety(data.safetyCrisis),
+    safety,
     rubric,
     evidence: parseEvidence(data.evidence),
     bubbles,

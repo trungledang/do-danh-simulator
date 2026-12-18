@@ -6,6 +6,7 @@ import { checkImageFile, exportMasked, loadImage, type LoadedImage, type MaskRec
 import { importScreenshot, importText } from '../../lib/rehearsalApi'
 import CountedField from '../dossier/CountedField'
 import ScreenHeader from '../ScreenHeader'
+import { useDictionary } from '../../lib/uiLang'
 import ImportConfirmSheet from './ImportConfirmSheet'
 import PrivacyMaskCanvas from './PrivacyMaskCanvas'
 
@@ -24,10 +25,11 @@ type Step = 'pick' | 'mask' | 'paste'
 
 const TEXT_MIN = 10
 const TEXT_MAX = 4000
-const PRIVACY_LINE = 'Ảnh chỉ gửi qua AI để đọc ngữ cảnh, không lưu trên server của Dỗ Dành.'
 
 /** 7A: nhập ảnh chụp đoạn chat (che thông tin riêng trước khi gửi) hoặc dán chữ, rồi xác nhận trước khi tập. */
 export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode, settingsButton }: Props) {
+  const dict = useDictionary()
+  const t = dict.practiceUi.importer
   const fileId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('pick')
@@ -108,20 +110,20 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Nhập đoạn chat thật" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
+      <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />
 
       {step !== 'paste' && (
         <p className="rounded-card bg-surface-low px-4 py-3 text-sm text-ink">
-          🔒 {PRIVACY_LINE}
+          🔒 {t.privacy}
         </p>
       )}
 
       {step === 'pick' && (
         <section aria-labelledby="pick-image" className="flex flex-col gap-3 rounded-card bg-card p-5 shadow-card">
           <h2 id="pick-image" className="text-xl font-bold text-ink">
-            Chụp màn hình đoạn chat
+            {t.pickTitle}
           </h2>
-          <p className="text-base text-ink-muted">Chọn ảnh hoặc dán ảnh vào đây. Bước sau bạn che tên, ảnh đại diện, số điện thoại trước khi gửi.</p>
+          <p className="text-base text-ink-muted">{t.pickIntro}</p>
           <input
             ref={fileRef}
             id={fileId}
@@ -129,53 +131,53 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
             accept="image/png,image/jpeg,image/webp"
             onChange={handlePick}
             className="sr-only"
-            aria-label="Chọn ảnh chụp đoạn chat"
+            aria-label={t.pickInput}
           />
           <button type="button" onClick={() => fileRef.current?.click()} className={PRIMARY_BUTTON}>
-            Chọn ảnh
+            {t.pickButton}
           </button>
-          <p className="text-center text-sm text-ink-muted">PNG, JPEG hoặc WebP, tối đa 5MB</p>
+          <p className="text-center text-sm text-ink-muted">{t.pickFormats}</p>
         </section>
       )}
 
       {step === 'mask' && image && (
         <section aria-labelledby="mask-title" className="flex flex-col gap-3">
           <h2 id="mask-title" className="text-xl font-bold text-ink">
-            Che thông tin riêng
+            {t.maskTitle}
           </h2>
-          <p className="text-base text-ink-muted">Kéo trên ảnh để phủ ô đen lên tên, ảnh đại diện, số điện thoại. Chỉ bản đã che được gửi đi.</p>
+          <p className="text-base text-ink-muted">{t.maskIntro}</p>
           <PrivacyMaskCanvas image={image.loaded} rects={rects} onChange={setRects} />
           <button type="button" onClick={() => void sendImage()} disabled={busy} className={PRIMARY_BUTTON}>
-            {busy ? 'AI đang đọc ảnh…' : 'Gửi ảnh đã che'}
+            {busy ? t.readingImage : t.sendMasked}
           </button>
           <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className={TEXT_BUTTON}>
-            Chọn ảnh khác
+            {t.pickOther}
           </button>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePick} className="sr-only" aria-label="Chọn ảnh chụp đoạn chat khác" tabIndex={-1} />
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePick} className="sr-only" aria-label={t.pickOtherInput} tabIndex={-1} />
         </section>
       )}
 
       {step === 'paste' && (
         <section aria-labelledby="paste-title" className="flex flex-col gap-3">
           <h2 id="paste-title" className="text-xl font-bold text-ink">
-            Dán chữ đoạn chat
+            {t.pasteTitle}
           </h2>
           {isFallback && (
             <p role="status" className="rounded-card bg-emotion-sulky-soft px-4 py-3 text-sm font-semibold text-emotion-sulky">
-              Lúc này AI chưa đọc được ảnh. Bạn chép chữ trong đoạn chat rồi dán vào đây nhé.
+              {t.fallback}
             </p>
           )}
           <CountedField
-            label="Đoạn chat"
+            label={t.pasteLabel}
             value={text}
             onChange={setText}
             maxLength={TEXT_MAX}
             isMultiline
-            placeholder={'Lan: Sao giờ mới trả lời?\nMình: Xin lỗi, hôm nay mình bận quá\nLan: Lúc nào cũng bận.'}
-            hint={'Mỗi tin một dòng, dạng "Tên: tin nhắn". Tin của bạn bắt đầu bằng "Mình:".'}
+            placeholder={t.pastePlaceholder}
+            hint={t.pasteHint}
           />
           <button type="button" onClick={() => void sendText()} disabled={busy || textLength < TEXT_MIN} className={PRIMARY_BUTTON}>
-            {busy ? 'AI đang đọc…' : 'Đọc đoạn chat'}
+            {busy ? t.reading : t.read}
           </button>
         </section>
       )}
@@ -195,7 +197,7 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
         disabled={busy}
         className={SECONDARY_BUTTON}
       >
-        {step === 'paste' ? 'Dùng ảnh chụp thay vì dán chữ' : 'Dán chữ đoạn chat thay vì ảnh'}
+        {step === 'paste' ? t.usePhoto : t.usePaste}
       </button>
 
       {result && (

@@ -5,6 +5,7 @@ import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
 import { normalizeDossier, validateDossier } from '../../lib/dossierForm'
 import Sheet from '../Sheet'
 import DossierForm from './DossierForm'
+import { useDictionary, useUiLang } from '../../lib/uiLang'
 
 interface Props {
   title: string
@@ -21,6 +22,8 @@ interface Props {
 
 /** Sửa hồ sơ trong Sheet: kiểm ô bắt buộc trước khi gửi, lỗi server hiện ngay trên nút. */
 export default function DossierEditorSheet({ title, initial, hasHiddenWish, isNew, submitLabel, onSubmit, onClose }: Props) {
+  const uiLang = useUiLang()
+  const dict = useDictionary()
   const [value, setValue] = useState<DossierInput>(initial)
   const [errors, setErrors] = useState<{ name?: string; age?: string }>({})
   const [serverError, setServerError] = useState('')
@@ -29,7 +32,7 @@ export default function DossierEditorSheet({ title, initial, hasHiddenWish, isNe
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const problem = validateDossier(value)
+    const problem = validateDossier(value, uiLang)
     if (problem) {
       setErrors({ [problem.field]: problem.message })
       return
@@ -59,7 +62,7 @@ export default function DossierEditorSheet({ title, initial, hasHiddenWish, isNe
             </p>
           )}
           <button type="submit" form={formId} disabled={isSaving} className={PRIMARY_BUTTON}>
-            {isSaving ? 'Đang lưu…' : submitLabel}
+            {isSaving ? dict.common.saving : submitLabel}
           </button>
         </>
       }

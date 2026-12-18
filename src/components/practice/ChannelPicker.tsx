@@ -1,5 +1,5 @@
 import type { RehearsalChannel } from '../../../shared/contract'
-import { practiceText } from '../../i18n'
+import { uiText } from '../../i18n'
 import ChoiceGroup from '../settings/ChoiceGroup'
 import { useUiLang } from '../../lib/uiLang'
 
@@ -11,11 +11,12 @@ interface Props {
 /** Tập bằng tin nhắn (mặc định) hay viết thư (v3.0 W3), kèm một dòng giải thích. */
 export default function ChannelPicker({ value, onChange }: Props) {
   const uiLang = useUiLang()
-  const text = practiceText(uiLang)
+  const dict = uiText(uiLang)
+  const text = dict.practice
   return (
     <div className="flex flex-col gap-1">
       <ChoiceGroup
-        label="Kênh"
+        label={dict.practiceUi.entry.channel}
         value={value}
         options={(['chat', 'email'] as const).map((c) => ({ value: c, label: text.channels[c].label }))}
         onChange={onChange}

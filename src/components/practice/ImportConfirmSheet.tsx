@@ -9,6 +9,8 @@ import CountedField from '../dossier/CountedField'
 import Sheet from '../Sheet'
 import ChannelPicker from './ChannelPicker'
 import ModePicker from './ModePicker'
+import { fill } from '../../i18n'
+import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
   result: ImportResponse
@@ -23,6 +25,8 @@ interface Props {
 
 /** Thẻ xác nhận bắt buộc trước khi vào phòng tập: AI hiểu đúng chưa, ai là ai, sửa nhanh nếu sai. */
 export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
+  const dict = useDictionary()
+  const t = dict.practiceUi.confirm
   const [messages, setMessages] = useState(result.messages)
   const [edits, setEdits] = useState<ImportEdits>(() => editsOf(result))
   const [isEditing, setIsEditing] = useState(false)
@@ -61,7 +65,7 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
 
   return (
     <Sheet
-      title="AI đọc được gì?"
+      title={t.title}
       onClose={onClose}
       footer={
         <>
@@ -72,35 +76,40 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
           )}
           {savedName && (
             <p role="status" className="text-center text-sm text-ink-muted">
-              Đã lưu {savedName} vào "Người quen của bạn".
+              {fill(dict.common.savedToPeople, { name: savedName })}
             </p>
           )}
           <button type="button" onClick={() => void enter()} disabled={busy !== null} className={PRIMARY_BUTTON}>
-            {busy === 'start' ? 'Đang mở phòng tập…' : 'Vào phòng tập'}
+            {busy === 'start' ? dict.common.openingRehearsal : t.enter}
           </button>
           {isLoggedIn && (
             <button type="button" onClick={() => void save()} disabled={busy !== null || savedName !== null} className={SECONDARY_BUTTON}>
-              {busy === 'save' ? 'Đang lưu…' : savedName ? 'Đã lưu vào người quen' : 'Lưu vào người quen'}
+              {busy === 'save' ? dict.common.saving : savedName ? dict.common.savedToPeopleShort : dict.common.saveToPeople}
             </button>
           )}
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <section aria-label="AI hiểu" className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+        <section aria-label={t.understood} className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
           <p className="text-base text-ink">
-            AI hiểu: <strong>{name}</strong> đang <strong>{feelingPhrase(edits.feeling)}</strong> vì <strong>{edits.reason.trim() || 'chưa rõ'}</strong>.
-            Bên trái là đối phương, bên phải là bạn.
+            {t.summaryStart}
+            <strong data-content>{name}</strong>
+            {t.summaryFeeling}
+            <strong data-content>{edits.feeling.trim() === '' ? t.unknownFeeling : feelingPhrase(edits.feeling)}</strong>
+            {t.summaryReason}
+            <strong data-content>{edits.reason.trim() || t.unknownReason}</strong>
+            {t.summaryEnd}
           </p>
           <button type="button" onClick={() => setIsEditing((v) => !v)} aria-expanded={isEditing} className={`${TEXT_BUTTON} self-start`}>
-            {isEditing ? 'Xong, ẩn ô sửa' : 'Sửa tên, cảm xúc, lý do'}
+            {isEditing ? t.hideEdits : t.showEdits}
           </button>
           {isEditing && (
             <div className="flex flex-col gap-3">
-              <CountedField label="Tên đối phương" value={edits.name} onChange={(v) => setEdits({ ...edits, name: v })} maxLength={DOSSIER_LIMITS.name} />
-              <CountedField label="Đang cảm thấy" value={edits.feeling} onChange={(v) => setEdits({ ...edits, feeling: v })} maxLength={60} />
+              <CountedField label={t.partnerName} value={edits.name} onChange={(v) => setEdits({ ...edits, name: v })} maxLength={DOSSIER_LIMITS.name} />
+              <CountedField label={t.feeling} value={edits.feeling} onChange={(v) => setEdits({ ...edits, feeling: v })} maxLength={60} />
               <CountedField
-                label="Vì sao"
+                label={t.reason}
                 value={edits.reason}
                 onChange={(v) => setEdits({ ...edits, reason: v })}
                 maxLength={DOSSIER_LIMITS.defaultReason}
@@ -111,12 +120,12 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
         </section>
 
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-ink">Đoạn chat đọc được</h3>
+          <h3 className="text-base font-bold text-ink">{t.messages}</h3>
           <button type="button" onClick={() => setMessages(swapSpeakers)} className="min-h-11 rounded-chip border-2 border-primary px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft">
-            ⇄ Đổi vai
+            {t.swap}
           </button>
         </div>
-        <ol aria-label="Đoạn chat đọc được" className="flex flex-col gap-2 rounded-card bg-surface-low p-3">
+        <ol aria-label={t.messages} className="flex flex-col gap-2 rounded-card bg-surface-low p-3">
           {messages.map((m, i) => {
             const isUser = m.speaker === 'user'
             return (
@@ -126,19 +135,21 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
                     isUser ? 'rounded-br-bubble-tail bg-primary text-on-primary' : 'rounded-bl-bubble-tail bg-card text-ink shadow-card'
                   }`}
                 >
-                  <span className="sr-only">{isUser ? 'Bạn: ' : `${name}: `}</span>
-                  {m.text}
+                  <span className="sr-only">{isUser ? dict.common.youPrefix : `${name}: `}</span>
+                  <span data-content>{m.text}</span>
                 </p>
               </li>
             )
           })}
-          {messages.length === 0 && <li className="text-sm text-ink-muted">Chưa đọc được tin nào, bạn vẫn vào tập được với nhân vật này.</li>}
+          {messages.length === 0 && <li className="text-sm text-ink-muted">{t.noMessages}</li>}
         </ol>
 
         {result.subtext && (
-          <section aria-label="Ẩn ý" className="flex flex-col gap-1 rounded-card bg-primary-soft p-4">
-            <h3 className="text-base font-bold text-primary">💭 Ẩn ý</h3>
-            <p className="text-base text-ink">{result.subtext}</p>
+          <section aria-label={t.subtext} className="flex flex-col gap-1 rounded-card bg-primary-soft p-4">
+            <h3 className="text-base font-bold text-primary">💭 {t.subtext}</h3>
+            <p data-content className="text-base text-ink">
+              {result.subtext}
+            </p>
           </section>
         )}
 

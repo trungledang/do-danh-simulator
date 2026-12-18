@@ -181,6 +181,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 Hợp đồng khoá ở commit `2cb696f` (`shared/contract.ts` mục "v3.0 W3", `docs/api-contract.md` mục W3). Backend và giao diện làm song song.
 - [x] F56 (phiên): `POST /api/rehearsal/sessions` nhận `channel` (`chat` mặc định, `email`, giá trị khác 400), ghi vào cột `channel` của `rehearsal_sessions` (đã có từ migration 5) và vào token (token cũ không có `channel` = chat). Mọi `RehearsalState` trả `channel`. Email ranked: kiên nhẫn 3/3 (`EMAIL_LIMITS.maxTurns`).
 - [x] F56 (luật chấm): `shared/rules.ts` nhận `channel`: email nhân phần cộng ×2.5, phần trừ ×1.5, trần ±45 mỗi thư, không gia hạn kiên nhẫn; `codeChecks.subject` cộng phẳng +2 (`EMAIL_SUBJECT_CLEAR`) hoặc trừ 3 (`EMAIL_NO_SUBJECT`). `shared/email.ts`: `classifySubject` (code quyết định tiêu đề rõ) và `replySubjectFor` ("Re: …" không nhân đôi). Ca 19: mức vừa, thư hoàn hảo có tiêu đề rõ → 75 rồi thắng ở thư 2.
+- [x] F57: `shared/xray.ts`: `splitSentences` (vị trí trên bản đã trim, đoạn cách bằng dòng trống), `codeHighlights` (đỏ: đổ lỗi, chống chế; vàng: văn mẫu đồng cảm lấy từ `detectRobotic`, câu rỗng; gợi ý sửa VI/EN), `fromAiHighlights` (chỉ giữ câu trích có thật, tone/kind hợp lệ, fix ≤ 200), `mergeHighlights` (không chồng, đỏ > vàng > xanh, code thắng khi cùng mức, ≤ 12), `buildXRay`.
 
 ---
 

@@ -5,7 +5,7 @@ import type { Llm, LlmRequest } from '../llm'
 import { getPersona } from '../personas'
 import { buildTurnSystemPrompt, turnJsonSchema } from '../turnPrompt'
 import type { EngineResult, TurnLlms } from './turnEngine'
-import { runTurn } from './turnEngine'
+import { runTurn, TURN_LLM_TIMEOUT_MS } from './turnEngine'
 import { applyEvidence, isVerifiedQuote, parseV3Turn } from './turnParse'
 
 const me = findScenario('me-diem-thap')!
@@ -151,6 +151,25 @@ describe('bằng chứng tất định từ code', () => {
     expect(first.outcome.reasonCodes).toContain('SECRET_WISH_HIT')
     expect(again.outcome.reasonCodes).not.toContain('SECRET_WISH_HIT')
     expect(again.outcome.delta).toBeLessThan(first.outcome.delta)
+  })
+})
+
+describe('AI treo (ca 14)', () => {
+  it('AI không bao giờ trả lời: hết TURN_LLM_TIMEOUT_MS thì lượt là lỗi (null → 502), không treo mãi', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const hung: Llm = { generateJson: () => new Promise<string>(() => {}) }
+      let settled = false
+      const pending = runTurn(hung, state(), MSG).then((r) => ((settled = true), r))
+      await vi.advanceTimersByTimeAsync(TURN_LLM_TIMEOUT_MS - 1)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await pending).toBeNull()
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
   })
 })
 

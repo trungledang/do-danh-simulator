@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { displayNameError, emailError, passwordError } from '../../../shared/account'
 import { ACCOUNT, AVATARS, type Avatar, type CodeSentResponse, type Me } from '../../../shared/contract'
 import { login, loginWithGoogle, register, requestPasswordReset } from '../../lib/api'
+import { fill, uiText } from '../../i18n'
+import { displayNameErrorText, emailErrorText, passwordErrorText } from '../../lib/accountErrors'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import type { AuthMode } from '../../lib/routes'
+import { useUiLang } from '../../lib/uiLang'
 import ScreenHeader from '../ScreenHeader'
 import AvatarPicker from './AvatarPicker'
 import GoogleButton from './GoogleButton'
@@ -27,10 +29,12 @@ interface Props {
   onPlayAsGuest: () => void
 }
 
-const COPY: Record<AuthMode, { title: string; submit: string; sending: string }> = {
-  login: { title: 'Đăng nhập', submit: 'Đăng nhập', sending: 'Đang đăng nhập…' },
-  register: { title: 'Tạo tài khoản', submit: 'Gửi mã xác nhận', sending: 'Đang gửi mã…' },
-  forgot: { title: 'Quên mật khẩu', submit: 'Gửi mã', sending: 'Đang gửi mã…' },
+type AuthText = ReturnType<typeof uiText>['account']['auth']
+
+function copyFor(mode: AuthMode, t: AuthText): { title: string; submit: string; sending: string } {
+  if (mode === 'login') return { title: t.loginTitle, submit: t.loginSubmit, sending: t.loginSending }
+  if (mode === 'register') return { title: t.registerTitle, submit: t.registerSubmit, sending: t.sendingCode }
+  return { title: t.forgotTitle, submit: t.forgotSubmit, sending: t.sendingCode }
 }
 
 type FieldErrors = { displayName?: string; email?: string; password?: string }
@@ -46,6 +50,9 @@ export default function AuthScreen({
   onBack,
   onPlayAsGuest,
 }: Props) {
+  const uiLang = useUiLang()
+  const dict = uiText(uiLang)
+  const t = dict.account.auth
   const [shownMode, setShownMode] = useState(mode)
   const [displayName, setDisplayName] = useState('')
   const [avatar, setAvatar] = useState<Avatar>(AVATARS[0])
@@ -88,9 +95,9 @@ export default function AuthScreen({
   }
 
   function findPasswordError(): string | undefined {
-    if (mode === 'register') return passwordError(password) ?? undefined
+    if (mode === 'register') return passwordErrorText(password, uiLang) ?? undefined
     // Đăng nhập không chê mật khẩu ngắn: đúng hay sai để server nói
-    return mode === 'login' && password === '' ? 'Nhập mật khẩu' : undefined
+    return mode === 'login' && password === '' ? t.errors.passwordEmpty : undefined
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -98,8 +105,8 @@ export default function AuthScreen({
     if (isSending) return
     setFormError('')
     const hasErrors = showFieldErrors({
-      displayName: (mode === 'register' && displayNameError(displayName)) || undefined,
-      email: emailError(email) ?? undefined,
+      displayName: (mode === 'register' && displayNameErrorText(displayName, uiLang)) || undefined,
+      email: emailErrorText(email, uiLang) ?? undefined,
       password: findPasswordError(),
     })
     if (hasErrors) return
@@ -147,10 +154,10 @@ export default function AuthScreen({
     )
   }
 
-  const copy = COPY[mode]
+  const copy = copyFor(mode, t)
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-5 px-4 pt-3 pb-8">
-      <ScreenHeader title={copy.title} backLabel="Quay lại" onBack={onBack} />
+      <ScreenHeader title={copy.title} backLabel={dict.common.back} onBack={onBack} />
 
       {notice && (
         <p role="status" className="rounded-card bg-emotion-angry-soft px-4 py-3 text-sm font-semibold text-emotion-angry">
@@ -163,12 +170,12 @@ export default function AuthScreen({
 
         <div className="flex flex-col gap-4 rounded-card bg-card p-4 shadow-card">
           {mode === 'forgot' && (
-            <p className="text-base text-ink-muted">Nhập email đã đăng ký, game sẽ gửi mã để bạn đặt mật khẩu mới.</p>
+            <p className="text-base text-ink-muted">{t.forgotIntro}</p>
           )}
           {mode === 'register' && (
             <TextField
               ref={displayNameRef}
-              label="Tên hiển thị"
+              label={t.displayName}
               autoComplete="nickname"
               maxLength={ACCOUNT.NAME_MAX}
               value={displayName}
@@ -178,29 +185,29 @@ export default function AuthScreen({
           )}
           <TextField
             ref={emailRef}
-            label="Email"
+            label={t.email}
             type="email"
             autoComplete="email"
             value={email}
             onChange={editField('email', setEmail)}
             error={errors.email}
-            hint={mode === 'register' ? 'Email chỉ dùng để xác nhận và lấy lại mật khẩu.' : undefined}
+            hint={mode === 'register' ? t.emailHint : undefined}
           />
           {mode !== 'forgot' && (
             <TextField
               ref={passwordRef}
-              label="Mật khẩu"
+              label={t.password}
               type="password"
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               value={password}
               onChange={editField('password', setPassword)}
               error={errors.password}
-              hint={mode === 'register' ? `Ít nhất ${ACCOUNT.PASSWORD_MIN} ký tự` : undefined}
+              hint={mode === 'register' ? fill(t.passwordHint, { min: ACCOUNT.PASSWORD_MIN }) : undefined}
             />
           )}
           {mode === 'login' && (
             <button type="button" onClick={() => onModeChange('forgot')} className={`-ml-4 self-start ${TEXT_BUTTON}`}>
-              Quên mật khẩu?
+              {t.forgotLink}
             </button>
           )}
         </div>
@@ -217,7 +224,7 @@ export default function AuthScreen({
 
       {googleClientId && mode !== 'forgot' && (
         <div className="flex flex-col items-center gap-3">
-          <p className="text-sm text-ink-muted">hoặc</p>
+          <p className="text-sm text-ink-muted">{t.or}</p>
           <GoogleButton clientId={googleClientId} onCredential={(credential) => void handleGoogleCredential(credential)} />
         </div>
       )}
@@ -225,14 +232,14 @@ export default function AuthScreen({
       <div className="flex flex-col items-center">
         {mode !== 'forgot' && (
           <p className="text-base text-ink-muted">
-            {mode === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}
+            {mode === 'login' ? t.noAccount : t.hasAccount}
             <button type="button" onClick={() => onModeChange(mode === 'login' ? 'register' : 'login')} className={TEXT_BUTTON}>
-              {mode === 'login' ? 'Tạo tài khoản' : 'Đăng nhập'}
+              {mode === 'login' ? t.registerTitle : t.loginTitle}
             </button>
           </p>
         )}
         <button type="button" onClick={onPlayAsGuest} className={TEXT_BUTTON}>
-          Chơi với tư cách khách
+          {dict.common.playAsGuest}
         </button>
       </div>
     </main>

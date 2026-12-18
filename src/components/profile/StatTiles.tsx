@@ -1,13 +1,20 @@
 import type { PlayerStats } from '../../../shared/contract'
+import { fill, uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 
 /** Bốn con số của người chơi. Chỉ hiện khi đã chơi ít nhất một ván. */
 export default function StatTiles({ stats }: { stats: PlayerStats }) {
+  const t = uiText(useUiLang()).account.profile
   const winRate = Math.round((stats.won / stats.played) * 100)
   const tiles = [
-    { label: 'Số ván', value: String(stats.played), note: `thắng ${stats.won}` },
-    { label: 'Tỉ lệ thắng', value: `${winRate}%`, note: `thua ${stats.played - stats.won}` },
-    { label: 'Chuỗi thắng', value: String(stats.currentStreak), note: `dài nhất ${stats.bestStreak}` },
-    { label: 'Thắng nhanh nhất', value: stats.fastestWinTurns === null ? 'Chưa có' : `${stats.fastestWinTurns} lượt`, note: '' },
+    { label: t.played, value: String(stats.played), note: fill(t.wonCount, { count: stats.won }) },
+    { label: t.winRate, value: `${winRate}%`, note: fill(t.lostCount, { count: stats.played - stats.won }) },
+    { label: t.streak, value: String(stats.currentStreak), note: fill(t.bestStreak, { count: stats.bestStreak }) },
+    {
+      label: t.fastest,
+      value: stats.fastestWinTurns === null ? t.none : fill(t.turns, { turns: stats.fastestWinTurns }),
+      note: '',
+    },
   ]
   return (
     <dl className="grid grid-cols-2 gap-3">

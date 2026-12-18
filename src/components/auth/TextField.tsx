@@ -1,4 +1,6 @@
 import { useId, useState, type InputHTMLAttributes, type Ref } from 'react'
+import { uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'className'> {
   label: string
@@ -11,6 +13,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' |
 /** Ô nhập có nhãn, gợi ý và lỗi ngay bên dưới. type="password" thì có nút hiện/ẩn. */
 export default function TextField({ label, onChange, error, hint, ref, type = 'text', ...input }: Props) {
   const id = useId()
+  const t = uiText(useUiLang()).account.auth
   const [isRevealed, setIsRevealed] = useState(false)
   const isPassword = type === 'password'
   const description = error ?? hint
@@ -37,10 +40,10 @@ export default function TextField({ label, onChange, error, hint, ref, type = 't
           <button
             type="button"
             onClick={() => setIsRevealed((v) => !v)}
-            aria-label={isRevealed ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            aria-label={isRevealed ? t.hidePassword : t.showPassword}
             className="absolute inset-y-1 right-1 min-w-14 rounded-input text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
           >
-            {isRevealed ? 'Ẩn' : 'Hiện'}
+            {isRevealed ? t.hide : t.show}
           </button>
         )}
       </div>

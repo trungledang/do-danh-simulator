@@ -1,7 +1,10 @@
 import type { CharacterProgress } from '../../../shared/contract'
 import { findScenario } from '../../../shared/scenarios'
+import { fill, uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 
 export default function CharacterList({ characters }: { characters: CharacterProgress[] }) {
+  const t = uiText(useUiLang()).account.profile
   return (
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2">
       {characters.map(({ scenarioId, won, fastestWinTurns }) => {
@@ -21,9 +24,11 @@ export default function CharacterList({ characters }: { characters: CharacterPro
             >
               {scenario.emoji}
             </span>
-            <span className="text-sm font-bold text-ink">{scenario.partnerName}</span>
+            <span lang={scenario.chatLang ?? 'vi'} className="text-sm font-bold text-ink">
+              {scenario.partnerName}
+            </span>
             <span className={`text-sm ${hasWon ? 'font-semibold text-emotion-happy' : 'text-ink-muted'}`}>
-              {hasWon ? `${fastestWinTurns} lượt` : 'Chưa dỗ được'}
+              {hasWon ? fill(t.turns, { turns: fastestWinTurns ?? 0 }) : t.notWon}
             </span>
           </li>
         )

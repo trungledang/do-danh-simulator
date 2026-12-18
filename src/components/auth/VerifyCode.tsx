@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { codeError, passwordError } from '../../../shared/account'
 import { ACCOUNT, type CodeSentResponse, type Me } from '../../../shared/contract'
 import { resendCode, resetPassword, verifyEmail } from '../../lib/api'
+import { fill, uiText } from '../../i18n'
+import { codeErrorText, passwordErrorText } from '../../lib/accountErrors'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import { useUiLang } from '../../lib/uiLang'
 import ScreenHeader from '../ScreenHeader'
 import TextField from './TextField'
 
@@ -14,10 +16,12 @@ interface Props {
   onChangeEmail: () => void
 }
 
-const COPY = {
-  register: { sentTo: 'Mã 6 số đã gửi tới', submit: 'Xác nhận', sending: 'Đang xác nhận…' },
+type VerifyText = ReturnType<typeof uiText>['account']['verify']
+
+function copyFor(purpose: 'register' | 'reset', t: VerifyText) {
+  if (purpose === 'register') return { sentTo: t.sentTo, submit: t.submit, sending: t.sending }
   // Không khẳng định email có tài khoản, để người lạ không dò được
-  reset: { sentTo: 'Nếu email có tài khoản, mã 6 số đã gửi tới', submit: 'Đặt lại mật khẩu', sending: 'Đang đặt lại…' },
+  return { sentTo: t.resetSentTo, submit: t.resetSubmit, sending: t.resetSending }
 }
 
 const formatCountdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -37,7 +41,10 @@ function useCountdown(initialSeconds: number) {
 
 export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail }: Props) {
   const isReset = purpose === 'reset'
-  const copy = COPY[purpose]
+  const uiLang = useUiLang()
+  const dict = uiText(uiLang)
+  const t = dict.account.verify
+  const copy = copyFor(purpose, t)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<{ code?: string; password?: string }>({})
@@ -49,8 +56,8 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
 
   async function submit(fullCode: string) {
     if (isSending) return
-    const badCode = codeError(fullCode) ?? undefined
-    const badPassword = (isReset && passwordError(password)) || undefined
+    const badCode = codeErrorText(fullCode, uiLang) ?? undefined
+    const badPassword = (isReset && passwordErrorText(password, uiLang)) || undefined
     setErrors({ code: badCode, password: badPassword })
     setNotice('')
     if (badCode) return codeRef.current?.focus()
@@ -86,7 +93,7 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
       const next = await resendCode(pending.pendingId)
       restart(next.resendAfterSeconds)
       setCode('')
-      setNotice('Đã gửi mã mới')
+      setNotice(t.resent)
       codeRef.current?.focus()
     } catch (err) {
       if (hasStatus(err, 429) && err.retryAfterSeconds) restart(err.retryAfterSeconds)
@@ -103,18 +110,18 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 pt-3 pb-8">
-      <ScreenHeader backLabel="Quay lại" onBack={onChangeEmail} />
+      <ScreenHeader backLabel={dict.common.back} onBack={onChangeEmail} />
 
       <div className="flex flex-col items-center gap-2 text-center">
         <span aria-hidden="true" className="grid size-20 place-items-center rounded-chip bg-primary-soft text-5xl">
           📩
         </span>
-        <h1 className="mt-2 text-3xl font-extrabold text-ink">Kiểm tra email</h1>
+        <h1 className="mt-2 text-3xl font-extrabold text-ink">{t.title}</h1>
         <p className="text-base text-ink-muted">
-          {copy.sentTo} <strong className="wrap-anywhere text-ink">{pending.email}</strong>
+          {copy.sentTo} <strong data-content className="wrap-anywhere text-ink">{pending.email}</strong>
         </p>
         <button type="button" onClick={onChangeEmail} className={TEXT_BUTTON}>
-          Đổi email
+          {t.changeEmail}
         </button>
       </div>
 
@@ -126,7 +133,7 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
               ref={codeRef}
               value={code}
               onChange={(e) => handleCodeChange(e.target.value)}
-              aria-label="Mã 6 số"
+              aria-label={t.code}
               aria-invalid={errors.code ? true : undefined}
               aria-describedby={errors.code ? 'code-error' : undefined}
               inputMode="numeric"
@@ -157,7 +164,7 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
         {isReset && (
           <TextField
             ref={passwordRef}
-            label="Mật khẩu mới"
+            label={t.newPassword}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -166,7 +173,7 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
               setErrors((e) => ({ ...e, password: undefined }))
             }}
             error={errors.password}
-            hint={`Ít nhất ${ACCOUNT.PASSWORD_MIN} ký tự`}
+            hint={fill(dict.account.auth.passwordHint, { min: ACCOUNT.PASSWORD_MIN })}
           />
         )}
 
@@ -177,9 +184,9 @@ export default function VerifyCode({ purpose, pending, onVerified, onChangeEmail
 
       <div className="flex flex-col items-center gap-1 text-center">
         <button type="button" onClick={handleResend} disabled={secondsLeft > 0} className={TEXT_BUTTON}>
-          {secondsLeft > 0 ? `Gửi lại mã sau ${formatCountdown(secondsLeft)}` : 'Gửi lại mã'}
+          {secondsLeft > 0 ? fill(t.resendIn, { time: formatCountdown(secondsLeft) }) : t.resend}
         </button>
-        <p className="text-sm text-ink-muted">Không thấy email? Xem thử mục Spam.</p>
+        <p className="text-sm text-ink-muted">{t.spam}</p>
         <p aria-live="polite" className="min-h-5 text-sm font-semibold text-emotion-happy">
           {notice}
         </p>

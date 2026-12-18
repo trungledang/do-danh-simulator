@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { uiText } from '../../i18n'
 import { loadGoogleIdentity } from '../../lib/googleIdentity'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   clientId: string
@@ -13,6 +15,7 @@ export default function GoogleButton({ clientId, onCredential }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const onCredentialRef = useRef(onCredential)
   const [hasFailed, setHasFailed] = useState(false)
+  const uiLang = useUiLang()
 
   useEffect(() => {
     onCredentialRef.current = onCredential
@@ -32,7 +35,7 @@ export default function GoogleButton({ clientId, onCredential }: Props) {
           size: 'large',
           shape: 'pill',
           text: 'signin_with',
-          locale: 'vi',
+          locale: uiLang,
           width: Math.min(box.clientWidth || MAX_WIDTH, MAX_WIDTH),
         })
       })
@@ -42,9 +45,9 @@ export default function GoogleButton({ clientId, onCredential }: Props) {
     return () => {
       isGone = true
     }
-  }, [clientId])
+  }, [clientId, uiLang])
 
   if (hasFailed)
-    return <p className="text-center text-sm text-ink-muted">Không tải được nút Google, bạn vẫn đăng nhập bằng email được.</p>
+    return <p className="text-center text-sm text-ink-muted">{uiText(uiLang).account.auth.googleFailed}</p>
   return <div ref={boxRef} data-testid="google-button" className="flex min-h-11 w-full justify-center" />
 }

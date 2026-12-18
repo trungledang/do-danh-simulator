@@ -1,5 +1,7 @@
 import { deleteAccount } from '../../lib/api'
 import { DANGER_BUTTON } from '../../lib/buttonStyles'
+import { uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 import IdentityDialog from './IdentityDialog'
 
 interface Props {
@@ -10,23 +12,22 @@ interface Props {
 }
 
 export default function DeleteAccountDialog({ onDeleted, ...rest }: Props) {
+  const t = uiText(useUiLang()).account.profile
   return (
     <IdentityDialog
       {...rest}
-      title="Xoá tài khoản?"
-      submitLabel="Xoá vĩnh viễn"
-      submittingLabel="Đang xoá…"
+      title={t.deleteTitle}
+      submitLabel={t.deleteSubmit}
+      submittingLabel={t.deleting}
       submitStyle={DANGER_BUTTON}
-      cancelLabel="Giữ tài khoản"
-      googleLabel="Hoặc xác nhận bằng Google. Chọn xong là tài khoản bị xoá ngay."
+      cancelLabel={t.keepAccount}
+      googleLabel={t.deleteGoogle}
       onSubmit={async (proof) => {
         await deleteAccount(proof)
         onDeleted()
       }}
     >
-      <p className="text-base text-ink-muted">
-        Tên, thành tích, huy hiệu và ván đang dở sẽ bị xoá hẳn, không lấy lại được.
-      </p>
+      <p className="text-base text-ink-muted">{t.deleteWarning}</p>
     </IdentityDialog>
   )
 }

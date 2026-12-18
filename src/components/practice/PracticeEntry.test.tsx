@@ -8,7 +8,7 @@ describe('PracticeEntry', () => {
   it('khách thấy tạo nhanh và nhập ảnh, không thấy người quen', async () => {
     const onQuickCreate = vi.fn()
     const onImport = vi.fn()
-    render(<PracticeEntry isLoggedIn={false} onQuickCreate={onQuickCreate} onImport={onImport} onPeople={() => {}} />)
+    render(<PracticeEntry isLoggedIn={false} onQuickCreate={onQuickCreate} onImport={onImport} onPeople={() => {}} onPresend={() => {}} />)
     expect(screen.getByRole('heading', { name: 'Tập với người thật' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /người quen của bạn/i })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /tạo nhanh bằng một câu/i }))
@@ -19,8 +19,17 @@ describe('PracticeEntry', () => {
 
   it('đã đăng nhập có thêm "Người quen của bạn"', async () => {
     const onPeople = vi.fn()
-    render(<PracticeEntry isLoggedIn onQuickCreate={() => {}} onImport={() => {}} onPeople={onPeople} />)
+    render(<PracticeEntry isLoggedIn onQuickCreate={() => {}} onImport={() => {}} onPeople={onPeople} onPresend={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: /người quen của bạn/i }))
     expect(onPeople).toHaveBeenCalledOnce()
+  })
+
+  it('khách lẫn người đã đăng nhập đều có "Kiểm tra tin trước khi gửi" kèm một dòng giải thích', async () => {
+    const onPresend = vi.fn()
+    render(<PracticeEntry isLoggedIn={false} onQuickCreate={() => {}} onImport={() => {}} onPeople={() => {}} onPresend={onPresend} />)
+    const row = screen.getByRole('button', { name: /kiểm tra tin trước khi gửi/i })
+    expect(row).toHaveTextContent('Dán tin nháp, xem người nhận sẽ thấy sao')
+    await userEvent.click(row)
+    expect(onPresend).toHaveBeenCalledOnce()
   })
 })

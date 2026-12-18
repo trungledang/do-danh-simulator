@@ -492,6 +492,19 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     expect(startGame).not.toHaveBeenCalled()
   })
 
+  it('khách mở "Kiểm tra tin trước khi gửi": có địa chỉ riêng, tải lại trang vẫn mở đúng màn, Back về màn chọn', async () => {
+    rememberGuest()
+    const { unmount } = render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /kiểm tra tin trước khi gửi/i }))
+    expect(location.pathname).toBe('/practice/presend')
+    expect(screen.getByRole('heading', { name: 'Kiểm tra tin trước khi gửi' })).toBeInTheDocument()
+    unmount()
+    render(<App />)
+    expect(await screen.findByLabelText('Tin bạn định gửi')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại chọn kịch bản' }))
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+  })
+
   it('tải lại phiên có lưu: đọc nhánh đang chọn từ server', async () => {
     vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
     vi.mocked(getRehearsalTree).mockResolvedValue({

@@ -16,6 +16,7 @@ import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
 import SafetyPanel from './SafetyPanel'
 import Tutorial, { type TutorialStep } from './Tutorial'
+import { fill, uiText } from '../i18n'
 import { useUiLang } from '../lib/uiLang'
 
 export interface GameResult {
@@ -48,8 +49,6 @@ interface Props {
 
 type Phase = 'idle' | 'seen' | 'typing'
 
-const ERROR_TOAST = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
-
 // v3.0 W1: nhân vật nhắn 1–4 tin. Server cũ (chưa có bubbles) thì cả reply là một tin.
 function bubbleTexts(res: TurnResponse): string[] {
   const texts = (res.bubbles ?? []).map((b) => b.text || b.reaction || '').filter((t) => t !== '')
@@ -65,6 +64,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
   // Nhãn lý do theo ngôn ngữ giao diện trong cài đặt (W4), chatLang theo kịch bản.
   const uiLang = useUiLang()
   const langs = { uiLang, chatLang: scenario.chatLang ?? 'vi' } as const
+  const t = uiText(uiLang)
   const [lines, setLines] = useState<SavedMessage[]>(() =>
     game?.history.map((m) => (m.role === 'partner' ? { ...m, reasons: displayReasons(m, langs) } : m)) ?? [
       { role: 'partner', text: scenario.opening },
@@ -135,7 +135,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
       setLines((prev) => prev.slice(0, -1)) // không trừ lượt, trả tin về ô nhập
       setInput((cur) => cur || message)
       // Nhắn quá nhanh, phiên hết hạn, ván không còn: câu của server nói rõ phải làm gì
-      setError(hasStatus(err, 401, 404, 409, 429) ? err.message : ERROR_TOAST)
+      setError(hasStatus(err, 401, 404, 409, 429) ? err.message : uiText(uiLang).common.aiBusy)
       setPhase('idle')
       return
     }
@@ -204,7 +204,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
           <button
             type="button"
             onClick={onBack}
-            aria-label="Quay lại chọn kịch bản"
+            aria-label={t.game.chat.back}
             className={ICON_BUTTON}
           >
             ←
@@ -216,11 +216,13 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
             {scenario.emoji}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="text-xl font-bold text-ink">{scenario.partnerName}</h1>
+            <h1 lang={langs.chatLang} className="text-xl font-bold break-words text-ink">
+              {scenario.partnerName}
+            </h1>
             <span
               className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}
             >
-              {mood.emoji} {mood.label}
+              {mood.emoji} {t.common.emotions[emotion]}
             </span>
           </div>
           {settingsButton}
@@ -228,9 +230,9 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         <ForgivenessBar turnsUsed={turnsUsed} score={score} emotion={emotion} delta={lastDelta} deltaKey={turnsUsed} isHighlighted={shownStep === 'score'} />
       </header>
 
-      <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+      <ol aria-label={t.common.conversation} className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
         {scenario.situation && (
-          <li className="mx-auto max-w-[90%] rounded-card bg-surface-high px-4 py-2 text-center text-sm text-ink-muted">
+          <li lang={langs.chatLang} className="mx-auto max-w-[90%] rounded-card bg-surface-high px-4 py-2 text-center text-sm text-ink-muted">
             {scenario.situation}
           </li>
         )}
@@ -286,7 +288,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
           />
           <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
             <label htmlFor="chat-input" className="sr-only">
-              Tin nhắn của bạn
+              {t.common.yourMessage}
             </label>
             <input
               id="chat-input"
@@ -294,7 +296,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={GAME.MAX_MESSAGE_LENGTH}
-              placeholder={`Nhắn gì đó cho ${scenario.partnerName}…`}
+              placeholder={fill(t.common.messagePlaceholder, { name: scenario.partnerName })}
               autoComplete="off"
               disabled={isPaused}
               className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
@@ -308,7 +310,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
             disabled={!canSend}
             className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
           >
-            Gửi
+            {t.common.send}
           </button>
         </form>
       )}

@@ -1,5 +1,6 @@
 import { SCENARIOS } from '../../../shared/scenarios'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
+import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
   onRegister: () => void
@@ -15,14 +16,18 @@ const MESSAGES = [
 ]
 
 export default function WelcomeScreen({ onRegister, onLogin, onPlayAsGuest }: Props) {
+  const t = useDictionary()
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-x-clip px-4 pt-10 pb-6">
       <header className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">Dỗ Dành Simulator</h1>
-        <p className="text-base font-semibold text-ink-muted">10 lượt để được tha thứ</p>
+        {/* tên game giữ nguyên ở mọi ngôn ngữ (F67) */}
+        <h1 lang="vi" className="text-3xl font-extrabold tracking-tight text-primary">
+          Dỗ Dành Simulator
+        </h1>
+        <p className="text-base font-semibold text-ink-muted">{t.common.tagline}</p>
       </header>
 
-      <ul aria-label="Đang có người giận bạn" className="my-auto flex flex-col gap-3 py-8">
+      <ul aria-label={t.game.welcome.someoneIsUpset} className="my-auto flex flex-col gap-3 py-8">
         {MESSAGES.map(({ partnerName, tilt, avatar, delay }) => {
           const scenario = SCENARIOS.find((s) => s.partnerName === partnerName)
           if (!scenario) return null
@@ -35,7 +40,7 @@ export default function WelcomeScreen({ onRegister, onLogin, onPlayAsGuest }: Pr
               <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl ${avatar}`}>
                 {scenario.emoji}
               </span>
-              <p className="line-clamp-2 text-base text-ink">
+              <p lang="vi" className="line-clamp-2 text-base text-ink">
                 <strong>{partnerName}:</strong> {scenario.opening}
               </p>
             </li>
@@ -45,15 +50,15 @@ export default function WelcomeScreen({ onRegister, onLogin, onPlayAsGuest }: Pr
 
       <div className="flex flex-col gap-3">
         <button type="button" onClick={onRegister} className={PRIMARY_BUTTON}>
-          Tạo tài khoản
+          {t.common.register}
         </button>
         <button type="button" onClick={onLogin} className={SECONDARY_BUTTON}>
-          Đăng nhập
+          {t.common.login}
         </button>
         <button type="button" onClick={onPlayAsGuest} className="min-h-11 rounded-chip text-base font-semibold text-ink transition-colors hover:bg-surface-high">
-          Chơi với tư cách khách
+          {t.common.playAsGuest}
         </button>
-        <p className="text-center text-sm text-ink-muted">Khách không lưu được thành tích.</p>
+        <p className="text-center text-sm text-ink-muted">{t.game.welcome.guestNote}</p>
       </div>
     </main>
   )

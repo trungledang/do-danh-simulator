@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { GAME, type Emotion } from '../../shared/contract'
+import { fill } from '../i18n'
 import { EMOTIONS } from '../lib/emotion'
+import { useDictionary } from '../lib/uiLang'
 
 interface Props {
   turnsUsed: number
@@ -19,6 +21,7 @@ interface Props {
 
 export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted, subtitle }: Props) {
   const style = EMOTIONS[emotion]
+  const t = useDictionary().common
   const width = Math.max(0, Math.min(100, score))
 
   return (
@@ -26,9 +29,9 @@ export default function ForgivenessBar({ turnsUsed, score, emotion, delta, delta
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span id="forgiveness-label" className="text-base font-bold text-ink">
-            Điểm tha thứ
+            {t.forgiveness}
           </span>
-          <span className="text-sm font-semibold text-ink-muted">{subtitle ?? `Lượt ${turnsUsed}/${GAME.MAX_TURNS}`}</span>
+          <span className="text-sm font-semibold text-ink-muted">{subtitle ?? fill(t.turnOf, { used: turnsUsed, max: GAME.MAX_TURNS })}</span>
         </div>
         <span data-testid="score-row" className="flex items-baseline gap-2">
           {delta !== undefined && (
@@ -55,7 +58,7 @@ export default function ForgivenessBar({ turnsUsed, score, emotion, delta, delta
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={score}
-          aria-valuetext={`${score}/100, ${style.label}`}
+          aria-valuetext={fill(t.scoreValue, { score, emotion: t.emotions[emotion] })}
           className="h-4 overflow-hidden rounded-chip bg-track"
         >
           <div

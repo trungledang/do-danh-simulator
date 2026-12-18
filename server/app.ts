@@ -11,7 +11,9 @@ import { createPasswordResetRoutes } from './account/passwordResetRoutes'
 import { createProfileRoutes } from './account/profileRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
+import { createVisionFromEnv, type VisionLlm } from './ai/vision'
 import { createDossierRoutes } from './contacts/dossierRoutes'
+import { createImportRoutes, SCREENSHOT_PATH } from './contacts/importRoutes'
 import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
@@ -46,6 +48,8 @@ export interface AppDeps {
   entitlements?: EntitlementService
   /** khoá ký token phiên tập của khách (v3.0 W1); thiếu = REHEARSAL_SECRET hoặc khoá ngẫu nhiên */
   rehearsalSecret?: Buffer
+  /** đọc ảnh chụp đoạn chat (v3.0 W2); undefined = theo biến môi trường, null = tắt (luôn mời dán chữ) */
+  vision?: VisionLlm | null
 }
 
 // Lỗi ngoài dự kiến: trả JSON gọn, không lộ stack. Không log body vì có thể chứa mật khẩu.
@@ -60,7 +64,9 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
 export function createApp(deps: AppDeps) {
   const app = express()
   if (deps.trustProxy) app.set('trust proxy', deps.trustProxy)
-  app.use(express.json({ limit: '50kb' }))
+  // Route nhập ảnh có bộ đọc body riêng tới 7MB (importRoutes.ts); mọi route khác giữ 50KB.
+  const json = express.json({ limit: '50kb' })
+  app.use((req, res, next) => (req.path === SCREENSHOT_PATH ? next() : json(req, res, next)))
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true })
@@ -102,7 +108,7 @@ export function createApp(deps: AppDeps) {
   // Một bộ đếm theo phút dùng chung cho /api/turn và /api/rehearsal: đổi đường không lách được giới hạn.
   const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
   const entitlements = deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now)
-  // /api/rehearsal, /api/dossiers phải đứng trước bộ route /api chung để không bị nuốt.
+  // /api/rehearsal, /api/dossiers, /api/import phải đứng trước bộ route /api chung để không bị nuốt.
   app.use(
     '/api/rehearsal',
     createRehearsalRoutes({
@@ -114,7 +120,11 @@ export function createApp(deps: AppDeps) {
       now,
     }),
   )
-  app.use('/api/dossiers', createDossierRoutes({ account, entitlements, limits, now }))
+  app.use('/api/dossiers', createDossierRoutes({ llm: deps.llm, account, entitlements, limits, now }))
+  app.use(
+    '/api/import',
+    createImportRoutes({ llm: deps.llm, vision: deps.vision === undefined ? createVisionFromEnv() : deps.vision, account, entitlements, limits }),
+  )
   app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
 
   app.use(handleError)

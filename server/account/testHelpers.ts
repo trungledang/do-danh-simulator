@@ -1,5 +1,6 @@
 import request from 'supertest'
 import type { RegisterRequest } from '../../shared/contract'
+import type { VisionLlm } from '../ai/vision'
 import { createApp, type AiLimits } from '../app'
 import { createMockLlm, type Llm } from '../llm'
 import { createSqliteStore } from '../store'
@@ -14,7 +15,9 @@ export const PHO_BO: RegisterRequest = {
 }
 
 /** App với DB trong bộ nhớ, hộp thư giả và đồng hồ chỉnh được. */
-export function createTestApp(opts: { llm?: Llm; isSecure?: boolean; aiLimitsPerMinute?: AiLimits; google?: GoogleVerifier } = {}) {
+export function createTestApp(
+  opts: { llm?: Llm; isSecure?: boolean; aiLimitsPerMinute?: AiLimits; google?: GoogleVerifier; vision?: VisionLlm | null } = {},
+) {
   const store = createSqliteStore(':memory:')
   const inbox: Mail[] = []
   const clock = { now: 1_800_000_000_000 }
@@ -32,6 +35,7 @@ export function createTestApp(opts: { llm?: Llm; isSecure?: boolean; aiLimitsPer
     now: () => clock.now,
     isSecure: opts.isSecure,
     aiLimitsPerMinute: opts.aiLimitsPerMinute,
+    vision: opts.vision ?? null,
   })
   const readLastCode = () => /\d{6}/.exec(inbox.at(-1)?.text ?? '')?.[0] ?? 'không có mã'
 

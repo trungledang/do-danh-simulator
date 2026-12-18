@@ -61,7 +61,7 @@ function createFakeLlm() {
 const SECRET = Buffer.from('w'.repeat(32))
 let ai: ReturnType<typeof createFakeLlm>
 
-const guestApp = () => request(createApp({ llm: ai.llm, rehearsalSecret: SECRET, aiLimitsPerMinute: { user: 1000, guestIp: 1000 } }))
+const guestApp = () => request(createApp({ llm: ai.llm, rehearsalSecret: SECRET, vision: null, aiLimitsPerMinute: { user: 1000, guestIp: 1000 } }))
 type Agent = ReturnType<typeof guestApp> | ReturnType<typeof request.agent>
 const tokenTurn = (app: Agent, s: RehearsalState, message: string) =>
   app.post('/api/rehearsal/turn').send({ token: s.token, memory: s.memory, message, turnIndex: s.turnIndex })

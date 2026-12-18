@@ -144,6 +144,10 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** văn mẫu VI/EN bị bắt còn câu tự nhiên thì không, kẹp bong bóng theo cảm xúc, luật hai rubric và boss, 26 câu khủng hoảng và cường điệu, engine (không gọi AI khi khủng hoảng, hạ mức khi không có trích dẫn, Judge không thấy bong bóng, Actor không thấy điều thầm mong), route phiên tập (token bị sửa, hết hạn, lệch lượt, thua vì hết kiên nhẫn, gộp trí nhớ ở lượt 12, hạn mức 429 và trả lại lượt, khủng hoảng không tính lượt, DB khoá lạc quan, người khác không đọc được phiên). Chưa có kết quả chạy với AI thật: mọi số liệu là AI giả (mock).
 
 
+### W2 · Giao diện (frontend) · nhánh `w2-frontend`, gộp vào `feat/v3-w2-dossier-vision-fork`
+Làm song song với backend W2, code theo `shared/contract.ts` mục "v3.0 W2". Mã F của W2 do người gộp nhánh đặt; tạm ghi W2-UIn.
+- [x] W2-UI1: `src/lib/http.ts` (hàm `request` dùng chung, đọc thêm header `Retry-After`, 204 không body) và `src/lib/rehearsalApi.ts` cho mọi route phiên tập, hồ sơ, nhập ảnh, rẽ nhánh.
+
 ---
 
 # v2: Tài khoản, hồ sơ, cài đặt

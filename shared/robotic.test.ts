@@ -92,6 +92,16 @@ describe('detectRobotic: tin nhắn tự nhiên không bị phạt', () => {
 })
 
 describe('detectRobotic: văn mẫu kiểu ChatGPT', () => {
+  it('câu ngắn nhưng đúng khuôn ChatGPT (đồng cảm mẫu + Thứ nhất/Thứ hai) vẫn là robotic, cả VI lẫn EN', () => {
+    expect(detectRobotic('Tôi hoàn toàn hiểu cảm xúc của bạn. Thứ nhất, tôi xin lỗi. Thứ hai, tôi sẽ cải thiện.', chatVi).isRobotic).toBe(true)
+    const en = detectRobotic('I completely understand your feelings. Firstly, I apologize. Secondly, I will improve.', { channel: 'chat', lang: 'en' })
+    expect(en.isRobotic).toBe(true)
+    expect(ids(en)).toEqual(expect.arrayContaining(['empathy_template', 'formal_connectors']))
+  })
+  it('tin thật ngắn kiểu người nhắn không bị bắt nhầm', () => {
+    expect(detectRobotic('sorry babe, I totally forgot, dinner friday?', { channel: 'chat', lang: 'en' }).score).toBe(0)
+    expect(detectRobotic('Anh biết anh sai rồi, hôm đó anh mải game quá quên mất kỷ niệm của mình', chatVi).score).toBe(0)
+  })
   it('lời xin lỗi tiếng Việt dài, đồng cảm khuôn mẫu và từ nối văn viết thì là robotic', () => {
     expect([...TEMPLATE_VI].length).toBeGreaterThan(380)
     const r = detectRobotic(TEMPLATE_VI, chatVi)

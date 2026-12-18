@@ -80,6 +80,8 @@ export function createPlayRoutes({ llm, account, limits }: PlayDeps): Router {
       const turn = await playTurn(llm, { ...game, scenario }, message.value)
       if (!turn) return sendError(res, 502, AI_BUSY)
       const { response, hasGuessedWish } = turn
+      // Khủng hoảng: không ghi lượt này vào ván (không mất lượt, không lưu nội dung nhạy cảm).
+      if (turn.isHalted) return void res.json(response)
       const isOver = response.status !== 'playing'
       const badgesBefore = isOver ? getEarnedBadges(ctx.store.listFinishedGames(userId), SCENARIO_IDS) : []
       const isSaved = ctx.store.saveTurn(

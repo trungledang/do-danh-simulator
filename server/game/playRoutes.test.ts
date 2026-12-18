@@ -29,6 +29,7 @@ type Browser = Awaited<ReturnType<typeof t.signUp>>
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   ai = createFakeLlm()
+  sorryIndex = 0
   t = createTestApp({ llm: ai.llm, aiLimitsPerMinute: { user: 1000, guestIp: 1000 } })
 })
 afterEach(() => {
@@ -40,8 +41,22 @@ async function startGame(browser: Browser, body: object = {}): Promise<SavedGame
   const res = await browser.post('/api/games').send({ scenarioId: 'me-diem-thap', replaceCurrent: true, ...body })
   return res.body.game
 }
+// v3.0 W1: code tự bắt tin lặp gần y hệt (shared/robotic.ts isNearRepeat), nên mỗi lượt dỗ một câu khác.
+const SORRY_LINES = [
+  SORRY,
+  'Mẹ ơi con biết con sai rồi',
+  'Tối nay con ngồi học bù môn toán nhé mẹ',
+  'Con hiểu mẹ buồn vì con giấu điểm',
+  'Từ mai con tự giác làm bài trước khi chơi',
+  'Con thương mẹ lắm, mẹ đừng giận nữa',
+  'Cuối tuần con nhờ cô giảng lại phần con hổng',
+  'Con hứa tuần sau cho mẹ xem bài kiểm tra',
+  'Lần sau có chuyện gì con nói thật với mẹ ngay',
+  'Mẹ cho con cơ hội sửa sai nhé',
+]
+let sorryIndex = 0
 const play = (browser: Browser, gameId: string, extra: object = {}) =>
-  browser.post('/api/turn').send({ gameId, message: SORRY, ...extra })
+  browser.post('/api/turn').send({ gameId, message: SORRY_LINES[sorryIndex++ % SORRY_LINES.length], ...extra })
 const getCurrent = async (browser: Browser): Promise<SavedGame | null> => (await browser.get('/api/games/current')).body.game
 
 describe('bắt đầu và chơi tiếp', () => {
@@ -77,6 +92,19 @@ describe('bắt đầu và chơi tiếp', () => {
       { role: 'user', text: SORRY },
       { role: 'partner', text: 'Hừ', reasons: turn.body.reasons, reasonCodes: turn.body.reasonCodes },
     ])
+  })
+})
+
+describe('khủng hoảng an toàn (v3.0 W1)', () => {
+  it('nói rõ ý tự hại: không gọi AI, không mất lượt, không lưu nội dung, trả thông tin hỗ trợ', async () => {
+    const me = await t.signUp()
+    const game = await startGame(me)
+    const res = await play(me, game.gameId, { message: 'con không muốn sống nữa' })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ delta: 0, score: 30, status: 'playing', reasonCodes: ['SAFETY_CRISIS'], bubbles: [] })
+    expect(res.body.safety.hotlines.map((h: { number: string }) => h.number)).toContain('111')
+    expect(ai.calls).toHaveLength(0)
+    expect(await getCurrent(me)).toEqual(game)
   })
 })
 

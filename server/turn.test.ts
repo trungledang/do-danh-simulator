@@ -39,6 +39,9 @@ describe('POST /api/turn', () => {
     // v3.0 W0: cùng lý do nhưng dạng mã, FE tự dịch theo ngôn ngữ
     expect(res.body.reasonCodes).toEqual(['RESPONSIBILITY_HIGH', 'EMPATHY_HIGH', 'REPAIR_HIGH', 'RESPECT_HIGH'])
     expect(res.body.secretWish).toBeUndefined() // đang chơi thì KHÔNG lộ
+    // v3.0 W1: lời nhân vật kèm dạng bong bóng có độ trễ gõ, reply giữ cho FE cũ
+    expect(res.body.bubbles).toEqual([{ text: 'Hừ, được rồi', delayMs: expect.any(Number) }])
+    expect(res.body.safety).toBeUndefined()
 
     const req = calls[0]
     expect(req.message).toBe(valid.message)

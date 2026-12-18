@@ -178,6 +178,9 @@ export const LEGACY_REASON_TEXT_VI: Readonly<Partial<Record<ReasonCode, string>>
   REPEAT: '✗ Lặp lại ý cũ',
   TRIGGER: '✗ Chạm đúng điều người ta ghét',
   INSTANT_BLOCK: '✗ Quá đáng: bị block ngay 🚫',
+  // v3.0 W1: ván lưu cũng giữ chữ cho hai mã mới có thể xuất hiện ở chế độ cổ điển.
+  ROBOTIC_TONE: '✗ Nghe như văn mẫu, không giống người nhắn',
+  PREMATURE_REPAIR: '✗ Vội bù đắp khi người ta còn đang giận',
 })
 
 export function reasonCodesToLegacyText(codes: readonly ReasonCode[]): string[] {

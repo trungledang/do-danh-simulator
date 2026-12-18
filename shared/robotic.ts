@@ -162,6 +162,8 @@ const EN_CONNECTORS = [
   'additionally',
   'in conclusion',
   'firstly',
+  'secondly',
+  'thirdly',
   'lastly',
   'therefore',
   'that being said',
@@ -197,6 +199,8 @@ const EMPATHY_PATTERNS: readonly RegExp[] = [
   empathy('dieu (?:do|nay) (?:la )?(?:hoan toan |rat )de hieu'),
   // "I completely understand how you feel"
   empathy("i (?:completely |totally |fully |truly |really |can )?understand how you(?:'re| are)? (?:feel|feeling)"),
+  // "I completely understand your feelings" (bản EN của câu đồng cảm khuôn mẫu phổ biến nhất)
+  empathy('i (?:completely |totally |fully |truly |really )?understand (?:your|all your) (?:feelings|emotions|frustrations?|concerns?)'),
   // "I understand that you're feeling"
   empathy("i (?:completely |totally |fully |truly )?understand (?:that )?you(?:'re| are) (?:feeling|upset|frustrated|hurt)"),
   // "your feelings are valid"

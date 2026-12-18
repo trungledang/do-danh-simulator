@@ -4,7 +4,8 @@ import { SCENARIOS } from '../shared/scenarios'
 import { createApp } from './app'
 import { createMockLlm } from './llm'
 import { getPersona } from './personas'
-import { buildHintSystemPrompt, buildTurnSystemPrompt } from './prompt'
+import { buildHintSystemPrompt } from './prompt'
+import { buildTurnSystemPrompt } from './turnPrompt'
 
 describe('personas', () => {
   it.each(SCENARIOS.map((s) => [s.id]))('%s có hồ sơ đầy đủ', (id) => {

@@ -9,9 +9,12 @@ function readLastCode(email: string): string {
   return /\d{6}/.exec(last?.subject ?? '')?.[0] ?? ''
 }
 
+// v3.0 W1: gửi y hệt một câu nhiều lần bị tính là lặp ý, nên từ lượt 2 dỗ bằng câu khác (mock vẫn thấy "xin lỗi").
+const MORE_APOLOGIES = ['Mẹ ơi con xin lỗi, tối nay con học bù', 'Con thương mẹ, con xin lỗi vì làm mẹ buồn', 'Con xin lỗi, từ mai con tự giác hơn']
+
 async function playTurns(page: Page, text: string, count: number) {
   for (let turn = 1; turn <= count; turn++) {
-    await page.getByRole('textbox', { name: /tin nhắn/i }).fill(text)
+    await page.getByRole('textbox', { name: /tin nhắn/i }).fill(turn === 1 ? text : MORE_APOLOGIES[(turn - 2) % MORE_APOLOGIES.length])
     await page.getByRole('button', { name: /^gửi$/i }).click()
     if (turn < count) await expect(page.getByText(`Lượt ${turn}/10`)).toBeVisible()
   }

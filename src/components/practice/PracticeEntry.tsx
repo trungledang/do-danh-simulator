@@ -14,6 +14,8 @@ interface Props {
   localHistory?: { count: number; ttlHours: GameSettings['localTtlHours']; onOpen: () => void }
   /** v3.0 W4: mở Sheet "Thẻ chiêu 30 giây" */
   onPlaybook?: () => void
+  /** v3.0 W4: sổ tay (khách mở được, thấy lời mời đăng nhập) */
+  onNotebook?: () => void
   uiLang?: UiLang
 }
 
@@ -21,7 +23,7 @@ const ROW =
   'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary'
 
 /** Lối vào phòng tập v3 ở màn chọn kịch bản: một khối nhẹ, không tranh điểm nhấn với thẻ kịch bản. */
-export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory, onPlaybook, uiLang: uiLangProp }: Props) {
+export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory, onPlaybook, onNotebook, uiLang: uiLangProp }: Props) {
   const contextLang = useUiLang()
   const uiLang = uiLangProp ?? contextLang
   const dict = uiText(uiLang)
@@ -42,6 +44,7 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
         ]
       : []),
     ...(onPlaybook ? [{ emoji: '🃏', title: lab.playbook.entryTitle, hint: lab.playbook.entryHint, onClick: onPlaybook }] : []),
+    ...(onNotebook ? [{ emoji: '📒', title: lab.notebook.entryTitle, hint: lab.notebook.entryHint, onClick: onNotebook }] : []),
   ]
   return (
     <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">

@@ -28,3 +28,14 @@ export function rewriteNote(turn: AutopsyTurn & { rewrite: string }, principleLa
     dossierId: dossierId ?? null,
   }
 }
+
+/** Ô nhãn "a, b, c" → tối đa NOTE_LIMITS.tags nhãn, bỏ trống và trùng, mỗi nhãn ≤ NOTE_LIMITS.tag ký tự. */
+export function parseTags(text: string): string[] {
+  const tags: string[] = []
+  for (const raw of text.split(',')) {
+    const tag = raw.trim().replace(/^#/, '').slice(0, NOTE_LIMITS.tag).trim()
+    if (tag && !tags.some((t) => t.toLowerCase() === tag.toLowerCase())) tags.push(tag)
+    if (tags.length === NOTE_LIMITS.tags) break
+  }
+  return tags
+}

@@ -6,6 +6,7 @@ import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
 import ConfirmDialog from './components/ConfirmDialog'
 import PeopleScreen from './components/dossier/PeopleScreen'
+import NotebookScreen from './components/lab/NotebookScreen'
 import PlaybookSheet from './components/lab/PlaybookSheet'
 import PlayerBadge from './components/PlayerBadge'
 import ImportScreen from './components/practice/ImportScreen'
@@ -48,6 +49,8 @@ type Screen =
   | { name: 'rehearsal'; start: RehearsalStart; context?: ChatMessage[]; round: number; tip?: PlaybookCard }
   // v3.0 W3: kiểm tra tin trước khi gửi
   | { name: 'presend' }
+  // v3.0 W4: sổ tay; mở từ hồ sơ thì lọc sẵn theo người đó (bộ lọc không nằm trong địa chỉ)
+  | { name: 'notebook'; dossierId?: string }
 
 function toRoute(screen: Screen): Route | null {
   switch (screen.name) {
@@ -59,6 +62,8 @@ function toRoute(screen: Screen): Route | null {
       return { name: 'chat', scenarioId: screen.scenario.id }
     case 'rehearsal':
       return { name: 'rehearsal', sessionId: screen.start.state.sessionId }
+    case 'notebook':
+      return { name: 'notebook' }
     default:
       return { name: screen.name }
   }
@@ -123,6 +128,7 @@ function App() {
     if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
     if (route.name === 'quick' || route.name === 'import' || route.name === 'presend') return open({ name: route.name }, true)
     if (route.name === 'people' && me) return open({ name: 'people' }, true)
+    if (route.name === 'notebook') return open({ name: 'notebook' }, true) // khách thấy lời mời đăng nhập
     if (route.name === 'rehearsal' && route.sessionId && me) {
       // Phiên có lưu: tải lại nhánh đang chọn từ server. Phiên không lưu (token) không mở lại được sau khi tải trang.
       setScreen({ name: 'loading' })
@@ -414,6 +420,7 @@ function App() {
                 onPresend={() => open({ name: 'presend' })}
                 localHistory={{ count: localHistoryCount, ttlHours, onOpen: () => setIsHistoryOpen(true) }}
                 onPlaybook={() => setIsPlaybookOpen(true)}
+                onNotebook={() => open({ name: 'notebook' })}
                 uiLang={settings.uiLang}
               />
             }
@@ -480,6 +487,18 @@ function App() {
         )
       case 'presend':
         return <PreSendScreen onBack={() => goBack({ name: 'pick' })} settingsButton={settingsButton} />
+      case 'notebook':
+        return (
+          <NotebookScreen
+            key={screen.dossierId ?? ''}
+            isLoggedIn={user !== null}
+            uiLang={settings.uiLang}
+            dossierId={screen.dossierId}
+            onBack={() => goBack({ name: 'pick' })}
+            onSignIn={() => goToAuth('login')}
+            onSessionExpired={handleSessionExpired}
+          />
+        )
       case 'people':
         return (
           user && (
@@ -489,6 +508,7 @@ function App() {
               onSessionExpired={handleSessionExpired}
               defaultMode={settings.defaultMode}
               settingsButton={settingsButton}
+              onOpenNotes={(dossier) => open({ name: 'notebook', dossierId: dossier.id })}
             />
           )
         )

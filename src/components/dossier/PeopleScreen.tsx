@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Dossier, RehearsalChannel, RehearsalMode, RehearsalState } from '../../../shared/contract'
-import { practiceText } from '../../i18n'
+import { fill, labText, practiceText } from '../../i18n'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { dossierToInput, emptyDossier } from '../../lib/dossierForm'
@@ -22,15 +22,18 @@ interface Props {
   defaultMode?: RehearsalMode
   /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
   settingsButton?: ReactNode
+  /** v3.0 W4: mở sổ tay lọc theo người này */
+  onOpenNotes?: (dossier: Dossier) => void
 }
 
 type ListState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; dossiers: Dossier[] }
 type Editing = { kind: 'new' } | { kind: 'edit'; dossier: Dossier }
 
 /** "Người quen của bạn": hồ sơ đã lưu (chỉ khi đăng nhập), sửa trong Sheet, tập với từng người. */
-export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defaultMode = 'ranked', settingsButton }: Props) {
+export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defaultMode = 'ranked', settingsButton, onOpenNotes }: Props) {
   const uiLang = useUiLang()
   const text = practiceText(uiLang)
+  const lab = labText(uiLang)
   const [list, setList] = useState<ListState>({ kind: 'loading' })
   const [editing, setEditing] = useState<Editing | null>(null)
   const [toDelete, setToDelete] = useState<Dossier | null>(null)
@@ -179,6 +182,16 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
                   <button type="button" onClick={() => setToDelete(d)} aria-label={`Xoá ${d.name}`} className={TEXT_BUTTON}>
                     Xoá
                   </button>
+                  {onOpenNotes && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenNotes(d)}
+                      aria-label={fill(lab.notebook.dossierEntryAria, { name: d.name })}
+                      className={TEXT_BUTTON}
+                    >
+                      📒 {lab.notebook.dossierEntry}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

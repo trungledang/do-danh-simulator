@@ -10,6 +10,8 @@ export type Route =
   | { name: 'rehearsal'; sessionId?: string }
   // v3.0 W3: kiểm tra tin nháp trước khi gửi thật
   | { name: 'presend' }
+  // v3.0 W4: sổ tay cá nhân
+  | { name: 'notebook' }
 
 const STATIC_ROUTES: Record<string, Route> = {
   '/': { name: 'pick' },
@@ -25,6 +27,7 @@ const STATIC_ROUTES: Record<string, Route> = {
   '/people': { name: 'people' },
   '/practice/session': { name: 'rehearsal' },
   '/practice/presend': { name: 'presend' },
+  '/notebook': { name: 'notebook' },
 }
 
 export function toPath(route: Route): string {

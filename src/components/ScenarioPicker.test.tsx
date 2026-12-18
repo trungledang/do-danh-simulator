@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Scenario } from '../../shared/contract'
+import { useState } from 'react'
+import type { ChatLang, RehearsalChannel, Scenario } from '../../shared/contract'
 import { getScenarios } from '../lib/api'
+import { UiLangContext } from '../lib/uiLang'
 import ScenarioPicker from './ScenarioPicker'
 
 vi.mock('../lib/api', () => ({ getScenarios: vi.fn() }))
@@ -54,17 +56,17 @@ describe('ScenarioPicker', () => {
   it('kênh "Email / Tâm thư": bấm thẻ mở phòng tập viết thư thay cho ván chat', async () => {
     getScenariosMock.mockResolvedValue(three)
     const onSelect = vi.fn()
-    const onSelectEmail = vi.fn()
-    render(<ScenarioPicker onSelect={onSelect} onSelectEmail={onSelectEmail} />)
+    const onSelectRehearsal = vi.fn()
+    render(<ScenarioPicker onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
     expect(screen.getByRole('radio', { name: 'Tin nhắn' })).toBeChecked() // mặc định vẫn là tin nhắn
     await userEvent.click(screen.getByText('Email / Tâm thư'))
     await userEvent.click(screen.getByRole('radio', { name: 'Vừa' }))
     await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
-    expect(onSelectEmail).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', difficulty: 'medium' }))
+    expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', difficulty: 'medium' }), 'email')
     expect(onSelect).not.toHaveBeenCalled()
   })
 
-  it('không truyền onSelectEmail thì không có nút chọn kênh', async () => {
+  it('không truyền onSelectRehearsal thì không có nút chọn kênh', async () => {
     getScenariosMock.mockResolvedValue(three)
     render(<ScenarioPicker onSelect={() => {}} />)
     await screen.findByRole('button', { name: /kịch bản 2/i })
@@ -94,5 +96,116 @@ describe('ScenarioPicker', () => {
     getScenariosMock.mockResolvedValue([])
     render(<ScenarioPicker onSelect={() => {}} />)
     expect(await screen.findByText(/chưa có kịch bản/i)).toBeInTheDocument()
+  })
+})
+
+describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
+  const enOne: Scenario = { ...mk(1), title: 'Scenario 1', partnerName: 'Maya', opening: 'Oh, so you remembered I exist?', chatLang: 'en' }
+  const group = () => within(screen.getByRole('group', { name: /ngôn ngữ cuộc nhắn|conversation language/i }))
+
+  /** App giữ lựa chọn; ở đây một wrapper nhỏ đóng vai App. */
+  function Controlled(props: { initial?: ChatLang; onSelect?: (s: Scenario) => void; onSelectRehearsal?: (s: Scenario, c: RehearsalChannel) => void }) {
+    const [lang, setLang] = useState<ChatLang | undefined>(props.initial)
+    return (
+      <ScenarioPicker
+        onSelect={props.onSelect ?? (() => {})}
+        onSelectRehearsal={props.onSelectRehearsal ?? (() => {})}
+        chatLang={lang}
+        onChatLangChange={setLang}
+      />
+    )
+  }
+
+  beforeEach(() => {
+    getScenariosMock.mockImplementation(async (lang) => (lang === 'en' ? [enOne] : three))
+  })
+
+  it('mặc định theo ngôn ngữ giao diện: giao diện tiếng Việt chọn sẵn "Tiếng Việt" và tải danh sách tiếng Việt', async () => {
+    render(<Controlled />)
+    expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
+    expect(group().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked()
+    expect(getScenariosMock).toHaveBeenCalledWith('vi')
+    expect(screen.getByText('Nhân vật nhắn với bạn bằng tiếng Việt.')).toBeInTheDocument()
+  })
+
+  it('mặc định theo ngôn ngữ giao diện: giao diện tiếng Anh chọn sẵn "English" và tải danh sách tiếng Anh', async () => {
+    render(
+      <UiLangContext value="en">
+        <Controlled />
+      </UiLangContext>,
+    )
+    expect(await screen.findByRole('button', { name: /scenario 1/i })).toBeInTheDocument()
+    expect(group().getByRole('radio', { name: 'English' })).toBeChecked()
+    expect(getScenariosMock).toHaveBeenCalledWith('en')
+    expect(getScenariosMock).not.toHaveBeenCalledWith('vi')
+  })
+
+  it('chọn "Tiếng Anh": tải lại danh sách tiếng Anh, tên và câu mở đầu gắn lang="en", có dòng báo mở trong phòng tập', async () => {
+    render(<Controlled />)
+    await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    await userEvent.click(group().getByRole('radio', { name: 'Tiếng Anh' }))
+    expect(getScenariosMock).toHaveBeenLastCalledWith('en')
+    expect(await screen.findByText('Scenario 1')).toHaveAttribute('lang', 'en')
+    expect(screen.queryByRole('button', { name: /kịch bản 2/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/kịch bản tiếng Anh mở trong phòng tập/i)).toBeInTheDocument()
+  })
+
+  it('đang tải danh sách ngôn ngữ mới: danh sách cũ biến mất ngay, không bấm nhầm được', async () => {
+    render(<Controlled />)
+    await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    getScenariosMock.mockImplementation(() => new Promise(() => {}))
+    await userEvent.click(group().getByRole('radio', { name: 'Tiếng Anh' }))
+    expect(screen.getByRole('status', { name: /đang tải/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /kịch bản \d/i })).not.toBeInTheDocument()
+  })
+
+  it('kịch bản tiếng Anh ở kênh tin nhắn mở phòng tập (onSelectRehearsal, "chat"), không vào ván 10 lượt', async () => {
+    const onSelect = vi.fn()
+    const onSelectRehearsal = vi.fn()
+    render(<Controlled initial="en" onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Khó' }))
+    await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
+    expect(onSelectRehearsal).toHaveBeenCalledWith({ ...enOne, difficulty: 'hard' }, 'chat')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('kịch bản tiếng Anh ở kênh thư: onSelectRehearsal với "email"', async () => {
+    const onSelectRehearsal = vi.fn()
+    render(<Controlled initial="en" onSelectRehearsal={onSelectRehearsal} />)
+    await userEvent.click(screen.getByText('Email / Tâm thư'))
+    await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
+    expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }), 'email')
+  })
+
+  it('dùng được bằng bàn phím: đứng ở nút chọn, phím mũi tên đổi sang "Tiếng Anh"', async () => {
+    render(<Controlled />)
+    await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    const vietnamese = group().getByRole('radio', { name: 'Tiếng Việt' })
+    vietnamese.focus()
+    expect(vietnamese).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(group().getByRole('radio', { name: 'Tiếng Anh' })).toBeChecked()
+    expect(getScenariosMock).toHaveBeenLastCalledWith('en')
+  })
+
+  it('nút chọn ngôn ngữ cao ít nhất 44px (min-h-11) như mọi nút chọn khác', async () => {
+    render(<Controlled />)
+    await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    expect(group().getByText('Tiếng Anh')).toHaveClass('min-h-11')
+  })
+
+  it('không có onChatLangChange thì không có nút chọn ngôn ngữ cuộc nhắn (danh sách theo giao diện)', async () => {
+    render(<ScenarioPicker onSelect={() => {}} onSelectRehearsal={() => {}} />)
+    await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    expect(screen.queryByRole('group', { name: /ngôn ngữ cuộc nhắn/i })).not.toBeInTheDocument()
+    expect(getScenariosMock).toHaveBeenCalledWith('vi')
+  })
+
+  it('không có onSelectRehearsal (không mở được phòng tập): kịch bản tiếng Anh vẫn đi onSelect', async () => {
+    const onSelect = vi.fn()
+    render(<ScenarioPicker onSelect={onSelect} chatLang="en" onChatLangChange={() => {}} />)
+    await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }))
+    expect(screen.queryByRole('group', { name: /ngôn ngữ cuộc nhắn/i })).not.toBeInTheDocument()
   })
 })

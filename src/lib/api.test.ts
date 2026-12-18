@@ -27,6 +27,14 @@ describe('api client', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/scenarios', expect.anything())
   })
 
+  it('getScenarios("en") gọi GET /api/scenarios?lang=en, getScenarios("vi") giữ địa chỉ cũ', async () => {
+    fetchMock.mockImplementation(async () => ok([scenario])) // mỗi lần một Response mới (body chỉ đọc được một lần)
+    await getScenarios('en')
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/scenarios?lang=en', expect.anything())
+    await getScenarios('vi')
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/scenarios', expect.anything())
+  })
+
   it('postTurn gửi JSON POST /api/turn', async () => {
     const req: TurnRequest = { scenarioId: 's1', history: [], message: 'xin lỗi', score: 30 }
     const res = { reply: 'ừ', delta: 5, emotion: 'sulky', score: 35, status: 'playing' }

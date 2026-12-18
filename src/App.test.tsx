@@ -669,6 +669,112 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
   })
 })
 
+describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
+  const enScenario: Scenario = { ...scenario, title: 'Mum saw the 3.5!', partnerName: 'Mum', opening: 'Come here.', chatLang: 'en' }
+  const enState: RehearsalState = {
+    sessionId: 'r1',
+    scenarioId: 's1',
+    partnerName: 'Mum',
+    avatar: '🩴',
+    chatLang: 'en',
+    mode: 'ranked',
+    goalType: 'apology',
+    channel: 'chat',
+    difficulty: 'medium',
+    score: 30,
+    emotion: 'angry',
+    patience: 10,
+    patienceMax: 12,
+    turnIndex: 0,
+    status: 'playing',
+    isEphemeral: false,
+    opening: 'Come here.',
+  }
+  const langGroup = () => within(screen.getByRole('group', { name: /ngôn ngữ cuộc nhắn|conversation language/i }))
+  const goBrowser = (delta: 1 | -1) =>
+    act(async () => {
+      const arrived = new Promise((r) => window.addEventListener('popstate', r, { once: true }))
+      history.go(delta)
+      await arrived
+    })
+
+  beforeEach(() => {
+    vi.mocked(getScenarios).mockImplementation(async (lang) => (lang === 'en' ? [enScenario] : [scenario]))
+  })
+
+  it('giao diện tiếng Việt, chọn "Tiếng Anh": danh sách tiếng Anh, kênh tin nhắn mở phòng tập với chatLang en, không tạo ván 10 lượt', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(startRehearsal).mockResolvedValue(enState)
+    render(<App />)
+    await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    expect(langGroup().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked() // mặc định theo ngôn ngữ giao diện
+    expect(getScenarios).toHaveBeenLastCalledWith('vi')
+    await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
+    expect(getScenarios).toHaveBeenLastCalledWith('en')
+    await userEvent.click(await screen.findByRole('button', { name: /mum saw the 3\.5/i }))
+    expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: 's1', difficulty: 'medium', mode: 'ranked', channel: 'chat', chatLang: 'en' })
+    expect(startGame).not.toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { level: 1, name: /mum/i })).toHaveAttribute('lang', 'en')
+    expect(location.pathname).toBe('/practice/session/r1')
+  })
+
+  it('giao diện tiếng Anh: mặc định English; kênh thư gửi chatLang en và cách tập mặc định', async () => {
+    rememberGuest()
+    localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, uiLang: 'en', defaultMode: 'unlimited' }))
+    vi.mocked(startRehearsal).mockReturnValue(new Promise(() => {}))
+    render(<App />)
+    await screen.findByRole('button', { name: /mum saw the 3\.5/i })
+    expect(langGroup().getByRole('radio', { name: 'English' })).toBeChecked()
+    expect(getScenarios).toHaveBeenLastCalledWith('en')
+    await userEvent.click(screen.getByText('Email / Long letter'))
+    await userEvent.click(screen.getByRole('button', { name: /mum saw the 3\.5/i }))
+    expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: 's1', difficulty: 'medium', mode: 'unlimited', channel: 'email', chatLang: 'en' })
+  })
+
+  it('giao diện tiếng Anh, chọn "Vietnamese": ván chat 10 lượt tiếng Việt như cũ, không vào phòng tập', async () => {
+    rememberGuest()
+    localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, uiLang: 'en' }))
+    render(<App />)
+    await screen.findByRole('button', { name: /mum saw the 3\.5/i })
+    await userEvent.click(langGroup().getByRole('radio', { name: 'Vietnamese' }))
+    await pickMom()
+    expect(location.pathname).toMatch(/^\/play\//)
+    expect(screen.getByText('Con ra đây.')).toBeInTheDocument()
+    expect(startRehearsal).not.toHaveBeenCalled()
+  })
+
+  it('lựa chọn giữ trong phiên: sang màn khác rồi Back vẫn là tiếng Anh; Xoá khẩn cấp đưa về theo giao diện', async () => {
+    rememberGuest()
+    render(<App />)
+    await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
+    await userEvent.click(screen.getByRole('button', { name: /tạo nhanh bằng một câu/i }))
+    expect(location.pathname).toBe('/practice/quick')
+    await goBrowser(-1)
+    expect(await screen.findByRole('button', { name: /mum saw the 3\.5/i })).toBeInTheDocument()
+    expect(langGroup().getByRole('radio', { name: 'Tiếng Anh' })).toBeChecked()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá sạch dữ liệu trên máy này' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Xoá sạch dữ liệu trên máy này?' })).getByRole('button', { name: 'Xoá sạch' }))
+    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /chơi với tư cách khách/i }))
+    expect(await screen.findByRole('button', { name: /mẹ thấy điểm/i })).toBeInTheDocument()
+    expect(langGroup().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked()
+  })
+
+  it('phòng tập tiếng Anh từ màn kịch bản lỗi: báo lỗi, vẫn ở màn chọn', async () => {
+    rememberGuest()
+    vi.mocked(startRehearsal).mockRejectedValue(new Error('AI đang bận, thử lại sau.'))
+    render(<App />)
+    await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
+    await userEvent.click(await screen.findByRole('button', { name: /mum saw the 3\.5/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('AI đang bận')
+    expect(screen.getByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+  })
+})
+
 describe('phòng phân tích tâm lý (W4)', () => {
   const card = PLAYBOOK[0]
   const guestState: RehearsalState = {

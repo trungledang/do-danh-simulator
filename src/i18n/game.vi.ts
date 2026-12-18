@@ -23,6 +23,12 @@ export const gameVi = {
   picker: {
     title: 'Chọn kịch bản',
     difficulty: 'Độ khó',
+    // W5 (F40): ngôn ngữ cuộc nhắn, tách khỏi ngôn ngữ giao diện
+    chatLang: 'Ngôn ngữ cuộc nhắn',
+    chatLangHints: {
+      vi: 'Nhân vật nhắn với bạn bằng tiếng Việt.',
+      en: 'Nhân vật nhắn bằng tiếng Anh. Ván 10 lượt chỉ có tiếng Việt, nên kịch bản tiếng Anh mở trong phòng tập.',
+    },
     loading: 'Đang tải kịch bản',
     empty: 'Chưa có kịch bản nào, quay lại sau nhé.',
     unread: '1 tin nhắn chưa đọc',

@@ -24,6 +24,11 @@ export const gameEn = {
   picker: {
     title: 'Pick a scenario',
     difficulty: 'Difficulty',
+    chatLang: 'Conversation language',
+    chatLangHints: {
+      vi: 'They text you in Vietnamese.',
+      en: 'They text you in English. The 10-turn game is Vietnamese only, so English scenarios open in the practice room.',
+    },
     loading: 'Loading scenarios',
     empty: 'No scenarios yet, check back later.',
     unread: '1 unread message',

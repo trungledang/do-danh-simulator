@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
-import type { Difficulty, RehearsalChannel } from "../../shared/contract";
+import type { ChatLang, Difficulty, RehearsalChannel } from "../../shared/contract";
 import { getScenarios } from "../lib/api";
 import { PRIMARY_BUTTON } from "../lib/buttonStyles";
-import { useDictionary } from "../lib/uiLang";
+import { useDictionary, useUiLang } from "../lib/uiLang";
 import ChannelPicker from "./practice/ChannelPicker";
+import ChoiceGroup from "./settings/ChoiceGroup";
 
 const DIFFICULTY_CHIP = {
   easy: "bg-emotion-happy-soft text-emotion-happy",
@@ -24,8 +25,15 @@ interface Props {
   resumeCard?: ReactNode;
   /** v3.0 W2: lối vào phòng tập với người thật, nằm dưới danh sách kịch bản */
   practiceSection?: ReactNode;
-  /** v3.0 W3: có thì hiện nút chọn kênh; kênh "Email / Tâm thư" mở phòng tập viết thư với kịch bản này */
-  onSelectEmail?: (scenario: Scenario) => void;
+  /**
+   * Mở phòng tập với kịch bản này. Có thì hiện nút chọn kênh: kênh "Email / Tâm thư" (v3.0 W3) luôn vào đây.
+   * W5 (F40): kịch bản tiếng Anh cũng vào đây ở cả hai kênh, vì ván 10 lượt do server giữ chỉ có tiếng Việt.
+   */
+  onSelectRehearsal?: (scenario: Scenario, channel: RehearsalChannel) => void;
+  /** W5 (F40): ngôn ngữ cuộc nhắn của danh sách; không truyền = theo ngôn ngữ giao diện */
+  chatLang?: ChatLang;
+  /** W5 (F40): có (cùng onSelectRehearsal) thì hiện nút chọn "Ngôn ngữ cuộc nhắn" */
+  onChatLangChange?: (lang: ChatLang) => void;
 }
 
 type State =
@@ -40,9 +48,13 @@ export default function ScenarioPicker({
   defaultLevel = null,
   resumeCard,
   practiceSection,
-  onSelectEmail,
+  onSelectRehearsal,
+  chatLang,
+  onChatLangChange,
 }: Props) {
   const t = useDictionary();
+  const uiLang = useUiLang();
+  const lang = chatLang ?? uiLang;
   const text = t.game.picker;
   const levels = t.practice.difficulties;
   const [channel, setChannel] = useState<RehearsalChannel>("chat");
@@ -58,12 +70,18 @@ export default function ScenarioPicker({
   const effective = (sc: Scenario): Difficulty =>
     level ?? sc.difficulty ?? "medium";
 
-  // Mỗi lần bấm "Thử lại" là một lượt tải mới. Trạng thái "đang tải" đặt ngay trong lúc bấm,
-  // effect chỉ gọi server và ghi kết quả khi server trả lời (không setState đồng bộ trong effect).
+  // Mỗi lần bấm "Thử lại" hay đổi ngôn ngữ cuộc nhắn là một lượt tải mới. Trạng thái "đang tải" đặt ngay
+  // trong lúc vẽ (như độ khó ở trên), để danh sách ngôn ngữ cũ không còn bấm được; effect chỉ gọi server
+  // và ghi kết quả khi server trả lời (không setState đồng bộ trong effect).
+  const [loadedLang, setLoadedLang] = useState(lang);
+  if (lang !== loadedLang) {
+    setLoadedLang(lang);
+    setState({ kind: "loading" });
+  }
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let isStale = false;
-    getScenarios()
+    getScenarios(lang)
       .then((scenarios) => {
         if (!isStale) setState({ kind: "ready", scenarios });
       })
@@ -77,7 +95,7 @@ export default function ScenarioPicker({
     return () => {
       isStale = true;
     };
-  }, [attempt]);
+  }, [attempt, lang]);
 
   function retry() {
     setState({ kind: "loading" });
@@ -132,7 +150,17 @@ export default function ScenarioPicker({
           ))}
         </div>
 
-        {onSelectEmail && <ChannelPicker value={channel} onChange={setChannel} />}
+        {onSelectRehearsal && onChatLangChange && (
+          <ChoiceGroup
+            label={text.chatLang}
+            hint={text.chatLangHints[lang]}
+            value={lang}
+            options={(["vi", "en"] as const).map((l) => ({ value: l, label: t.practice.dossierLangs[l] }))}
+            onChange={onChatLangChange}
+          />
+        )}
+
+        {onSelectRehearsal && <ChannelPicker value={channel} onChange={setChannel} />}
 
         {state.kind === "loading" && (
           <div
@@ -178,7 +206,8 @@ export default function ScenarioPicker({
                   type="button"
                   onClick={() => {
                     const picked = { ...s, difficulty: effective(s) };
-                    if (channel === "email" && onSelectEmail) onSelectEmail(picked);
+                    const isRehearsal = channel === "email" || picked.chatLang === "en";
+                    if (isRehearsal && onSelectRehearsal) onSelectRehearsal(picked, channel);
                     else onSelect(picked);
                   }}
                   className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"

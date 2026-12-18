@@ -37,4 +37,20 @@ export const vi = {
     vi: { RESPECT_HIGH: '✓ Xưng hô lễ phép', DISRESPECT: '✗ Xưng hô thiếu tôn trọng' },
     en: { RESPECT_HIGH: '✓ Giọng điệu tôn trọng', DISRESPECT: '✗ Giọng điệu trịch thượng' },
   },
+  practice: {
+    commStyles: {
+      analyst: { label: 'Lý lẽ', hint: 'Cần dữ kiện, nói có đầu có đuôi' },
+      accommodator: { label: 'Nhường nhịn', hint: 'Ngại va chạm, hay giữ trong lòng' },
+      assertive: { label: 'Thẳng thắn', hint: 'Nói thẳng, muốn giải quyết ngay' },
+      mixed: { label: 'Tuỳ lúc', hint: 'Lúc mềm lúc cứng, khó đoán' },
+    },
+    dossierLangs: { vi: 'Tiếng Việt', en: 'Tiếng Anh', mixed: 'Việt chêm Anh' },
+    difficulties: { easy: 'Dễ', medium: 'Vừa', hard: 'Khó', boss: 'Trùm cuối' },
+    modes: {
+      ranked: { label: 'Thử thách', hint: 'Người kia có giới hạn kiên nhẫn' },
+      unlimited: { label: 'Tự do', hint: 'Không giới hạn lượt, tập bao lâu cũng được' },
+    },
+    patience: 'Kiên nhẫn {left}/{max}',
+    unlimitedTurns: 'Tự do · đã nhắn {turns} lượt',
+  },
 } as const satisfies Dictionary

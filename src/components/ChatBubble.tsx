@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ChatMessage } from '../../shared/contract'
 import { reasonTone, type ReasonTone } from '../lib/reasons'
 
@@ -10,8 +11,10 @@ type Props =
       seen?: boolean
       typing?: false
       partnerName?: string
+      /** nút nhỏ cạnh tin của người chơi (v3.0 W2: "Thử câu khác"); chuột thì hiện khi rê/focus, chạm thì luôn hiện */
+      action?: ReactNode
     }
-  | { role: 'partner'; typing: true; partnerName: string; text?: undefined; reasons?: undefined; seen?: undefined }
+  | { role: 'partner'; typing: true; partnerName: string; text?: undefined; reasons?: undefined; seen?: undefined; action?: undefined }
 
 const CHIP: Record<ReasonTone, string> = {
   good: 'bg-emotion-happy-soft text-emotion-happy',
@@ -29,8 +32,8 @@ export default function ChatBubble(props: Props) {
   const isUser = props.role === 'user'
 
   return (
-    <li className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div className={`flex max-w-[85%] flex-col gap-2 ${isUser ? 'items-end' : 'items-start'}`}>
+    <li className={`group flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div className={`relative flex max-w-[85%] flex-col gap-2 ${isUser ? 'items-end' : 'items-start'}`}>
         {props.typing ? (
           <div
             role="status"
@@ -61,6 +64,7 @@ export default function ChatBubble(props: Props) {
           </div>
         )}
         {props.seen && <span className="px-1 text-sm text-ink-muted">Đã xem</span>}
+        {props.action}
         {props.reasons && props.reasons.length > 0 && (
           <ul aria-label="Vì sao được/mất điểm" className="flex flex-wrap gap-1.5">
             {props.reasons.map((r, i) => {

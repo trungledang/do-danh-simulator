@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { GAME, type Emotion } from '../../shared/contract'
 import { EMOTIONS } from '../lib/emotion'
 
@@ -12,9 +13,11 @@ interface Props {
   deltaKey?: number
   /** viền nổi khi hướng dẫn đang nói về thanh điểm */
   isHighlighted?: boolean
+  /** thay dòng "Lượt x/10" (phòng tập v3: kiên nhẫn hoặc chế độ Tự do) */
+  subtitle?: ReactNode
 }
 
-export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted }: Props) {
+export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted, subtitle }: Props) {
   const style = EMOTIONS[emotion]
   const width = Math.max(0, Math.min(100, score))
 
@@ -25,9 +28,7 @@ export default function ForgivenessBar({ turnsUsed, score, emotion, delta, delta
           <span id="forgiveness-label" className="text-base font-bold text-ink">
             Điểm tha thứ
           </span>
-          <span className="text-sm font-semibold text-ink-muted">
-            Lượt {turnsUsed}/{GAME.MAX_TURNS}
-          </span>
+          <span className="text-sm font-semibold text-ink-muted">{subtitle ?? `Lượt ${turnsUsed}/${GAME.MAX_TURNS}`}</span>
         </div>
         <span data-testid="score-row" className="flex items-baseline gap-2">
           {delta !== undefined && (

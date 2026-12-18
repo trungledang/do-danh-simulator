@@ -22,3 +22,11 @@ export function reasonLabel(code: ReasonCode, { uiLang, chatLang }: { uiLang: Ui
 export function reasonLabels(codes: readonly ReasonCode[], langs: { uiLang: UiLang; chatLang: ChatLang }): string[] {
   return codes.map((c) => reasonLabel(c, langs))
 }
+
+/** Thay {tên} trong chuỗi từ điển bằng giá trị. */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match))
+}
+
+/** Từ điển của phòng tập; giao diện v3.0 vẫn tiếng Việt cho tới khi có nút đổi ngôn ngữ (W4). */
+export const practiceText = (lang: UiLang = 'vi') => DICTIONARIES[lang].practice

@@ -1,0 +1,441 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { GAME, type ChatMessage, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
+import { PATIENCE } from '../../../shared/rules'
+import { fill, practiceText } from '../../i18n'
+import { ApiRequestError, hasStatus } from '../../lib/apiError'
+import { ICON_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import { EMOTIONS } from '../../lib/emotion'
+import { REAL_PACING, sleep, type Pacing } from '../../lib/pacing'
+import { displayReasons } from '../../lib/reasons'
+import { forkRehearsal, getRehearsalTree, postRehearsalTurn } from '../../lib/rehearsalApi'
+import {
+  activePath,
+  bubbleTexts,
+  compareBranchesInTree,
+  sideOfTurn,
+  stateOfTurn,
+  turnsFromTree,
+  type BranchComparison,
+  type BranchSide,
+  type ChatTurn,
+} from '../../lib/rehearsalTree'
+import { isMotionReduced } from '../../lib/useSettings'
+import ChatBubble from '../ChatBubble'
+import ForgivenessBar from '../ForgivenessBar'
+import SafetyPanel from '../SafetyPanel'
+import BranchDiffSheet from './BranchDiffSheet'
+
+/** Lúc mở màn: trạng thái phiên, câu mở đầu và các lượt đã có (mở lại phiên có lưu). */
+export interface RehearsalStart {
+  state: RehearsalState
+  opening: string
+  turns?: ChatTurn[]
+}
+
+interface Props {
+  start: RehearsalStart
+  /** đoạn chat thật nhập từ ảnh hoặc dán, hiện mờ ở đầu để nhớ bối cảnh (không rẽ nhánh được) */
+  context?: ChatMessage[]
+  onBack: () => void
+  /** phiên không lưu đã có lượt: rời màn là mất, App hỏi lại trước khi rời */
+  onUnsavedChange?: (hasUnsaved: boolean) => void
+  settingsButton?: ReactNode
+  /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
+  pacing?: Pacing
+}
+
+/** Lượt trên màn: thêm số bong bóng đã hiện và trạng thái phiên NGAY TRƯỚC lượt (để phiên không lưu tự rẽ nhánh). */
+interface TurnView extends ChatTurn {
+  shown: number
+  before?: RehearsalState
+}
+
+interface Fork {
+  index: number
+  previous: BranchSide
+  /** phiên có lưu: nút tin đã bỏ, để đọc lại hai nhánh từ cây */
+  forkedNodeId?: string
+}
+
+type Phase = 'idle' | 'seen' | 'typing' | 'forking'
+
+const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
+
+const fullView = (t: ChatTurn): TurnView => ({ ...t, shown: t.replies.length })
+
+/** Câu báo lỗi nhẹ nhàng: lỗi có câu rõ ràng của server thì giữ, AI lỗi thì nói chung chung. */
+function friendlyError(err: unknown): string {
+  if (hasStatus(err, 400, 401, 403, 404, 409, 429)) return err.message
+  if (err instanceof ApiRequestError) return AI_BUSY
+  return err instanceof Error ? err.message : AI_BUSY
+}
+
+export default function RehearsalScreen({ start, context = [], onBack, onUnsavedChange, settingsButton, pacing = REAL_PACING }: Props) {
+  const text = practiceText()
+  const [session, setSession] = useState<RehearsalState>(start.state)
+  const [opening, setOpening] = useState(start.opening)
+  const [turns, setTurns] = useState<TurnView[]>(() => (start.turns ?? []).map(fullView))
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null)
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [input, setInput] = useState('')
+  const [error, setError] = useState<{ message: string; canReload: boolean } | null>(null)
+  const [safety, setSafety] = useState<SafetyNotice | null>(null)
+  const [lastDelta, setLastDelta] = useState<number | undefined>()
+  const [secretWish, setSecretWish] = useState<string | undefined>()
+  const [fork, setFork] = useState<Fork | null>(null)
+  const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+
+  const isSaved = session.sessionId !== undefined
+  const busy = phase !== 'idle'
+  const isOver = session.status !== 'playing'
+  const isPaused = safety !== null
+  const langs = { uiLang: 'vi', chatLang: session.chatLang } as const
+  const mood = EMOTIONS[session.emotion]
+  const message = input.trim()
+  const canSend = !busy && !isPaused && !isOver && message.length > 0 && message.length <= GAME.MAX_MESSAGE_LENGTH
+  const hasComparison = fork !== null && turns.length > fork.index && !busy && turns[fork.index].shown >= turns[fork.index].replies.length
+
+  useEffect(() => {
+    onUnsavedChange?.(!isSaved && turns.length > 0)
+  }, [isSaved, turns.length, onUnsavedChange])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'end' })
+  }, [turns, phase, pendingMessage])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!canSend) return
+    const before = session
+    setError(null)
+    setPendingMessage(message)
+    setInput('')
+    setPhase('seen')
+    const request = postRehearsalTurn(
+      before.sessionId
+        ? { sessionId: before.sessionId, message, turnIndex: before.turnIndex }
+        : { token: before.token, memory: before.memory, message, turnIndex: before.turnIndex },
+    )
+    request.catch(() => {}) // tránh unhandled rejection khi đang chờ "Đã xem"
+
+    await sleep(pacing.seenMs)
+    if (!alive.current) return
+    setPhase('typing')
+    const typingStart = Date.now()
+
+    let res: RehearsalTurnResponse
+    try {
+      res = await request
+    } catch (err) {
+      if (!alive.current) return
+      setPendingMessage(null)
+      setInput((cur) => cur || message) // không mất câu đã gõ
+      setError({ message: friendlyError(err), canReload: isSaved && hasStatus(err, 409) })
+      setPhase('idle')
+      return
+    }
+    if (res.safety) {
+      // Lượt không tính, không vào lịch sử: phiên giữ nguyên, hiện bảng hỗ trợ.
+      setPendingMessage(null)
+      setSafety(res.safety)
+      setPhase('idle')
+      return
+    }
+
+    const replies = bubbleTexts(res.bubbles, res.reply)
+    await sleep(pacing.typingMs(replies[0]) - (Date.now() - typingStart))
+    if (!alive.current) return
+    const turn: TurnView = {
+      user: message,
+      userNodeId: res.userNodeId,
+      replies,
+      shown: 1,
+      delta: res.delta,
+      reasonCodes: res.reasonCodes,
+      score: res.score,
+      patience: res.patience,
+      before: before.sessionId ? undefined : before,
+    }
+    const index = turns.length
+    // Tin đầu hiện cùng điểm mới, các tin sau mỗi tin một nhịp "đang gõ…", lý do hiện khi nhắn xong.
+    setTurns((prev) => [...prev, turn])
+    setPendingMessage(null)
+    setSession(stateOfTurn(res, before))
+    setLastDelta(res.delta)
+    for (let i = 1; i < replies.length; i++) {
+      await sleep(pacing.typingMs(replies[i]))
+      if (!alive.current) return
+      setTurns((prev) => prev.map((t, j) => (j === index ? { ...t, shown: i + 1 } : t)))
+    }
+    setPhase('idle')
+    if (res.status !== 'playing') setSecretWish(res.secretWish)
+  }
+
+  /** Lùi về ngay trước tin thứ `index` của người chơi để gõ câu khác. */
+  async function handleFork(index: number) {
+    const target = turns[index]
+    if (!target || busy || isPaused) return
+    setError(null)
+    if (!session.sessionId) {
+      if (!target.before) return
+      // Phiên không lưu: dùng lại token và trí nhớ của lúc đó (token cũ còn hợp lệ 24 giờ, server soát turnIndex).
+      setSession(target.before)
+      setTurns(turns.slice(0, index))
+      afterFork({ index, previous: sideOfTurn(target) }, target.user)
+      return
+    }
+    const sessionId = session.sessionId
+    setPhase('forking')
+    try {
+      let nodeId = target.userNodeId
+      if (!nodeId) {
+        // Server không gửi id nút ở lượt đó: đọc cây để tìm tin thứ index trên nhánh đang chọn.
+        const tree = await getRehearsalTree(sessionId)
+        nodeId = activePath(tree.nodes, tree.activeNodeId).filter((n) => n.role === 'user')[index]?.id
+      }
+      if (!nodeId) throw new Error('Không tìm thấy tin này trong phiên, tải lại trang rồi thử lại nhé.')
+      const tree = await forkRehearsal(sessionId, { nodeId })
+      if (!alive.current) return
+      const rebuilt = turnsFromTree(tree)
+      setSession(tree.state)
+      setOpening(rebuilt.opening || opening)
+      setTurns(rebuilt.turns.map(fullView))
+      afterFork({ index, previous: sideOfTurn(target), forkedNodeId: nodeId }, target.user)
+    } catch (err) {
+      if (alive.current) setError({ message: friendlyError(err), canReload: hasStatus(err, 409) })
+    } finally {
+      if (alive.current) setPhase('idle')
+    }
+  }
+
+  function afterFork(next: Fork, oldMessage: string) {
+    setFork(next)
+    setLastDelta(undefined)
+    setSecretWish(undefined)
+    setInput(oldMessage) // giữ câu cũ để sửa một chút, hoặc xoá đi gõ câu khác
+    requestAnimationFrame(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    })
+  }
+
+  /** 409 ở phiên có lưu (tab khác đã chơi tiếp): đọc lại nhánh đang chọn từ server. */
+  async function reloadSaved() {
+    if (!session.sessionId) return
+    setPhase('forking')
+    try {
+      const tree = await getRehearsalTree(session.sessionId)
+      if (!alive.current) return
+      const rebuilt = turnsFromTree(tree)
+      setSession(tree.state)
+      setOpening(rebuilt.opening || opening)
+      setTurns(rebuilt.turns.map(fullView))
+      setFork(null)
+      setError(null)
+    } catch (err) {
+      if (alive.current) setError({ message: friendlyError(err), canReload: true })
+    } finally {
+      if (alive.current) setPhase('idle')
+    }
+  }
+
+  function openComparison() {
+    if (!fork || !hasComparison) return
+    const local: BranchComparison = { previous: fork.previous, current: sideOfTurn(turns[fork.index]) }
+    const { sessionId } = session
+    const { forkedNodeId } = fork
+    // Phiên có lưu đọc hai nhánh từ cây trên server (đúng như đã lưu); đọc không ra thì dùng bản trên máy.
+    setLoadComparison(() => async () => {
+      if (!sessionId || !forkedNodeId) return local
+      return compareBranchesInTree(await getRehearsalTree(sessionId), forkedNodeId) ?? local
+    })
+  }
+
+  const subtitle =
+    session.mode === 'ranked' && session.patience !== null ? (
+      <>
+        <span aria-hidden="true">{fill(text.patience, { left: session.patience, max: PATIENCE.max })}</span>
+        <span className="sr-only">{`Kiên nhẫn còn ${session.patience} trên ${PATIENCE.max}`}</span>
+      </>
+    ) : (
+      fill(text.unlimitedTurns, { turns: session.turnIndex })
+    )
+
+  const lastTurn = turns.at(-1)
+  const isRevealing = busy || (lastTurn !== undefined && lastTurn.shown < lastTurn.replies.length)
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-[600px] flex-col bg-surface">
+      <header className="sticky top-0 z-10 flex flex-col gap-3 bg-surface px-4 pt-3 pb-3">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onBack} aria-label="Rời phòng tập" className={ICON_BUTTON}>
+            ←
+          </button>
+          <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-chip text-2xl ${mood.soft}`}>
+            {session.avatar || '🙂'}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="text-xl font-bold break-words text-ink">{session.partnerName}</h1>
+            <span className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}>
+              {mood.emoji} {mood.label}
+            </span>
+          </div>
+          {settingsButton}
+        </div>
+        <ForgivenessBar
+          turnsUsed={session.turnIndex}
+          score={session.score}
+          emotion={session.emotion}
+          delta={lastDelta}
+          deltaKey={turns.length}
+          subtitle={subtitle}
+        />
+        {hasComparison && (
+          <div className="flex items-center justify-between gap-2 rounded-card bg-surface-low px-4 py-1">
+            <span className="text-sm text-ink-muted">Bạn vừa thử một cách nói khác.</span>
+            <button type="button" onClick={openComparison} className={TEXT_BUTTON}>
+              So sánh hai nhánh
+            </button>
+          </div>
+        )}
+      </header>
+
+      <ol aria-label="Cuộc trò chuyện" className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+        {context.length > 0 && (
+          <>
+            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">Đoạn chat thật bạn đã nhập</li>
+            {context.map((m, i) => (
+              <ChatBubble key={`c${i}`} role={m.role} text={m.text} />
+            ))}
+            <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">Từ đây là phòng tập</li>
+          </>
+        )}
+        {opening && <ChatBubble role="partner" text={opening} />}
+        {turns.map((t, i) => {
+          const isDone = t.shown >= t.replies.length
+          return [
+            <ChatBubble
+              key={`u${i}`}
+              role="user"
+              text={t.user}
+              action={
+                (isSaved || t.before) && (
+                  <button
+                    type="button"
+                    onClick={() => void handleFork(i)}
+                    disabled={busy || isPaused}
+                    aria-label={`Thử câu khác thay cho: ${t.user}`}
+                    className="-mt-1 min-h-11 shrink-0 rounded-chip px-3 text-sm font-semibold whitespace-nowrap text-primary transition-colors enabled:hover:bg-primary-soft disabled:text-ink-muted pointer-fine:absolute pointer-fine:top-0 pointer-fine:right-full pointer-fine:mt-0 pointer-fine:mr-1 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 motion-safe:transition-opacity"
+                  >
+                    ↺ Thử câu khác
+                  </button>
+                )
+              }
+            />,
+            t.replies.length > 0 && (
+              <ChatBubble
+                key={`p${i}`}
+                role="partner"
+                text={t.replies.slice(0, t.shown).join('\n')}
+                reasons={isDone ? displayReasons({ reasonCodes: t.reasonCodes }, langs) : undefined}
+              />
+            ),
+          ]
+        })}
+        {pendingMessage !== null && <ChatBubble role="user" text={pendingMessage} seen />}
+        {phase === 'typing' && (
+          <ChatBubble role="partner" typing partnerName={session.partnerName} />
+        )}
+        {isOver && !isRevealing && (
+          <li>
+            <section
+              aria-labelledby="rehearsal-result"
+              className={`flex flex-col gap-2 rounded-card px-4 py-4 shadow-card ${session.status === 'won' ? 'bg-emotion-happy-soft' : 'bg-card'}`}
+            >
+              <h2 id="rehearsal-result" className="text-xl font-bold text-ink">
+                {session.status === 'won'
+                  ? `🎉 ${session.partnerName} đã nguôi rồi`
+                  : session.status === 'lost'
+                    ? `💔 Lần này ${session.partnerName} chưa nguôi`
+                    : 'Phiên tập đã tạm dừng'}
+              </h2>
+              {secretWish && (
+                <p className="text-base text-ink">
+                  <span className="font-semibold">Điều {session.partnerName} thầm mong:</span> {secretWish}
+                </p>
+              )}
+              <p className="text-sm text-ink-muted">Bấm "Thử câu khác" ở một tin bất kỳ để tập lại từ chỗ đó.</p>
+              <button type="button" onClick={onBack} className={`${SECONDARY_BUTTON} self-start`}>
+                Rời phòng tập
+              </button>
+            </section>
+          </li>
+        )}
+        <div ref={endRef} />
+      </ol>
+
+      {safety && (
+        <SafetyPanel
+          notice={safety}
+          onContinue={() => {
+            setSafety(null)
+            inputRef.current?.focus()
+          }}
+        />
+      )}
+
+      {error && (
+        <div role="alert" className="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-card bg-emotion-furious-soft px-4 py-3 text-sm font-semibold text-emotion-furious">
+          <span className="flex-1">😵 {error.message}</span>
+          {error.canReload && (
+            <button type="button" onClick={() => void reloadSaved()} className={TEXT_BUTTON}>
+              Tải lại phiên
+            </button>
+          )}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+        <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
+          <label htmlFor="rehearsal-input" className="sr-only">
+            Tin nhắn của bạn
+          </label>
+          <input
+            id="rehearsal-input"
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            maxLength={GAME.MAX_MESSAGE_LENGTH}
+            placeholder={isOver ? 'Phiên đã xong, thử câu khác ở một tin bên trên' : `Nhắn gì đó cho ${session.partnerName}…`}
+            autoComplete="off"
+            disabled={isPaused || isOver}
+            className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
+          />
+          <span className="self-end text-sm text-ink-muted" aria-hidden="true">
+            {input.length}/{GAME.MAX_MESSAGE_LENGTH}
+          </span>
+        </div>
+        <button
+          type="submit"
+          disabled={!canSend}
+          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-card shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+        >
+          Gửi
+        </button>
+      </form>
+
+      {loadComparison && (
+        <BranchDiffSheet partnerName={session.partnerName} chatLang={session.chatLang} load={loadComparison} onClose={() => setLoadComparison(null)} />
+      )}
+    </div>
+  )
+}

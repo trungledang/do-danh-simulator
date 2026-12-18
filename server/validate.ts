@@ -1,4 +1,4 @@
-import { GAME, type ChatLang, type ChatMessage, type Difficulty } from "../shared/contract";
+import { EMAIL_LIMITS, GAME, type ChatLang, type ChatMessage, type Difficulty } from "../shared/contract";
 
 export const MAX_HISTORY = 20;
 const MAX_HISTORY_TEXT = 1000;
@@ -42,6 +42,26 @@ export function parseMessage(v: unknown): Result<string> {
   if (text.length > GAME.MAX_MESSAGE_LENGTH)
     return fail(`Tin nhắn tối đa ${GAME.MAX_MESSAGE_LENGTH} ký tự`);
   return { ok: true, value: text };
+}
+
+// W3 email: thân thư dài hơn tin chat; tiêu đề tuỳ chọn (thiếu thì bị trừ điểm nhẹ, không phải lỗi).
+export function parseEmailBody(v: unknown): Result<string> {
+  if (typeof v !== "string") return fail("Thiếu nội dung thư");
+  const text = v.trim();
+  if (text.length === 0) return fail("Thư không được để trống");
+  if (text.length > EMAIL_LIMITS.body)
+    return fail(`Thân thư tối đa ${EMAIL_LIMITS.body} ký tự`);
+  return { ok: true, value: text };
+}
+
+/** undefined, null hoặc chuỗi rỗng = không có tiêu đề. */
+export function parseEmailSubject(v: unknown): Result<string | undefined> {
+  if (v === undefined || v === null) return { ok: true, value: undefined };
+  if (typeof v !== "string") return fail("Tiêu đề thư phải là chữ");
+  const text = v.trim();
+  if (text.length > EMAIL_LIMITS.subject)
+    return fail(`Tiêu đề thư tối đa ${EMAIL_LIMITS.subject} ký tự`);
+  return { ok: true, value: text === "" ? undefined : text };
 }
 
 export function parseHistory(v: unknown): Result<ChatMessage[]> {

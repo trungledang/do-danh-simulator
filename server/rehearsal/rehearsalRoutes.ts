@@ -4,6 +4,7 @@ import type {
   ChatLang,
   ChatMessage,
   DossierInput,
+  XRayHighlight,
   ReasonCode,
   RehearsalChannel,
   RehearsalDifficulty,
@@ -18,6 +19,7 @@ import type {
   ReplyBubble,
   Scenario,
 } from '../../shared/contract'
+import { EMAIL_LIMITS } from '../../shared/contract'
 import { emotionFromScore } from '../../shared/game'
 import { patienceFor, startScoreForReason } from '../../shared/rules'
 import { findScenario } from '../../shared/scenarios'
@@ -30,7 +32,7 @@ import type { Llm } from '../llm'
 import { getPersona, type PersonaProfile } from '../personas'
 import type { RateLimiter } from '../rateLimiter'
 import type { NewTurnNode, StoredDossier, TurnNode } from '../store'
-import { parseChatLang, parseMessage, parseScenarioId } from '../validate'
+import { parseChatLang, parseEmailBody, parseEmailSubject, parseMessage, parseScenarioId } from '../validate'
 import { buildCharacter, checkDossierInput, checkOpening, checkSeed, seedSummary } from './character'
 import { appendTurn, summarizedTurns, type Memory } from './memory'
 import { hashWindow, signToken, TOKEN_TTL_MS, verifyToken, type RehearsalTokenState } from './token'
@@ -46,7 +48,8 @@ const STALE = 'Phiên đã có lượt mới ở nơi khác, tải lại để x
 const BUSY = 'Tin trước đang được trả lời, chờ chút nhé'
 /** Cửa sổ dài nhất có thể: câu mở đầu + 11 lượt trước lần gộp đầu (xem memory.ts), chừa dư. */
 const MAX_MEMORY_MESSAGES = 25
-const MAX_MEMORY_TEXT = 1000
+/** W3: thân thư email dài nhất (chat chỉ tới 500 ký tự, thư trả lời tới 900). */
+const MAX_MEMORY_TEXT = EMAIL_LIMITS.body
 
 export interface RehearsalDeps {
   llm: Llm | TurnLlms
@@ -133,6 +136,7 @@ interface LoadedSession {
 const toMessage = (n: TurnNode): ChatMessage => ({ role: n.role, text: n.payload.text })
 
 const toNode = (n: TurnNode): RehearsalNode => {
+  const { subject, xray } = n.payload
   const node: RehearsalNode = {
     id: n.id,
     parentId: n.parentNodeId,
@@ -145,6 +149,8 @@ const toNode = (n: TurnNode): RehearsalNode => {
     reasonCodes: n.reasonCodes as ReasonCode[],
   }
   if (n.payload.bubbles) node.bubbles = n.payload.bubbles as ReplyBubble[]
+  if (typeof subject === 'string') node.subject = subject
+  if (Array.isArray(xray)) node.xray = xray as XRayHighlight[]
   return node
 }
 
@@ -376,10 +382,16 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
 
   router.post('/turn', async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>
-    const message = parseMessage(body.message)
-    if (!message.ok) return sendError(res, 400, message.error)
+    // Thiếu hay rỗng thì báo ngay như W1; giới hạn độ dài theo kênh (chat 500, thư 3000) kiểm sau khi biết kênh.
+    const pre = parseMessage(body.message)
+    if (!pre.ok && (typeof body.message !== 'string' || body.message.trim() === '')) return sendError(res, 400, pre.error)
     const session = load(req, res)
     if (!session) return
+    const isEmail = session.channel === 'email'
+    const message = isEmail ? parseEmailBody(body.message) : parseMessage(body.message)
+    if (!message.ok) return sendError(res, 400, message.error)
+    const subjectInput = isEmail ? parseEmailSubject(body.subject) : ({ ok: true, value: undefined } as const)
+    if (!subjectInput.ok) return sendError(res, 400, subjectInput.error)
     if (session.status !== 'playing') return sendError(res, 409, SESSION_GONE)
     if (body.turnIndex !== session.turnIndex) return sendError(res, 409, STALE)
     const lockKey = session.sessionId ?? `token:${hashWindow(session.memory.window)}:${session.turnIndex}`
@@ -404,8 +416,10 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
           patience: session.patience,
           secretWishClaimed: session.secretWishClaimed,
           rollingSummary: session.memory.summary ?? undefined,
+          channel: session.channel,
         },
         message.value,
+        { subject: subjectInput.value },
       )
       if (!result) {
         entitlements.refund(subject, 'turns') // AI lỗi không trừ lượt (blueprint ca 14)
@@ -449,11 +463,18 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
         const saved = account.store.appendRehearsalTurn(
           session.sessionId,
           session.activeNodeId,
-          { ...common, role: 'user', payload: { text: message.value }, reasonCodes: [], delta: 0, rollingSummary: null },
+          {
+            ...common,
+            role: 'user',
+            payload: isEmail ? { text: message.value, ...(subjectInput.value ? { subject: subjectInput.value } : {}), xray: result.xray ?? [] } : { text: message.value },
+            reasonCodes: [],
+            delta: 0,
+            rollingSummary: null,
+          },
           {
             ...common,
             role: 'partner',
-            payload: { text: result.reply, bubbles: result.bubbles },
+            payload: isEmail && result.replySubject ? { text: result.reply, bubbles: result.bubbles, subject: result.replySubject } : { text: result.reply, bubbles: result.bubbles },
             reasonCodes: [...outcome.reasonCodes],
             delta: outcome.delta,
             rollingSummary: memory.summary !== session.memory.summary ? memory.summary : null,
@@ -477,6 +498,10 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
         delta: outcome.delta,
         reasonCodes: [...outcome.reasonCodes],
         ...extra,
+      }
+      if (isEmail) {
+        response.xray = result.xray ?? []
+        if (result.replySubject) response.replySubject = result.replySubject
       }
       if (outcome.status !== 'playing' && session.cast.secretWish) response.secretWish = session.cast.secretWish
       res.json(response)

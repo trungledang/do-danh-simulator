@@ -334,9 +334,11 @@ describe('RehearsalScreen', () => {
       turnMock.mockResolvedValue(letter())
       setupEmail()
       await write('Em xin lỗi chuyện tối qua', 'Em xin lỗi vì tối qua về muộn mà không báo.{Enter}{Enter}Nhưng mà anh cũng có lỗi vì không nhắc em.')
-      const mine = await screen.findByRole('article', { name: 'Thư của bạn: Em xin lỗi chuyện tối qua' })
-      // thư của mình hiện ngay khi gửi, phần soi câu tới cùng câu trả lời: chờ tới đó (máy chậm thì chưa kịp)
-      await vi.waitFor(() => expect(mine).toHaveTextContent('Đỏ: dễ gây phật ý'))
+      // thư của mình hiện ngay khi gửi, phần soi câu tới cùng câu trả lời. Thẻ thư được vẽ lại khi soi câu tới,
+      // nên phải tìm lại thẻ mỗi lần chờ: giữ thẻ cũ thì máy chậm sẽ chờ trên một nút đã bị gỡ khỏi trang.
+      const myLetter = () => screen.getByRole('article', { name: 'Thư của bạn: Em xin lỗi chuyện tối qua' })
+      await vi.waitFor(() => expect(myLetter()).toHaveTextContent('Đỏ: dễ gây phật ý'))
+      const mine = myLetter()
       await userEvent.click(within(mine).getByRole('button', { name: /^Đỏ, đổ lỗi cho người kia: Nhưng mà anh cũng có lỗi/ }))
       const sheet = screen.getByRole('dialog', { name: 'Soi câu này' })
       expect(sheet).toHaveTextContent('Lần sau em tự đặt nhắc.')

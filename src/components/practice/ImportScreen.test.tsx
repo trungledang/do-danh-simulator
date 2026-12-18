@@ -143,6 +143,14 @@ describe('ImportScreen', () => {
     expect(await screen.findByRole('dialog', { name: 'AI đọc được gì?' })).toBeInTheDocument()
   })
 
+  it('429 hết lượt đọc ảnh (kèm fallback) cũng mở ô dán chữ', async () => {
+    vi.mocked(importScreenshot).mockRejectedValue(new ApiRequestError(429, 'Hết lượt đọc ảnh', { fallback: 'paste', retryAfterSeconds: 3600 }))
+    setup()
+    await pickAndMask()
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi ảnh đã che' }))
+    expect(await screen.findByLabelText('Đoạn chat')).toBeInTheDocument()
+  })
+
   it('dán chữ là lựa chọn luôn có sẵn', async () => {
     setup()
     await userEvent.click(screen.getByRole('button', { name: 'Dán chữ đoạn chat thay vì ảnh' }))

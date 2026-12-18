@@ -266,8 +266,8 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
   const subtitle =
     session.mode === 'ranked' && session.patience !== null ? (
       <>
-        <span aria-hidden="true">{fill(text.patience, { left: session.patience, max: PATIENCE.max })}</span>
-        <span className="sr-only">{`Kiên nhẫn còn ${session.patience} trên ${PATIENCE.max}`}</span>
+        <span aria-hidden="true">{fill(text.patience, { left: session.patience, max: session.patienceMax ?? PATIENCE.max })}</span>
+        <span className="sr-only">{`Kiên nhẫn còn ${session.patience} trên ${session.patienceMax ?? PATIENCE.max}`}</span>
       </>
     ) : (
       fill(text.unlimitedTurns, { turns: session.turnIndex })

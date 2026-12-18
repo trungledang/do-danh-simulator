@@ -23,6 +23,8 @@ export function presendJsonSchema(goalType: GoalType) {
 export function cleanContext(s: string): string {
   return s
     .normalize('NFC')
+    // Cố ý khớp ký tự điều khiển: đây chính là bước lọc chúng khỏi dữ liệu người dùng trước khi vào prompt.
+    // oxlint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
     .replace(/[`#]/g, '')
     .replace(/<{2,}|>{2,}/g, '')

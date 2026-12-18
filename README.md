@@ -121,12 +121,27 @@ npm run dev              # web http://localhost:5173 · api http://localhost:300
 - Server web phải trả `index.html` cho mọi địa chỉ không phải `/api`.
 - Dữ liệu người chơi nằm ở `data/app.db`. Mỗi lần nâng cấp cấu trúc, server để lại một bản sao `.bak` cạnh đó: bản sao vẫn còn tài khoản đã xoá sau này, nên xoá nó khi bản mới đã chạy ổn.
 
+## V3: Phòng tập trước khi nhắn thật
+
+Từ V3, ngoài game 10 lượt còn có **phòng tập** để thử trước khi nhắn người thật:
+- **Người quen (hồ sơ):** tạo nhân vật từ một dòng mô tả hoặc ảnh chụp đoạn chat (làm mờ trên trình duyệt, đổi vai nếu nhận nhầm).
+- **Rẽ nhánh:** "Thử câu khác" ở bất kỳ tin nào, so sánh hai nhánh điểm và lý do.
+- **Thư (email):** chấm riêng cho thư, soi từng câu đỏ/vàng/xanh. **Kiểm tra trước khi gửi:** dán bản nháp, xem tác động và 2 bản sửa giữ giọng mình.
+- **Phòng phân tích tâm lý:** phân tích từng câu sau trận (Lewicki, Gottman, Voss, IRP, NVC, thể diện Việt), thẻ chiêu 30 giây, sổ tay.
+- **Sáng/tối, kiểu chat Zalo, giao diện VI/EN**, lịch sử tập trên máy tự xoá theo giờ, nút **Xoá khẩn cấp**, chế độ không lưu (0 dòng trong DB).
+
+Kết quả kiểm thử và chỗ còn cần AI thật: [docs/scorecard.md](docs/scorecard.md), 25 ca đối kháng: [docs/adversarial.md](docs/adversarial.md).
+
+---
+
 ## Test
 ```bash
 npm run check   # lint + typecheck + unit/API test (không cần API key)
 npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
+npm run adversarial  # 25 ca đối kháng của V3, in X/25
+npm run eval:live    # các ca cần AI thật (cần GEMINI_API_KEY hoặc GROQ_API_KEY)
 ```
-- **~400 test** unit, API và component (Vitest + Supertest). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
+- **~1.400 test** unit, API và component (Vitest + Supertest), **59 test e2e** (gồm 56 ảnh chụp 390×844 và 1280×800, sáng/tối, VI/EN). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
 - Luật điểm được test kỹ ở các biên: 99+1, sàn 0, lượt thứ 10, JSON hỏng, AI cố ghi `delta: 999`, bí mật không lộ ra API.
 - GitHub Actions chạy lint, typecheck, test và e2e trên mỗi PR. `main` đã được bảo vệ: phải qua PR và CI xanh mới merge được.
 

@@ -81,7 +81,7 @@ export function createApp(deps: AppDeps) {
   app.use((req, res, next) => {
     if (req.path === SCREENSHOT_PATH) return next()
     if (req.path === AUTOPSY_PATH) return autopsyJson(req, res, next)
-    return req.path === REHEARSAL_TURN_PATH ? rehearsalTurnJson(req, res, next) : json(req, res, next)
+    return req.path === REHEARSAL_TURN_PATH || req.path === '/api/rehearsal/hint' ? rehearsalTurnJson(req, res, next) : json(req, res, next)
   })
 
   app.get('/api/health', (_req, res) => {

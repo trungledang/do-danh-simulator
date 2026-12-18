@@ -86,6 +86,8 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 
 ## Phiên tập v3 (W1, F46)
 
+`POST /api/rehearsal/hint` nhận `RehearsalHintRequest` gồm `turnIndex` và `sessionId` hoặc `token` + `memory` như lượt tập. Trả `HintResponse` cho nhánh đang chọn. Không đổi điểm, không ghi lượt, chỉ giới hạn theo phút như /api/hint. Lỗi 400/401/404 khi không đọc được phiên, 409 khi hết phiên hoặc sai lượt, 429 khi quá nhanh, 502 khi AI lỗi.
+
 | Method | Path | Body | 200/201 | Lỗi riêng |
 |---|---|---|---|---|
 | POST | `/api/rehearsal/sessions` | `RehearsalStartRequest` | 201 `RehearsalState` (có `opening`) | 400 giá trị lạ · 403 chưa mở chế độ Tự do · 404 kịch bản lạ |

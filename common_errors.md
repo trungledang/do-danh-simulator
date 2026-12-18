@@ -90,3 +90,6 @@ Phải thử generateContent bằng prompt thật trước khi đưa vào chuỗ
 
 ## Ảnh trả 400/401 chỉ ở ca 16
 Ca 16 cố ý dùng khóa sai. Với khóa thật, Scout trả 404 và không có trong danh sách. Dùng ca 15 để kiểm tra OCR và vai, chỉ bật Groq Vision khi có GROQ_VISION_MODEL.
+
+## Phòng tập không có Quân sư cho người quen
+/api/hint cũ chỉ tìm kịch bản mẫu. Dùng /api/rehearsal/hint kiểm phiên bằng token và trí nhớ hoặc đọc nhánh đã lưu.

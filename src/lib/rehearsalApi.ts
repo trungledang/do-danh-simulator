@@ -4,6 +4,8 @@ import type {
   DossierInput,
   DossierListResponse,
   DossierResponse,
+  HintResponse,
+  RehearsalHintRequest,
   ImportResponse,
   ImportScreenshotRequest,
   ImportTextRequest,
@@ -22,6 +24,7 @@ import { request } from './http'
 const id = (value: string) => encodeURIComponent(value)
 
 export const startRehearsal = (req: RehearsalStartRequest) => request<RehearsalState>('/api/rehearsal/sessions', req)
+export const postRehearsalHint = (req: RehearsalHintRequest) => request<HintResponse>('/api/rehearsal/hint', req)
 export const postRehearsalTurn = (req: RehearsalTurnRequest) => request<RehearsalTurnResponse>('/api/rehearsal/turn', req)
 export const getRehearsalTree = (sessionId: string) => request<RehearsalTreeResponse>(`/api/rehearsal/sessions/${id(sessionId)}`)
 export const forkRehearsal = (sessionId: string, req: RehearsalForkRequest) =>

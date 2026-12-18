@@ -90,6 +90,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F46/F53 Quân sư lấy đúng nhánh, kể cả hồ sơ và email.
 
+- [x] F64 Giữ tương phản lựa chọn khi hover và focus.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

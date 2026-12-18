@@ -152,6 +152,17 @@ for (const viewport of VIEWPORTS) {
           await checkLayout(page, theme, lang)
           // Bản gieo sẵn (seedLocalState) phải đúng là thứ app ghi và đọc lại
           expect(await readSavedSettings(page)).toEqual(parseSettings({ ...BASE, theme, uiLang: lang }))
+          const selected = settings.getByRole('group', { name: uiText(lang).settings.theme.label }).locator('input:checked + span')
+          await selected.hover()
+          await expect.poll(() => selected.evaluate((el) => {
+            const style = el.ownerDocument.defaultView!.getComputedStyle(el)
+            const lum = (rgb: string) => (rgb.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, v, i) => {
+              const n = Number(v) / 255
+              return sum + [0.2126, 0.7152, 0.0722][i] * (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)
+            }, 0)
+            const a = lum(style.color), b = lum(style.backgroundColor)
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+          })).toBeGreaterThanOrEqual(4.5)
           await shoot(page, info, 'settings', theme, lang)
 
           await settings.getByRole('button', { name: uiText(lang).settings.close }).click()

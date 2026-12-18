@@ -93,3 +93,6 @@ Ca 16 cố ý dùng khóa sai. Với khóa thật, Scout trả 404 và không c�
 
 ## Phòng tập không có Quân sư cho người quen
 /api/hint cũ chỉ tìm kịch bản mẫu. Dùng /api/rehearsal/hint kiểm phiên bằng token và trí nhớ hoặc đọc nhánh đã lưu.
+
+## Nút Tối mất chữ khi rê chuột
+Hover nền nhạt từng đè nền đã chọn. Đặt cả nền và chữ ở peer-checked:hover, đo tương phản trong Chromium.

@@ -89,3 +89,4 @@
 | 2026-12-19 | F50/F69 7A: Gemini 3.1 Flash Lite rồi 3 Flash Preview. Groq Vision chỉ bật khi chỉ định model. | PNG 920×704 giả lập qua inlineData và responseJsonSchema trên v1beta thành công lần lượt 2682 và 6451 ms. Scout trả 404 sau 269 ms với khóa hợp lệ. Không đổi hợp đồng ảnh |
 | 2026-12-19 | F46/F53 Gợi ý trong phiên dùng cùng hạn mức theo phút như /api/hint. | Người tập có thể hỏi trước khi viết, không gửi nháp, không tiêu hao điểm hay kiên nhẫn. Chỉ điền khi chọn dùng. |
 | 2026-12-19 | F40/F49/F55 Trang chọn đặt tạo nhanh và nhập ảnh trước mẫu. | V3 mặc định cả bốn tổ hợp ngôn ngữ và kênh, chỉ chat VI có tuỳ chọn ván 10 lượt. Đổi ngôn ngữ hay kênh sẽ bỏ chọn ván cũ. |
+| 2026-12-19 | F43 Phòng tập chỉ thưởng ý mới, không phạt thêm cho việc nhắc ranh giới lịch sự. Giữ luật cổ điển. | Trong một phiên Gemini 3.1 Flash Lite trước sửa, gửi cùng tin 5 lần cho Mẹ khiến điểm tăng từ 30 lên 93 dù có REPEAT. Phạm vi nhận diện là 3 tin gần nhất và tín hiệu AI. |

@@ -286,3 +286,27 @@ it('coi nhẹ kèm hỗn không được cộng nhận lỗi, từng dấu hiệ
     expect(out.reasonCodes.includes('RESPONSIBILITY_HIGH')).toBe(responsibility === 2)
   }
 })
+
+describe('V3 chỉ thưởng đóng góp mới', () => {
+  it.each(['ranked', 'unlimited'] as const)('tin lặp không tích điểm, gia hạn hay ăn thưởng bí mật ở %s', (mode) => {
+    const out = resolveTurn(apology(
+      { responsibility: 2, empathy: 2, repair: 2, respect: 1, secretWish: true },
+      { mode, patience: 8, score: 97, codeChecks: { isRepeat: true } },
+    ))
+    expect(out.delta).toBeLessThanOrEqual(0)
+    expect(out.status).toBe('playing')
+    expect(out.secretWishClaimed).toBe(false)
+    expect(out.reasonCodes).toEqual(['REPEAT'])
+    if (mode === 'ranked') expect(out.patience).toBe(6)
+  })
+})
+
+it('nhắc lại giới hạn lịch sự không mất điểm, cũng không lấy điểm từ tiêu đề hoặc lời hứa', () => {
+  const input = talk(
+    { repeat: true, tacticalEmpathy: 2, clearBoundaryOrNeed: 2, collaborativeQuestion: 2, faceSaving: 1, secretWish: true },
+    { mode: 'ranked', channel: 'email', patience: 3, codeChecks: { subject: 'clear' } },
+  )
+  expect(resolveTurn(input)).toMatchObject({ delta: 0, patience: 2, reasonCodes: ['REPEAT'], secretWishClaimed: false })
+  expect(resolveTurn({ ...input, channel: 'chat', codeChecks: {} })).toMatchObject({ delta: 0, reasonCodes: ['REPEAT'] })
+  expect(resolveTurn(apology({ repeat: true, empathy: 2, repair: 2 }, { mode: 'ranked', channel: 'email', codeChecks: { subject: 'clear' } })).delta).toBeLessThan(0)
+})

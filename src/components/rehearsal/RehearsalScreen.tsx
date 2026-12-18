@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
+import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type PlaybookCard, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
 import { PATIENCE } from '../../../shared/rules'
 import { fill, labText, practiceText, type UiLang } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
@@ -26,8 +26,11 @@ import { isMotionReduced } from '../../lib/useSettings'
 import BlockedComposer from '../BlockedComposer'
 import ChatBubble from '../ChatBubble'
 import ForgivenessBar from '../ForgivenessBar'
+import ConfirmDialog from '../ConfirmDialog'
 import AutopsySheet from '../lab/AutopsySheet'
 import LabToolsSheet from '../lab/LabToolsSheet'
+import PlaybookSheet from '../lab/PlaybookSheet'
+import PlaybookTip from '../lab/PlaybookTip'
 import SafetyPanel from '../SafetyPanel'
 import BranchDiffSheet from './BranchDiffSheet'
 import EmailCard from './EmailCard'
@@ -55,6 +58,10 @@ interface Props {
   isLoggedIn?: boolean
   /** W4: ngôn ngữ giao diện của phòng phân tích tâm lý */
   uiLang?: UiLang
+  /** W4: phiên mở từ "Thử áp dụng" của một thẻ chiêu: hiện mẹo trên ô nhập */
+  tip?: PlaybookCard
+  /** W4: "Thử áp dụng" một thẻ khác ngay trong phòng tập (App mở phiên mới); ném lỗi thì màn báo lỗi */
+  onTryCard?: (card: PlaybookCard) => Promise<void>
 }
 
 /** Lượt trên màn: thêm số bong bóng đã hiện và trạng thái phiên NGAY TRƯỚC lượt (để phiên không lưu tự rẽ nhánh). */
@@ -95,6 +102,8 @@ export default function RehearsalScreen({
   pacing = REAL_PACING,
   isLoggedIn = false,
   uiLang: uiLangProp,
+  tip,
+  onTryCard,
 }: Props) {
   const contextLang = useUiLang()
   const uiLang = uiLangProp ?? contextLang
@@ -117,6 +126,9 @@ export default function RehearsalScreen({
   /** W4: công cụ tập và phân tích sau trận mở trong Sheet */
   const [isToolsOpen, setIsToolsOpen] = useState(false)
   const [autopsyRequest, setAutopsyRequest] = useState<AutopsyRequest | null>(null)
+  const [isPlaybookOpen, setIsPlaybookOpen] = useState(false)
+  const [cardToConfirm, setCardToConfirm] = useState<PlaybookCard | null>(null)
+  const [isTipVisible, setIsTipVisible] = useState(tip !== undefined)
   const inputRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [focusRequest, setFocusRequest] = useState(0)
@@ -310,6 +322,28 @@ export default function RehearsalScreen({
   function openAutopsy() {
     setIsToolsOpen(false)
     setAutopsyRequest(buildAutopsyRequest(session, turns))
+  }
+
+  /** Thẻ chiêu mở trong phòng tập: đang tập dở thì hỏi lại trước khi sang phiên mới. */
+  async function handleTryCard(card: PlaybookCard) {
+    if (!onTryCard) return
+    if (turns.length > 0 && !isOver) {
+      setIsPlaybookOpen(false)
+      setCardToConfirm(card)
+      return
+    }
+    await onTryCard(card) // lỗi để PlaybookSheet báo
+  }
+
+  async function confirmTryCard() {
+    const card = cardToConfirm
+    setCardToConfirm(null)
+    if (!card || !onTryCard) return
+    try {
+      await onTryCard(card)
+    } catch (err) {
+      if (alive.current) setError({ message: friendlyError(err), canReload: false })
+    }
   }
 
   const patienceMax = session.patienceMax ?? (isEmail ? EMAIL_LIMITS.maxTurns : PATIENCE.max)
@@ -538,6 +572,8 @@ export default function RehearsalScreen({
         </div>
       )}
 
+      {tip && isTipVisible && !isOver && <PlaybookTip card={tip} uiLang={uiLang} onDismiss={() => setIsTipVisible(false)} />}
+
       {isBlocked ? (
         <BlockedComposer />
       ) : isEmail ? (
@@ -584,7 +620,32 @@ export default function RehearsalScreen({
         </form>
       )}
 
-      {isToolsOpen && <LabToolsSheet uiLang={uiLang} canAnalyze={canAnalyze} onAnalyze={openAutopsy} onClose={() => setIsToolsOpen(false)} />}
+      {isToolsOpen && (
+        <LabToolsSheet
+          uiLang={uiLang}
+          canAnalyze={canAnalyze}
+          onAnalyze={openAutopsy}
+          onOpenPlaybook={
+            onTryCard &&
+            (() => {
+              setIsToolsOpen(false)
+              setIsPlaybookOpen(true)
+            })
+          }
+          onClose={() => setIsToolsOpen(false)}
+        />
+      )}
+      {isPlaybookOpen && <PlaybookSheet uiLang={uiLang} isLoggedIn={isLoggedIn} onTry={handleTryCard} onClose={() => setIsPlaybookOpen(false)} />}
+      {cardToConfirm && (
+        <ConfirmDialog
+          title={lab.playbook.leaveTitle}
+          description={isSaved ? lab.playbook.leaveSaved : lab.playbook.leaveUnsaved}
+          confirmLabel={lab.playbook.leaveConfirm}
+          cancelLabel={lab.playbook.leaveCancel}
+          onConfirm={() => void confirmTryCard()}
+          onCancel={() => setCardToConfirm(null)}
+        />
+      )}
       {autopsyRequest && (
         <AutopsySheet request={autopsyRequest} uiLang={uiLang} isLoggedIn={isLoggedIn} dossierId={session.dossierId} onClose={() => setAutopsyRequest(null)} />
       )}

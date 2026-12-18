@@ -2,13 +2,14 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Me, SavedGame, Scenario } from '../shared/contract'
+import type { Me, RehearsalState, SavedGame, Scenario } from '../shared/contract'
 import { DEFAULT_SETTINGS } from '../shared/settings'
 import { computeStats } from '../shared/stats'
 import App from './App'
 import { getCurrentGame, getMe, getScenarios, getSettings, getStats, login, logout, postTurn, register, saveSettings, startGame } from './lib/api'
 import { ApiRequestError } from './lib/apiError'
 import { hasChosenGuest, rememberGuest } from './lib/guestChoice'
+import { draftDossier, getRehearsalTree, listDossiers, postRehearsalTurn, startRehearsal } from './lib/rehearsalApi'
 
 const scenario: Scenario = {
   id: 's1',
@@ -20,6 +21,7 @@ const scenario: Scenario = {
   opening: 'Con ra đây.',
 }
 vi.mock('./lib/api')
+vi.mock('./lib/rehearsalApi')
 const won = {
   reply: 'Thôi được rồi, mẹ tha.',
   delta: 30,
@@ -416,5 +418,99 @@ describe('hướng dẫn ván đầu', () => {
     await pickMom()
     await sayTo('Con xin lỗi mẹ')
     expect(guide()).not.toBeInTheDocument()
+  })
+})
+
+describe('phòng tập với người thật (v3.0 W2)', () => {
+  const goBrowser = (delta: 1 | -1) =>
+    act(async () => {
+      const arrived = new Promise((r) => window.addEventListener('popstate', r, { once: true }))
+      history.go(delta)
+      await arrived
+    })
+  const saved: RehearsalState = {
+    sessionId: 's1',
+    scenarioId: 'dossier',
+    dossierId: 'd1',
+    partnerName: 'Lan',
+    avatar: '🌸',
+    chatLang: 'vi',
+    mode: 'ranked',
+    goalType: 'apology',
+    difficulty: 'medium',
+    score: 30,
+    emotion: 'angry',
+    patience: 10,
+    turnIndex: 0,
+    status: 'playing',
+    isEphemeral: false,
+    opening: 'Có gì thì nói đi.',
+  }
+
+  it('khách: màn chọn có "Tập với người thật" (không có người quen), mở tạo nhanh có địa chỉ riêng, Back về màn chọn', async () => {
+    rememberGuest()
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Tập với người thật' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /người quen của bạn/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /tạo nhanh bằng một câu/i }))
+    expect(location.pathname).toBe('/practice/quick')
+    expect(screen.getByRole('heading', { name: 'Tạo nhanh bằng một câu' })).toBeInTheDocument()
+    await goBrowser(-1)
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /nhập ảnh chụp đoạn chat/i }))
+    expect(location.pathname).toBe('/practice/import')
+  })
+
+  it('đã đăng nhập: người quen → tập với Lan → địa chỉ có id phiên; Back về danh sách', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(listDossiers).mockResolvedValue({
+      dossiers: [{ id: 'd1', name: 'Lan', likes: [], dislikes: [], commStyle: 'mixed', reasonDifficulty: 'medium', hideSecretWish: false, chatLang: 'vi', hasSecretWish: false, createdAt: 1, updatedAt: 1 }],
+    })
+    vi.mocked(startRehearsal).mockResolvedValue(saved)
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /người quen của bạn/i }))
+    expect(location.pathname).toBe('/people')
+    await userEvent.click(await screen.findByRole('button', { name: 'Tập với Lan' }))
+    expect(await screen.findByText('Có gì thì nói đi.')).toBeInTheDocument()
+    expect(location.pathname).toBe('/practice/session/s1')
+    await goBrowser(-1)
+    expect(await screen.findByRole('heading', { name: 'Người quen của bạn' })).toBeInTheDocument()
+  })
+
+  it('tải lại phiên có lưu: đọc nhánh đang chọn từ server', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: me, accountsEnabled: true })
+    vi.mocked(getRehearsalTree).mockResolvedValue({
+      state: { ...saved, turnIndex: 1, opening: undefined },
+      nodes: [
+        { id: 'o', parentId: null, role: 'partner', turnIndex: 0, text: 'Có gì thì nói đi.', delta: 0, score: 30, patience: 10, reasonCodes: [] },
+        { id: 'u1', parentId: 'o', role: 'user', turnIndex: 1, text: 'Mình xin lỗi', delta: 0, score: 49, patience: 10, reasonCodes: [] },
+        { id: 'p1', parentId: 'u1', role: 'partner', turnIndex: 1, text: 'Thôi được.', delta: 19, score: 49, patience: 10, reasonCodes: [] },
+      ],
+      activeNodeId: 'p1',
+    })
+    history.replaceState(null, '', '/practice/session/s1')
+    render(<App />)
+    expect(await screen.findByText('Thôi được.')).toBeInTheDocument()
+    expect(screen.getByText('Mình xin lỗi')).toBeInTheDocument()
+    expect(getRehearsalTree).toHaveBeenCalledWith('s1')
+  })
+
+  it('phiên không lưu đã có lượt: rời màn thì hỏi lại', async () => {
+    rememberGuest()
+    vi.mocked(startRehearsal).mockResolvedValue({ ...saved, sessionId: undefined, token: 't0', memory: [], isEphemeral: true })
+    vi.mocked(postRehearsalTurn).mockResolvedValue({ ...saved, sessionId: undefined, token: 't1', memory: [], isEphemeral: true, reply: 'Ừ.', bubbles: [], delta: 5, score: 35, turnIndex: 1, reasonCodes: [] })
+    vi.mocked(draftDossier).mockResolvedValue({ draft: { name: 'Lan', likes: [], dislikes: [], commStyle: 'mixed', reasonDifficulty: 'medium', hideSecretWish: false, chatLang: 'vi' }, opening: 'Có gì thì nói đi.' })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /tạo nhanh bằng một câu/i }))
+    await userEvent.type(screen.getByLabelText('Bạn muốn tập nói chuyện với ai?'), 'Lan, giận vì mình trả lời muộn')
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo nhân vật' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu tập' }))
+    expect(location.pathname).toBe('/practice/session')
+    await sayTo('Mình xin lỗi')
+    expect(await screen.findByText('Ừ.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Rời phòng tập' }))
+    expect(screen.getByRole('dialog', { name: 'Bỏ phiên tập này?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ phiên tập' }))
+    expect(await screen.findByRole('heading', { name: 'Chọn kịch bản' })).toBeInTheDocument()
   })
 })

@@ -14,6 +14,11 @@ const ROUTES: Route[] = [
   { name: 'auth', mode: 'register' },
   { name: 'auth', mode: 'forgot' },
   { name: 'chat', scenarioId: 'me-diem-thap' },
+  { name: 'quick' },
+  { name: 'import' },
+  { name: 'people' },
+  { name: 'rehearsal' },
+  { name: 'rehearsal', sessionId: 'a1b2-c3' },
 ]
 
 it('mỗi màn một địa chỉ riêng, đọc ngược lại ra đúng màn', () => {
@@ -21,7 +26,7 @@ it('mỗi màn một địa chỉ riêng, đọc ngược lại ra đúng màn',
   expect(new Set(ROUTES.map(toPath)).size).toBe(ROUTES.length)
 })
 
-it.each(['/khong-co', '/play/', '/play/a/b', '/constructor', '/play/%3Cscript%3E'])('địa chỉ lạ %s về màn chọn', (path) => {
+it.each(['/khong-co', '/play/', '/play/a/b', '/constructor', '/play/%3Cscript%3E', '/practice/session/a/b', '/practice/session/%3Cx%3E'])('địa chỉ lạ %s về màn chọn', (path) => {
   expect(parsePath(path)).toEqual({ name: 'pick' })
 })
 

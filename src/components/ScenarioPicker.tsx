@@ -21,6 +21,8 @@ interface Props {
   defaultLevel?: Difficulty | null;
   /** ván đang dở, nằm trên danh sách */
   resumeCard?: ReactNode;
+  /** v3.0 W2: lối vào phòng tập với người thật, nằm dưới danh sách kịch bản */
+  practiceSection?: ReactNode;
 }
 
 type State =
@@ -34,6 +36,7 @@ export default function ScenarioPicker({
   settingsButton,
   defaultLevel = null,
   resumeCard,
+  practiceSection,
 }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
@@ -183,6 +186,8 @@ export default function ScenarioPicker({
           </ul>
         )}
       </section>
+
+      {practiceSection}
     </div>
   );
 }

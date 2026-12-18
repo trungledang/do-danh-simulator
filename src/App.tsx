@@ -25,13 +25,16 @@ import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
 import { readLocal, removeLocal, writeLocal } from './lib/localStore'
+import { panicClear } from './lib/panicClear'
 import { privacyVault } from './lib/privacyVault'
+import { uiText } from './i18n'
 import { UiLangContext } from './lib/uiLang'
 import { useSettings } from './lib/useSettings'
 import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
 import { turnsFromTree } from './lib/rehearsalTree'
 
 const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
+const NOTICE_MS = 5000
 
 // Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
 type Screen =
@@ -68,12 +71,15 @@ function App() {
   const [currentGame, setCurrentGame] = useState<SavedGame | null>(null)
   const [scenarioToConfirm, setScenarioToConfirm] = useState<Scenario | null>(null)
   const [alert, setAlert] = useState('')
-  const { settings, changeSettings, hasSaveError } = useSettings(user)
+  const { settings, changeSettings, resetLocalSettings, hasSaveError } = useSettings(user)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [needsTutorial, setNeedsTutorial] = useState(() => readLocal(TUTORIAL_SEEN_KEY) === null)
   /** W4 (F65): số phiên tập lưu trên máy (kho riêng tư) và tấm đọc lại */
   const [localHistoryCount, setLocalHistoryCount] = useState(0)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+  /** W4 (F65): hộp xác nhận Panic Clear, và dòng báo đã xoá */
+  const [isConfirmingPanic, setIsConfirmingPanic] = useState(false)
+  const [notice, setNotice] = useState('')
 
   const [isLeavingGame, setIsLeavingGame] = useState(false)
   const hasUnsavedGame = useRef(false) // khách đã nhắn ít nhất một tin
@@ -85,6 +91,7 @@ function App() {
   function open(next: Screen, isReplacing = false) {
     addressVersion.current++
     setAlert('')
+    setNotice('')
     setScenarioToConfirm(null)
     setIsSettingsOpen(false)
     setIsHistoryOpen(false)
@@ -196,6 +203,37 @@ function App() {
       isStale = true
     }
   }, [isPicking, ttlHours])
+
+  // Dòng "đã xoá sạch" tự ẩn sau vài giây.
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  /**
+   * W4 (F65) Panic Clear: về màn đầu trước (gỡ màn tập và mọi trạng thái tập trong bộ nhớ), rồi xoá kho IndexedDB
+   * và các khoá `do-danh:` trên máy. Phiên đăng nhập là cookie httpOnly của server, không phải dữ liệu tập trên
+   * máy, nên giữ nguyên (muốn rời hẳn thì đăng xuất, hộp xác nhận nói rõ điều này).
+   */
+  async function handlePanicClear() {
+    const privacy = uiText(settings.uiLang).privacy
+    setIsConfirmingPanic(false)
+    setIsLeavingGame(false)
+    hasUnsavedGame.current = false
+    lastResult.current = null
+    // Khách: lựa chọn "chơi khách" cũng bị xoá nên về màn chào (nếu có tài khoản), như lần đầu mở app.
+    open({ name: !user && hasAccounts ? 'welcome' : 'pick' }, true)
+    resetLocalSettings()
+    setNeedsTutorial(true)
+    setLocalHistoryCount(0)
+    try {
+      await panicClear()
+      setNotice(privacy.panicDone)
+    } catch {
+      setAlert(privacy.panicFailed)
+    }
+  }
 
   /** Vào phòng tập. Từ tạo nhanh, nhập ảnh thì thay màn đó (Back về màn chọn); từ người quen thì Back về danh sách. */
   function openRehearsal(state: RehearsalState, context?: ChatMessage[]) {
@@ -412,6 +450,7 @@ function App() {
             onStarted={(state) => openRehearsal(state)}
             onSessionExpired={handleSessionExpired}
             defaultMode={settings.defaultMode}
+            settingsButton={settingsButton}
           />
         )
       case 'import':
@@ -422,10 +461,11 @@ function App() {
             onStarted={openRehearsal}
             onSessionExpired={handleSessionExpired}
             defaultMode={settings.defaultMode}
+            settingsButton={settingsButton}
           />
         )
       case 'presend':
-        return <PreSendScreen onBack={() => goBack({ name: 'pick' })} />
+        return <PreSendScreen onBack={() => goBack({ name: 'pick' })} settingsButton={settingsButton} />
       case 'people':
         return (
           user && (
@@ -434,6 +474,7 @@ function App() {
               onStarted={(state) => openRehearsal(state)}
               onSessionExpired={handleSessionExpired}
               defaultMode={settings.defaultMode}
+              settingsButton={settingsButton}
             />
           )
         )
@@ -483,7 +524,26 @@ function App() {
           isInGame={screen.name === 'chat'}
           onReplayTutorial={replayTutorial}
           hasSaveError={hasSaveError}
+          onPanicClear={() => setIsConfirmingPanic(true)}
         />
+      )}
+      {isConfirmingPanic && (
+        <ConfirmDialog
+          title={uiText(settings.uiLang).privacy.panicTitle}
+          description={uiText(settings.uiLang).privacy.panicDescription}
+          confirmLabel={uiText(settings.uiLang).privacy.panicConfirm}
+          cancelLabel={uiText(settings.uiLang).privacy.panicCancel}
+          onConfirm={() => void handlePanicClear()}
+          onCancel={() => setIsConfirmingPanic(false)}
+        />
+      )}
+      {notice && (
+        <p
+          role="status"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-[448px] rounded-card bg-surface-high px-4 py-3 text-center text-sm font-semibold text-ink shadow-card"
+        >
+          🧹 {notice}
+        </p>
       )}
       {isHistoryOpen && <LocalHistorySheet ttlHours={ttlHours} onClose={() => setIsHistoryOpen(false)} />}
       {isLeavingGame && (

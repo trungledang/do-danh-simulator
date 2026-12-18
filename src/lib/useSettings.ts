@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GameSettings, Me } from '../../shared/contract'
+import { DEFAULT_SETTINGS } from '../../shared/settings'
 import { getSettings, saveSettings } from './api'
 import { configureFeedback } from './feedback'
 import { writeLocal } from './localStore'
@@ -79,5 +80,12 @@ export function useSettings(user: Me | null) {
     }, SAVE_DELAY_MS)
   }
 
-  return { settings, changeSettings, hasSaveError }
+  /** Panic Clear: về mặc định trong bộ nhớ, KHÔNG ghi lại vào localStorage (vừa xoá xong). */
+  function resetLocalSettings() {
+    clearTimeout(saveTimer.current)
+    latest.current = DEFAULT_SETTINGS
+    setSettings(DEFAULT_SETTINGS)
+  }
+
+  return { settings, changeSettings, resetLocalSettings, hasSaveError }
 }

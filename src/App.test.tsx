@@ -460,6 +460,39 @@ describe('kho riêng tư trên máy (F65)', () => {
     expect(await screen.findByRole('button', { name: /lan/i })).toBeInTheDocument()
   })
 
+  it('Panic Clear từ cài đặt: hỏi một lần, xoá kho và mọi khoá do-danh:, về màn chào, báo đã xoá', async () => {
+    rememberGuest()
+    localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, theme: 'dark' }))
+    localStorage.setItem('do-danh:tutorial-seen', '1')
+    localStorage.setItem('trang-khac', 'giữ')
+    await privacyVault.save({ id: 'a', partnerName: 'Lan', channel: 'chat', chatLang: 'vi', mode: 'ranked', status: 'playing', score: 35, opening: '', turns: [] })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá sạch dữ liệu trên máy này' }))
+    const confirm = screen.getByRole('dialog', { name: 'Xoá sạch dữ liệu trên máy này?' })
+    expect(confirm).toHaveTextContent(/tài khoản và phiên đã lưu trên server không bị đụng tới/i)
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Xoá sạch' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã xoá sạch dữ liệu luyện tập trên máy này.')
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('do-danh:'))).toEqual([])
+    expect(localStorage.getItem('trang-khac')).toBe('giữ')
+    expect(await privacyVault.list()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeInTheDocument() // màn chào
+    expect(document.documentElement).not.toHaveAttribute('data-theme', 'dark') // cài đặt về mặc định
+    expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('Panic Clear từ màn tập: ⚙️ rồi Xoá sạch (2 lần chạm), "Giữ lại" thì không xoá gì', async () => {
+    rememberGuest()
+    vi.mocked(draftDossier).mockResolvedValue({ draft: { name: 'Lan', likes: [], dislikes: [], commStyle: 'mixed', reasonDifficulty: 'medium', hideSecretWish: false, chatLang: 'vi' }, opening: 'Có gì thì nói đi.' })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /tạo nhanh bằng một câu/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá sạch dữ liệu trên máy này' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Giữ lại' }))
+    expect(localStorage.getItem('do-danh:guest')).toBe('1')
+    expect(screen.getByRole('heading', { name: 'Tạo nhanh bằng một câu' })).toBeInTheDocument()
+  })
+
   it('kho trống thì không có hàng lịch sử (không có nút rỗng)', async () => {
     rememberGuest()
     render(<App />)

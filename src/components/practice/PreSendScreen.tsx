@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { PRESEND_LIMITS, type ChatLang, type PreSendImpact, type PreSendResponse, type RehearsalChannel, type RehearsalGoal } from '../../../shared/contract'
 import { practiceText } from '../../i18n'
 import { errorMessage } from '../../lib/apiError'
@@ -15,6 +15,8 @@ import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   onBack: () => void
+  /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
+  settingsButton?: ReactNode
 }
 
 const GOALS: { value: RehearsalGoal; label: string }[] = [
@@ -42,7 +44,7 @@ interface Checked {
  * Kiểm tra tin trước khi gửi thật (v3.0 W3, F60): dán tin nháp → dự báo người nhận cảm thấy gì,
  * soi từng câu, tối đa 2 bản sửa nhẹ giữ giọng. Kết quả nằm ngay dưới form, một cột.
  */
-export default function PreSendScreen({ onBack }: Props) {
+export default function PreSendScreen({ onBack, settingsButton }: Props) {
   const uiLang = useUiLang()
   const text = practiceText(uiLang)
   const [draft, setDraft] = useState('')
@@ -115,7 +117,7 @@ export default function PreSendScreen({ onBack }: Props) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Kiểm tra tin trước khi gửi" backLabel="Quay lại chọn kịch bản" onBack={onBack} />
+      <ScreenHeader title="Kiểm tra tin trước khi gửi" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
       <p className="text-base text-ink-muted">Dán tin bạn định gửi thật. AI đoán người nhận sẽ cảm thấy gì, chỉ câu nào nên sửa, và gợi ý bản sửa nhẹ vẫn giữ giọng của bạn.</p>
 
       <form onSubmit={handleCheck} className="flex flex-col gap-4">

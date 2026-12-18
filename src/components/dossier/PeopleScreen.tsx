@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Dossier, RehearsalChannel, RehearsalMode, RehearsalState } from '../../../shared/contract'
 import { practiceText } from '../../i18n'
 import { errorMessage, hasStatus } from '../../lib/apiError'
@@ -20,13 +20,15 @@ interface Props {
   onSessionExpired: () => void
   /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
   defaultMode?: RehearsalMode
+  /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
+  settingsButton?: ReactNode
 }
 
 type ListState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; dossiers: Dossier[] }
 type Editing = { kind: 'new' } | { kind: 'edit'; dossier: Dossier }
 
 /** "Người quen của bạn": hồ sơ đã lưu (chỉ khi đăng nhập), sửa trong Sheet, tập với từng người. */
-export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
+export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defaultMode = 'ranked', settingsButton }: Props) {
   const uiLang = useUiLang()
   const text = practiceText(uiLang)
   const [list, setList] = useState<ListState>({ kind: 'loading' })
@@ -105,7 +107,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title="Người quen của bạn" backLabel="Quay lại chọn kịch bản" onBack={onBack} />
+      <ScreenHeader title="Người quen của bạn" backLabel="Quay lại chọn kịch bản" onBack={onBack} action={settingsButton} />
       <p className="text-base text-ink-muted">Lưu lại người bạn hay phải nói chuyện khó, để tập trước khi nhắn thật.</p>
 
       <button type="button" onClick={() => setEditing({ kind: 'new' })} className={SECONDARY_BUTTON}>

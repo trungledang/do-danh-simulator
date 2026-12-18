@@ -111,5 +111,14 @@ export const en = {
     historyTurns: '{turns} turns',
     historyStatuses: { playing: 'Unfinished', won: 'Forgiven', lost: 'Not yet', halted_safety: 'Paused' },
     transcriptLabel: 'Conversation saved on this device',
+    panicButton: 'Wipe',
+    panicLabel: 'Wipe all data on this device',
+    panicTitle: 'Wipe all data on this device?',
+    panicDescription:
+      'Deletes practice history in this browser plus settings and choices stored on this device, then goes back to the start. This cannot be undone. Your account and sessions saved on the server are not touched; sign out to leave completely.',
+    panicConfirm: 'Wipe',
+    panicCancel: 'Keep',
+    panicDone: 'Practice data on this device has been wiped.',
+    panicFailed: 'Settings on this device were wiped but the history store was not. Try again, or clear site data in your browser settings.',
   },
 } as const satisfies Dictionary

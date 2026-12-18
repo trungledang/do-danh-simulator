@@ -68,5 +68,14 @@ export interface Dictionary {
     historyTurns: string
     historyStatuses: Record<RehearsalStatus, string>
     transcriptLabel: string
+    /** Panic Clear: nút trên đầu Cài đặt (chữ ngắn) và tên đầy đủ cho trình đọc màn hình */
+    panicButton: string
+    panicLabel: string
+    panicTitle: string
+    panicDescription: string
+    panicConfirm: string
+    panicCancel: string
+    panicDone: string
+    panicFailed: string
   }
 }

@@ -19,6 +19,8 @@ interface Props {
   onReplayTutorial: () => void
   /** đã đổi trên máy nhưng chưa lưu được lên tài khoản */
   hasSaveError?: boolean
+  /** W4 (F65): Panic Clear. Bảng cài đặt đóng lại, App hỏi xác nhận một lần rồi xoá */
+  onPanicClear: () => void
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -31,14 +33,15 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Lớp phủ trượt lên từ dưới. Mở giữa ván không đụng tới ván. Đổi là áp dụng ngay, không có nút Lưu. */
-export default function SettingsPanel({ settings, onChange, onClose, isGuest, isInGame, onReplayTutorial, hasSaveError }: Props) {
+export default function SettingsPanel({ settings, onChange, onClose, isGuest, isInGame, onReplayTutorial, hasSaveError, onPanicClear }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (ref.current && !ref.current.open) ref.current.showModal()
   }, [])
   const set = (changed: Partial<GameSettings>) => onChange({ ...settings, ...changed })
   const uiLang = useUiLang()
-  const text = uiText(uiLang).settings
+  const dict = uiText(uiLang)
+  const text = dict.settings
   const modes = practiceText(uiLang).modes
   /** Nút chọn từ một bảng nhãn trong từ điển, theo đúng thứ tự `values` */
   const optionsOf = <T extends string | number>(values: readonly T[], labels: Record<T, string>) => values.map((value) => ({ value, label: labels[value] }))
@@ -57,9 +60,23 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
           <h2 id="settings-title" className="text-xl font-bold">
             Cài đặt
           </h2>
-          <button type="button" onClick={close} aria-label="Đóng cài đặt" className={ICON_BUTTON}>
-            ✕
-          </button>
+          <div className="flex items-center gap-1">
+            {/* Panic Clear ở ngay đầu bảng, không phải cuộn: từ màn tập chỉ cần ⚙️ rồi nút này */}
+            <button
+              type="button"
+              onClick={() => {
+                close()
+                onPanicClear()
+              }}
+              aria-label={dict.privacy.panicLabel}
+              className="min-h-11 rounded-chip border-2 border-danger px-4 text-sm font-bold text-danger transition-colors hover:bg-emotion-furious-soft"
+            >
+              🧹 {dict.privacy.panicButton}
+            </button>
+            <button type="button" onClick={close} aria-label="Đóng cài đặt" className={ICON_BUTTON}>
+              ✕
+            </button>
+          </div>
         </header>
 
         <Group title="Âm thanh">

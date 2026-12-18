@@ -1,4 +1,4 @@
-import type { ChatLang, CommStyle, DossierLang, RehearsalDifficulty, RehearsalMode } from '../../shared/contract'
+import type { ChatLang, CommStyle, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, XRayKind, XRayTone } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
 
 // Từ điển giao diện (v3.0 W0, blueprint §5 tầng 1). Mỗi ngôn ngữ là một object `satisfies Dictionary`,
@@ -24,5 +24,16 @@ export interface Dictionary {
     patience: string
     /** chế độ Tự do: {turns} là số lượt đã chơi */
     unlimitedTurns: string
+    /** W3: kênh tập (tin nhắn hay email) */
+    channels: Record<RehearsalChannel, { label: string; hint: string }>
+    /** W3, kênh email: "Còn 2/3 bức thư" ({left}, {max}) */
+    letters: string
+    /** W3, kênh email chế độ Tự do: {turns} là số thư đã gửi */
+    unlimitedLetters: string
+    /** W3, X-Ray: tên màu (không chỉ dựa vào màu) và nhãn từng loại câu */
+    xrayTones: Record<XRayTone, string>
+    xrayKinds: Record<XRayKind, string>
+    /** W3, kiểm tra trước khi gửi: nhãn dự báo tác động */
+    presendImpacts: Record<PreSendImpact, string>
   }
 }

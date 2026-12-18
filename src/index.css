@@ -40,6 +40,10 @@
   --color-emotion-happy: #15803d;
   --color-emotion-happy-soft: #dcfce7;
 
+  /* W3 X-Ray: vàng = câu rỗng, văn mẫu (đỏ, xanh dùng lại emotion-furious, emotion-happy). Chữ caution trên caution-soft 6.4:1 */
+  --color-caution: #854d0e;
+  --color-caution-soft: #fef9c3;
+
   /* Thang chữ 14/16/20/28/40 */
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;

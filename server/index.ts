@@ -1,7 +1,7 @@
 import { createGoogleVerifierFromEnv } from './account/googleVerifier'
 import { createMailerFromEnv } from './account/mailer'
 import { createApp, DEFAULT_AI_LIMITS } from './app'
-import { createLlmFromEnv } from './llm'
+import { createProviderRouterFromEnv } from './ai/providerRouter'
 import { createStoreFromEnv } from './store'
 
 try {
@@ -13,7 +13,8 @@ try {
 const port = Number(process.env.PORT ?? 3001)
 const store = createStoreFromEnv()
 const app = createApp({
-  llm: createLlmFromEnv(),
+  // v3.0 W0: route chưa biết gói nên mọi người đi luồng free; W1 chọn theo EntitlementService.
+  llm: createProviderRouterFromEnv().forTier('free').combined,
   store,
   mailer: store && createMailerFromEnv(),
   google: createGoogleVerifierFromEnv(),

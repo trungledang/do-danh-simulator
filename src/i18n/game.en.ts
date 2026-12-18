@@ -22,7 +22,9 @@ export const gameEn = {
     guestNote: "Guests can't keep their wins and badges.",
   },
   picker: {
-    title: 'Pick a scenario',
+    title: 'Or try a sample scenario',
+    email: 'Email',
+    classic: 'Classic game · 10 turns',
     difficulty: 'Difficulty',
     chatLang: 'Conversation language',
     chatLangHints: {

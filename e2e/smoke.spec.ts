@@ -11,5 +11,5 @@ test('chọn chơi khách thì lần sau vào thẳng màn chọn kịch bản',
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
 })

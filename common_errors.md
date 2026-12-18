@@ -96,3 +96,6 @@ Ca 16 cố ý dùng khóa sai. Với khóa thật, Scout trả 404 và không c�
 
 ## Nút Tối mất chữ khi rê chuột
 Hover nền nhạt từng đè nền đã chọn. Đặt cả nền và chữ ở peer-checked:hover, đo tương phản trong Chromium.
+
+## Bấm kịch bản VI rơi về ván cũ
+Điều kiện theo ngôn ngữ che phòng tập. Mặc định vào phiên tập, chỉ dùng ván cũ nếu bật ô 10 lượt ở chat VI.

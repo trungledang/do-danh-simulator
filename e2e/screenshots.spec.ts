@@ -172,7 +172,14 @@ for (const viewport of VIEWPORTS) {
           await shoot(page, info, 'picker', theme, lang)
 
           const entry = page.getByRole('region', { name: uiText(lang).practiceUi.entry.title })
-          await entry.scrollIntoViewIfNeeded()
+          await expect(entry).toBeInViewport({ ratio: 1 })
+          const chips = page.getByRole('radiogroup', { name: uiText(lang).game.picker.difficulty }).getByRole('radio')
+          await expect(chips).toHaveCount(4)
+          const options = page.locator('fieldset input[type=radio] + span')
+          expect(await options.evaluateAll((items) => items.every((el) =>
+            el.clientHeight >= 44 && el.clientWidth >= 44 && el.scrollWidth <= el.clientWidth
+          ))).toBe(true)
+          expect(new Set(await chips.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top))).size).toBe(1)
           await expect(entry).toBeInViewport()
           await checkLayout(page, theme, lang)
           await shoot(page, info, 'practice-entry', theme, lang)
@@ -198,7 +205,7 @@ for (const viewport of VIEWPORTS) {
           await openPicker(page, lang)
           await pickChatLang(page, lang, 'vi') // giữ cuộc thư tiếng Việt như ảnh trước W5 (giao diện EN vẫn đổi)
           await page.getByRole('radio', { name: dict.practice.difficulties.medium, exact: true }).click()
-          await page.getByRole('group', { name: dict.practiceUi.entry.channel }).getByText(dict.practice.channels.email.label, { exact: true }).click()
+          await page.getByRole('group', { name: dict.practiceUi.entry.channel }).getByText(dict.game.picker.email, { exact: true }).click()
           await page.getByRole('button', { name: scenarioButtonName('me-diem-thap') }).click()
           await expect(page).toHaveURL(/\/practice\/session$/)
 
@@ -220,6 +227,7 @@ for (const viewport of VIEWPORTS) {
           const dict = uiText(lang)
           await openPicker(page, lang)
           await pickChatLang(page, lang, 'vi') // ván chat 10 lượt chỉ có tiếng Việt (giao diện EN mặc định chọn English)
+          await page.getByRole('checkbox', { name: dict.game.picker.classic }).check()
           await page.getByRole('button', { name: scenarioButtonName('nhom-truong-ganh-team') }).click()
           await expect(page).toHaveURL(/\/play\//)
           await sendChat(page, lang, 'đồ điên, làm quá')

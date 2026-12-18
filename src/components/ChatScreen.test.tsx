@@ -214,7 +214,8 @@ describe('ChatScreen', () => {
     const onFinish = vi.fn()
     render(<ChatScreen scenario={scenario} onFinish={onFinish} onBack={vi.fn()} pacing={{ seenMs: 0, typingMs: () => 0, blockedMs: 60_000 }} />)
     await userEvent.type(screen.getByLabelText(/tin nhắn/i), 'đồ điên{Enter}')
-    expect(await screen.findByRole('status')).toHaveTextContent('Bạn không thể nhắn tin cho người này')
+    // chờ qua dòng "đang gõ…" (cũng là role status) tới thanh khoá; máy chậm thì findByRole bắt nhầm dòng đang gõ
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Bạn không thể nhắn tin cho người này'))
     expect(screen.queryByLabelText(/tin nhắn/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^gửi$/i })).not.toBeInTheDocument()
     expect(screen.getByText('[mock] Block.')).toBeInTheDocument() // vẫn đọc được tin cuối
@@ -241,7 +242,7 @@ describe('ChatScreen', () => {
         <ChatScreen scenario={scenario} onFinish={vi.fn()} onBack={vi.fn()} pacing={{ seenMs: 0, typingMs: () => 0 }} />
       </UiLangContext>,
     )
-    await userEvent.type(screen.getByLabelText(/tin nhắn/i), 'Tại mẹ{Enter}')
+    await userEvent.type(screen.getByLabelText('Your message'), 'Tại mẹ{Enter}')
     expect(await screen.findByText('✗ Making excuses')).toBeInTheDocument()
   })
 

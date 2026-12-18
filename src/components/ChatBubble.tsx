@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { ChatMessage } from '../../shared/contract'
+import { fill } from '../i18n'
 import { reasonTone, type ReasonTone } from '../lib/reasons'
+import { useDictionary } from '../lib/uiLang'
 
 type Props =
   | {
@@ -30,6 +32,7 @@ const partnerBubbles = (text: string) => {
 
 export default function ChatBubble(props: Props) {
   const isUser = props.role === 'user'
+  const t = useDictionary().common
 
   return (
     <li className={`group flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -39,19 +42,19 @@ export default function ChatBubble(props: Props) {
             role="status"
             className="rounded-bubble rounded-bl-bubble-tail bg-card px-bubble-x py-bubble-y text-sm text-ink-muted shadow-card"
           >
-            {props.partnerName} đang gõ…
+            {fill(t.typing, { name: props.partnerName })}
             <span aria-hidden="true" className="ml-2 tracking-widest motion-safe:animate-pulse">
               •••
             </span>
           </div>
         ) : isUser ? (
           // Màu và độ gọn theo kiểu chat trong cài đặt (warm/zalo): token bubble-user, spacing-bubble-* ở src/index.css
-          <p className="rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-bubble-y text-base whitespace-pre-wrap text-on-bubble-user shadow-card">
+          <p data-content className="rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-bubble-y text-base whitespace-pre-wrap text-on-bubble-user shadow-card">
             {props.text}
           </p>
         ) : (
           // v3.0 W1: một lượt của nhân vật có thể gồm vài tin, lưu nối bằng xuống dòng. Mỗi dòng là một bong bóng.
-          <div className="flex flex-col items-start gap-1">
+          <div data-content className="flex flex-col items-start gap-1">
             {partnerBubbles(props.text).map((line, i, all) => (
               <p
                 key={i}
@@ -64,10 +67,10 @@ export default function ChatBubble(props: Props) {
             ))}
           </div>
         )}
-        {props.seen && <span className="px-1 text-sm text-ink-muted">Đã xem</span>}
+        {props.seen && <span className="px-1 text-sm text-ink-muted">{t.seen}</span>}
         {props.action}
         {props.reasons && props.reasons.length > 0 && (
-          <ul aria-label="Vì sao được/mất điểm" className="flex flex-wrap gap-1.5">
+          <ul aria-label={t.reasonsLabel} className="flex flex-wrap gap-1.5">
             {props.reasons.map((r, i) => {
               const tone = reasonTone(r)
               return (

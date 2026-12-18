@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { BadgeId, Scenario } from '../../shared/contract'
 import { BADGES } from '../../shared/stats'
+import { fill } from '../i18n'
+import { badgeText } from '../lib/badges'
+import { useDictionary, useUiLang } from '../lib/uiLang'
 import { PRIMARY_BUTTON } from '../lib/buttonStyles'
 import { guessedWish, resultShareText, titleForTurns, topReason } from '../lib/summary'
 
@@ -29,6 +32,9 @@ interface Props {
 const CONFETTI = ['bg-emotion-happy', 'bg-primary', 'bg-emotion-angry', 'bg-emotion-softening', 'bg-emotion-sulky']
 
 export default function ResultScreen({ scenario, result, onReplay, onPick, onRegister }: Props) {
+  const uiLang = useUiLang()
+  const dict = useDictionary()
+  const t = dict.game.result
   const [copy, setCopy] = useState<'idle' | 'ok' | 'fail'>('idle')
   const won = result.status === 'won'
   const name = scenario.partnerName
@@ -39,7 +45,7 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(
-        resultShareText({ status: result.status, partnerName: name, turnsUsed: result.turnsUsed, score: result.score }),
+        resultShareText({ status: result.status, partnerName: name, turnsUsed: result.turnsUsed, score: result.score }, uiLang),
       )
       setCopy('ok')
     } catch {
@@ -87,31 +93,27 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
 
         {won && (
           <span className="rounded-chip bg-primary-soft px-4 py-1 text-base font-bold text-primary">
-            {titleForTurns(result.turnsUsed)}
+            {titleForTurns(result.turnsUsed, uiLang)}
           </span>
         )}
 
-        <h1 className="text-3xl font-extrabold">
-          {won ? `${name} đã tha thứ sau ${result.turnsUsed} lượt 💯` : `Bạn đã bị ${name} block 🚫`}
+        <h1 className="text-3xl font-extrabold break-words">
+          {fill(won ? t.wonTitle : t.lostTitle, { name, turns: result.turnsUsed })}
         </h1>
-        {!won && (
-          <p className={c.muted}>
-            Điểm cuối: {result.score}/100 sau {result.turnsUsed} lượt
-          </p>
-        )}
+        {!won && <p className={c.muted}>{fill(t.finalScore, { score: result.score, turns: result.turnsUsed })}</p>}
 
         {newBadges.length > 0 && (
-          <section aria-label="Huy hiệu mới" className={`flex w-full flex-col gap-3 rounded-card p-4 text-left ${c.card}`}>
-            <h2 className="text-base font-bold">Huy hiệu mới</h2>
+          <section aria-label={t.newBadges} className={`flex w-full flex-col gap-3 rounded-card p-4 text-left ${c.card}`}>
+            <h2 className="text-base font-bold">{t.newBadges}</h2>
             <ul className="flex flex-col gap-2">
-              {newBadges.map(({ id, emoji, name: badgeName, howTo }) => (
+              {newBadges.map(({ id, emoji }) => (
                 <li key={id} className="flex items-center gap-3">
                   <span aria-hidden="true" className="text-3xl">
                     {emoji}
                   </span>
                   <span>
-                    <strong className="block text-base">{badgeName}</strong>
-                    <span className={`text-sm ${c.muted}`}>{howTo}</span>
+                    <strong className="block text-base">{badgeText(id, uiLang).name}</strong>
+                    <span className={`text-sm ${c.muted}`}>{badgeText(id, uiLang).howTo}</span>
                   </span>
                 </li>
               ))}
@@ -123,27 +125,29 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
           <figcaption className={`px-1 text-sm ${c.muted}`}>
             {scenario.emoji} {name}
           </figcaption>
-          <blockquote className={`max-w-[85%] rounded-bubble rounded-bl-bubble-tail px-4 py-3 text-left ${c.bubble}`}>
+          <blockquote data-content className={`max-w-[85%] rounded-bubble rounded-bl-bubble-tail px-4 py-3 text-left ${c.bubble}`}>
             {result.lastReply}
           </blockquote>
         </figure>
 
         {result.secretWish && (
           <section
-            aria-label={`Điều ${name} thầm mong`}
+            aria-label={fill(t.wishLabel, { name })}
             className={`flex w-full flex-col gap-2 rounded-card p-4 text-left ${c.card}`}
           >
             <p className="text-sm font-bold">
-              💡 {won ? `Điều ${name} thầm mong:` : `Hoá ra ${name} chỉ mong…`}
+              💡 {fill(won ? t.wishWon : t.wishLost, { name })}
             </p>
-            <p className="text-base">{result.secretWish}</p>
+            <p data-content className="text-base">
+              {result.secretWish}
+            </p>
             {won && (
               <span
                 className={`self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${
                   guessed ? 'bg-emotion-happy-soft text-emotion-happy' : 'bg-surface-high text-ink-muted'
                 }`}
               >
-                {guessed ? 'Bạn đã đoán ra!' : 'Lần sau thử nhé'}
+                {guessed ? t.guessed : t.notGuessed}
               </span>
             )}
           </section>
@@ -151,7 +155,7 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
 
         {highlight && (
           <p className={`w-full rounded-card p-4 text-left text-base ${c.card}`}>
-            {won ? 'Điểm mạnh của bạn: ' : 'Bạn mất điểm nhiều nhất vì: '}
+            {won ? t.strength : t.weakness}
             <strong>
               {highlight.text} ×{highlight.count}
             </strong>
@@ -164,25 +168,25 @@ export default function ResultScreen({ scenario, result, onReplay, onPick, onReg
             onClick={onReplay}
             className={PRIMARY_BUTTON}
           >
-            Chơi lại
+            {t.replay}
           </button>
           <button type="button" onClick={onPick} className={`min-h-12 rounded-chip px-6 text-base font-bold transition-colors ${c.secondary}`}>
-            Chọn kịch bản khác
+            {t.pickAnother}
           </button>
           <button type="button" onClick={handleCopy} className={`min-h-11 rounded-chip px-6 text-base font-semibold transition-colors ${c.link}`}>
-            Copy kết quả
+            {t.copy}
           </button>
           <p aria-live="polite" className={`min-h-5 text-sm ${c.muted}`}>
-            {copy === 'ok' && 'Đã copy, dán khoe bạn bè đi!'}
-            {copy === 'fail' && 'Không copy được, thử lại nhé.'}
+            {copy === 'ok' && t.copied}
+            {copy === 'fail' && t.copyFailed}
           </p>
         </div>
 
         {onRegister && (
           <p className={`w-full rounded-card p-4 text-base ${c.card}`}>
-            Muốn giữ chuỗi thắng và huy hiệu cho những ván sau?
+            {t.registerPitch}
             <button type="button" onClick={onRegister} className={`block min-h-11 w-full rounded-chip font-bold transition-colors ${c.link}`}>
-              Tạo tài khoản
+              {dict.common.register}
             </button>
           </p>
         )}

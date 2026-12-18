@@ -3,6 +3,7 @@ import type { ChatMessage, HintResponse } from '../../shared/contract'
 import { postHint } from '../lib/api'
 import { hasStatus } from '../lib/apiError'
 import { ICON_BUTTON, TEXT_BUTTON } from '../lib/buttonStyles'
+import { useDictionary } from '../lib/uiLang'
 
 interface Props {
   scenarioId: string
@@ -26,6 +27,8 @@ type State = { kind: 'closed' } | { kind: 'loading' } | { kind: 'error'; message
  * Đặt trong một khung `relative`: card mở ra phía trên composer.
  */
 export default function HintPanel({ scenarioId, gameId, history, score, disabled, isHighlighted, onAsk, onUse }: Props) {
+  const dict = useDictionary()
+  const t = dict.game.hint
   const [state, setState] = useState<State>({ kind: 'closed' })
   const open = state.kind !== 'closed'
 
@@ -35,7 +38,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
     postHint(gameId ? { gameId } : { scenarioId, history, score })
       .then((hint) => setState({ kind: 'ready', hint }))
       .catch((err: unknown) =>
-        setState({ kind: 'error', message: hasStatus(err, 401, 404, 429) ? err.message : 'Quân sư đang bận, thử lại nhé.' }),
+        setState({ kind: 'error', message: hasStatus(err, 401, 404, 429) ? err.message : t.busy }),
       )
   }
 
@@ -46,8 +49,8 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
         onClick={() => (open ? setState({ kind: 'closed' }) : ask())}
         disabled={disabled}
         aria-expanded={open}
-        aria-label="Hỏi Quân sư"
-        title="Hỏi Quân sư"
+        aria-label={t.ask}
+        title={t.ask}
         className={`grid size-11 shrink-0 place-items-center rounded-chip text-xl shadow-card transition-colors enabled:hover:bg-primary-soft disabled:opacity-50 ${
           open ? 'bg-primary-soft' : 'bg-card'
         } ${isHighlighted ? 'ring-4 ring-primary' : ''}`}
@@ -57,15 +60,15 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
 
       {open && (
         <section
-          aria-label="Quân sư"
+          aria-label={t.title}
           className="absolute inset-x-4 bottom-full mb-2 flex flex-col gap-3 rounded-card bg-card p-4 text-left shadow-card"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">💡 Quân sư</h2>
+            <h2 className="text-base font-bold text-ink">💡 {t.title}</h2>
             <button
               type="button"
               onClick={() => setState({ kind: 'closed' })}
-              aria-label="Đóng Quân sư"
+              aria-label={t.close}
               className={ICON_BUTTON}
             >
               ✕
@@ -74,7 +77,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
 
           {state.kind === 'loading' && (
             <p role="status" className="text-sm text-ink-muted motion-safe:animate-pulse">
-              Quân sư đang nghĩ…
+              {t.thinking}
             </p>
           )}
 
@@ -84,17 +87,19 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
                 {state.message}
               </p>
               <button type="button" onClick={ask} className={TEXT_BUTTON}>
-                Thử lại
+                {dict.common.retry}
               </button>
             </div>
           )}
 
           {state.kind === 'ready' && (
             <>
-              <p className="rounded-input bg-surface-low px-4 py-3 text-base text-ink italic">
+              <p data-content className="rounded-input bg-surface-low px-4 py-3 text-base text-ink italic">
                 “{state.hint.suggestion}”
               </p>
-              <p className="text-sm text-ink-muted">{state.hint.why}</p>
+              <p data-content className="text-sm text-ink-muted">
+                {state.hint.why}
+              </p>
               <button
                 type="button"
                 onClick={() => {
@@ -103,7 +108,7 @@ export default function HintPanel({ scenarioId, gameId, history, score, disabled
                 }}
                 className="min-h-11 rounded-input bg-primary-soft px-4 font-bold text-primary transition-colors hover:bg-primary-soft-hover"
               >
-                Dùng câu này
+                {t.use}
               </button>
             </>
           )}

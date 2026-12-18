@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
 import type { Difficulty, RehearsalChannel } from "../../shared/contract";
-import { DIFFICULTY } from "../../shared/game";
 import { getScenarios } from "../lib/api";
 import { PRIMARY_BUTTON } from "../lib/buttonStyles";
+import { useDictionary } from "../lib/uiLang";
 import ChannelPicker from "./practice/ChannelPicker";
 
 const DIFFICULTY_CHIP = {
@@ -42,6 +42,9 @@ export default function ScenarioPicker({
   practiceSection,
   onSelectEmail,
 }: Props) {
+  const t = useDictionary();
+  const text = t.game.picker;
+  const levels = t.practice.difficulties;
   const [channel, setChannel] = useState<RehearsalChannel>("chat");
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
@@ -90,11 +93,12 @@ export default function ScenarioPicker({
         </div>
       )}
       <header className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+        {/* tên game giữ nguyên ở mọi ngôn ngữ (F67) */}
+        <h1 lang="vi" className="text-3xl font-extrabold tracking-tight text-primary">
           Dỗ Dành Simulator
         </h1>
         <p className="text-base font-semibold text-ink-muted">
-          10 lượt để được tha thứ
+          {t.common.tagline}
         </p>
       </header>
 
@@ -102,12 +106,12 @@ export default function ScenarioPicker({
 
       <section aria-labelledby="pick-title" className="flex flex-col gap-4">
         <h2 id="pick-title" className="text-xl font-bold text-ink">
-          Chọn kịch bản
+          {text.title}
         </h2>
 
         <div
           role="radiogroup"
-          aria-label="Độ khó"
+          aria-label={text.difficulty}
           className="flex flex-wrap gap-2"
         >
           {([null, "easy", "medium", "hard"] as const).map((d) => (
@@ -123,7 +127,7 @@ export default function ScenarioPicker({
                   : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
               }`}
             >
-              {d ? DIFFICULTY[d].label : "Theo nhân vật"}
+              {d ? levels[d] : t.common.difficultyAuto}
             </button>
           ))}
         </div>
@@ -133,7 +137,7 @@ export default function ScenarioPicker({
         {state.kind === "loading" && (
           <div
             role="status"
-            aria-label="Đang tải kịch bản"
+            aria-label={text.loading}
             className="flex flex-col gap-4"
           >
             {[0, 1, 2].map((i) => (
@@ -155,14 +159,14 @@ export default function ScenarioPicker({
               onClick={retry}
               className={PRIMARY_BUTTON}
             >
-              Thử lại
+              {t.common.retry}
             </button>
           </div>
         )}
 
         {state.kind === "ready" && state.scenarios.length === 0 && (
           <p className="rounded-card bg-card p-6 text-center text-ink-muted shadow-card">
-            Chưa có kịch bản nào, quay lại sau nhé.
+            {text.empty}
           </p>
         )}
 
@@ -188,20 +192,21 @@ export default function ScenarioPicker({
                     </span>
                   </span>
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className="text-base font-semibold text-ink">
+                    {/* F67: tên và câu mở đầu là dữ liệu theo ngôn ngữ cuộc nhắn, không theo ngôn ngữ giao diện */}
+                    <span lang={s.chatLang ?? "vi"} className="text-base font-semibold break-words text-ink">
                       {s.title}
                     </span>
                     {/* issue #3: câu mở đầu là "tin nhắn chưa đọc", gây tò mò hơn bối cảnh (bối cảnh nằm ở đầu màn chat) */}
-                    <span className="line-clamp-2 text-sm font-semibold text-ink">
+                    <span lang={s.chatLang ?? "vi"} className="line-clamp-2 text-sm font-semibold text-ink">
                       <span className="text-primary">{s.partnerName}:</span>{" "}
                       {s.opening}
                     </span>
                     <span
                       className={`mt-1 self-start rounded-chip px-3 py-0.5 text-sm font-semibold ${DIFFICULTY_CHIP[effective(s)]}`}
                     >
-                      {DIFFICULTY[effective(s)].label}
+                      {levels[effective(s)]}
                     </span>
-                    <span className="sr-only">1 tin nhắn chưa đọc</span>
+                    <span className="sr-only">{text.unread}</span>
                   </span>
                 </button>
               </li>

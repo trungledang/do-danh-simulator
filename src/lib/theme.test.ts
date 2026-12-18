@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../shared/settings'
+import { uiText } from '../i18n'
+import { errorMessage } from './apiError'
 import { applyAppearance, applySavedAppearance, resolveTheme, SETTINGS_KEY, watchSystemTheme } from './theme'
+import { getActiveUiLang } from './uiLang'
 
 /** matchMedia giả: jsdom không có; `isDark` đổi được giữa chừng để thử "Theo máy". */
 function fakeMatchMedia(isDark: boolean) {
@@ -68,6 +71,15 @@ describe('applySavedAppearance (chạy trước lần vẽ đầu)', () => {
     applySavedAppearance()
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.chatStyle).toBe('zalo')
+  })
+
+  it('F67: ngôn ngữ giao diện đã lưu đặt <html lang> trước lần vẽ đầu, lỗi mạng cũng theo đó', () => {
+    fakeMatchMedia(false)
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_SETTINGS, uiLang: 'en' }))
+    applySavedAppearance()
+    expect(document.documentElement.lang).toBe('en')
+    expect(getActiveUiLang()).toBe('en')
+    expect(errorMessage('không phải Error')).toBe(uiText('en').common.genericError)
   })
 
   it('chưa lưu gì hoặc dữ liệu hỏng thì dùng mặc định (Theo máy, kiểu ấm)', () => {

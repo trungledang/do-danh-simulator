@@ -59,3 +59,45 @@ describe('displayReasons', () => {
     expect(displayReasons({}, vn)).toBeUndefined()
   })
 })
+
+// F67: đi hết hai từ điển, so từng nhánh và từng chuỗi
+type Tree = { readonly [key: string]: string | Tree }
+
+function leaves(tree: Tree, prefix = ''): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const [key, value] of Object.entries(tree)) {
+    const path = prefix ? `${prefix}.${key}` : key
+    if (typeof value === 'string') out.set(path, value)
+    else for (const [p, v] of leaves(value, path)) out.set(p, v)
+  }
+  return out
+}
+
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+
+describe('F67: từ điển VI và EN cùng khung', () => {
+  const viLeaves = leaves(vi as unknown as Tree)
+  const enLeaves = leaves(en as unknown as Tree)
+
+  it('cùng một bộ khoá, không thiếu không thừa', () => {
+    expect([...enLeaves.keys()].sort()).toEqual([...viLeaves.keys()].sort())
+  })
+
+  it('không có chuỗi rỗng', () => {
+    const empty = [...viLeaves, ...enLeaves].filter(([, text]) => text.trim() === '').map(([path]) => path)
+    expect(empty).toEqual([])
+  })
+
+  it('mỗi khoá có cùng chỗ điền {…} ở hai ngôn ngữ', () => {
+    const mismatched = [...viLeaves]
+      .filter(([path, text]) => placeholders(text).join() !== placeholders(enLeaves.get(path) ?? '').join())
+      .map(([path]) => path)
+    expect(mismatched).toEqual([])
+  })
+
+  it('đủ các mục mới của giao diện', () => {
+    for (const section of ['common', 'game', 'rehearsal', 'practiceUi', 'account'] as const) {
+      expect(Object.keys(en[section]).length).toBeGreaterThan(0)
+    }
+  })
+})

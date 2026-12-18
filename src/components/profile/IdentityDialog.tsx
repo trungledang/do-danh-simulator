@@ -2,6 +2,8 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { IdentityProof } from '../../../shared/contract'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { TEXT_BUTTON } from '../../lib/buttonStyles'
+import { uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 import GoogleButton from '../auth/GoogleButton'
 import TextField from '../auth/TextField'
 import Dialog from '../Dialog'
@@ -29,6 +31,7 @@ interface Props {
 /** Khung chung cho việc quan trọng: phải nhập lại mật khẩu, hoặc chọn lại đúng tài khoản Google. */
 export default function IdentityDialog(props: Props) {
   const { title, children, googleClientId, onSubmit, onClose } = props
+  const dict = uiText(useUiLang())
   const [currentPassword, setCurrentPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [formError, setFormError] = useState('')
@@ -40,7 +43,7 @@ export default function IdentityDialog(props: Props) {
     setFormError('')
     if (isSending || props.canSubmit?.() === false) return
     if (proof.currentPassword === '') {
-      setPasswordError('Nhập mật khẩu hiện tại')
+      setPasswordError(dict.account.auth.errors.currentPassword)
       passwordRef.current?.focus()
       return
     }
@@ -71,7 +74,7 @@ export default function IdentityDialog(props: Props) {
         {children}
         <TextField
           ref={passwordRef}
-          label="Mật khẩu hiện tại"
+          label={dict.account.profile.currentPassword}
           type="password"
           autoComplete="current-password"
           value={currentPassword}

@@ -4,6 +4,8 @@ import { BADGES } from '../../../shared/stats'
 import { getStats } from '../../lib/api'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
+import { fill, uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
 import ScreenHeader from '../ScreenHeader'
 import BadgeList from './BadgeList'
 import ChangePasswordDialog from './ChangePasswordDialog'
@@ -41,6 +43,8 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
 }
 
 export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSessionExpired, onLogout, onDeleted, googleClientId }: Props) {
+  const dict = uiText(useUiLang())
+  const t = dict.account.profile
   const [data, setData] = useState<StatsResponse | null>(null)
   const [error, setError] = useState('')
   const [openDialog, setOpenDialog] = useState<'edit' | 'password' | 'delete' | null>(null)
@@ -71,13 +75,13 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
             }}
             className={PRIMARY_BUTTON}
           >
-            Thử lại
+            {dict.common.retry}
           </button>
         </div>
       )
     if (!data)
       return (
-        <div role="status" aria-label="Đang tải thành tích" className="flex flex-col gap-4">
+        <div role="status" aria-label={t.loading} className="flex flex-col gap-4">
           {['h-40', 'h-32', 'h-64'].map((height) => (
             <div key={height} className={`rounded-card bg-surface-high motion-safe:animate-pulse ${height}`} />
           ))}
@@ -90,20 +94,20 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
           <StatTiles stats={stats} />
         ) : (
           <div className="flex flex-col items-center gap-4 rounded-card bg-primary-soft p-6 text-center">
-            <p className="text-base font-semibold text-ink">Chưa dỗ ai cả, thử một ván nhé.</p>
+            <p className="text-base font-semibold text-ink">{t.empty}</p>
             <button type="button" onClick={onPlay} className={PRIMARY_BUTTON}>
-              Chọn người để dỗ
+              {t.play}
             </button>
           </div>
         )}
-        <Section title="Đã dỗ được ai">
+        <Section title={t.characters}>
           <CharacterList characters={stats.characters} />
         </Section>
-        <Section title="Huy hiệu" aside={`Đạt ${badges.length}/${BADGES.length}`}>
+        <Section title={t.badges} aside={fill(t.badgeCount, { earned: badges.length, total: BADGES.length })}>
           <BadgeList earned={badges} />
         </Section>
         {recentGames.length > 0 && (
-          <Section title="Ván gần đây">
+          <Section title={t.recent}>
             <RecentGames games={recentGames} />
           </Section>
         )}
@@ -113,13 +117,16 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 pt-3 pb-8">
-      <ScreenHeader title="Hồ sơ" backLabel="Quay lại" onBack={onBack} />
+      <ScreenHeader title={t.title} backLabel={dict.common.back} onBack={onBack} />
       <PlayerCard user={user} fastestWinTurns={data?.stats.fastestWinTurns ?? null} onEdit={() => setOpenDialog('edit')} />
       {renderStats()}
-      <Section title="Tài khoản">
+      <Section title={t.account}>
         <div className="flex flex-col divide-y divide-track overflow-hidden rounded-card bg-card shadow-card">
           <p className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-2 text-base text-ink">
-            Email <span className="wrap-anywhere text-ink-muted">{user.email}</span>
+            {t.email}{' '}
+            <span data-content className="wrap-anywhere text-ink-muted">
+              {user.email}
+            </span>
           </p>
           <button
             type="button"
@@ -129,13 +136,13 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
             }}
             className={`${ROW} text-ink`}
           >
-            Đổi mật khẩu
+            {t.changePassword}
           </button>
           <button type="button" onClick={onLogout} className={`${ROW} text-ink`}>
-            Đăng xuất
+            {t.logout}
           </button>
           <button type="button" onClick={() => setOpenDialog('delete')} className={`${ROW} text-danger`}>
-            Xoá tài khoản
+            {t.deleteAccount}
           </button>
         </div>
         <p aria-live="polite" className="min-h-5 text-sm font-semibold text-emotion-happy">
@@ -159,7 +166,7 @@ export default function ProfileScreen({ user, onUserChange, onBack, onPlay, onSe
           {...identity}
           onChanged={() => {
             closeDialog()
-            setNotice('Đã đổi mật khẩu. Các máy khác đã bị đăng xuất.')
+            setNotice(t.passwordChanged)
           }}
         />
       )}

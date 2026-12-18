@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
-import { passwordError } from '../../../shared/account'
 import { ACCOUNT } from '../../../shared/contract'
+import { fill, uiText } from '../../i18n'
+import { passwordErrorText } from '../../lib/accountErrors'
 import { changePassword } from '../../lib/api'
 import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
+import { useUiLang } from '../../lib/uiLang'
 import TextField from '../auth/TextField'
 import IdentityDialog from './IdentityDialog'
 
@@ -14,6 +16,9 @@ interface Props {
 }
 
 export default function ChangePasswordDialog({ onChanged, ...rest }: Props) {
+  const uiLang = useUiLang()
+  const dict = uiText(uiLang)
+  const t = dict.account.profile
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const ref = useRef<HTMLInputElement>(null)
@@ -26,14 +31,14 @@ export default function ChangePasswordDialog({ onChanged, ...rest }: Props) {
   return (
     <IdentityDialog
       {...rest}
-      title="Đổi mật khẩu"
-      submitLabel="Đổi mật khẩu"
-      submittingLabel="Đang đổi…"
+      title={t.changePassword}
+      submitLabel={t.changePassword}
+      submittingLabel={t.changing}
       submitStyle={PRIMARY_BUTTON}
-      cancelLabel="Không đổi nữa"
-      googleLabel="Chưa từng đặt mật khẩu? Nhập mật khẩu mới ở trên rồi xác nhận bằng Google."
+      cancelLabel={t.keepPassword}
+      googleLabel={t.changeGoogle}
       canSubmit={() => {
-        const message = passwordError(password)
+        const message = passwordErrorText(password, uiLang)
         if (message) showError(message)
         return !message
       }}
@@ -49,7 +54,7 @@ export default function ChangePasswordDialog({ onChanged, ...rest }: Props) {
     >
       <TextField
         ref={ref}
-        label="Mật khẩu mới"
+        label={dict.account.verify.newPassword}
         type="password"
         autoComplete="new-password"
         value={password}
@@ -58,7 +63,7 @@ export default function ChangePasswordDialog({ onChanged, ...rest }: Props) {
           setError('')
         }}
         error={error}
-        hint={`Ít nhất ${ACCOUNT.PASSWORD_MIN} ký tự. Các máy khác sẽ bị đăng xuất.`}
+        hint={fill(t.newPasswordHint, { min: ACCOUNT.PASSWORD_MIN })}
       />
     </IdentityDialog>
   )

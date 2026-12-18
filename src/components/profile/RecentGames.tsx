@@ -1,10 +1,14 @@
 import type { FinishedGame } from '../../../shared/contract'
-import { DIFFICULTY } from '../../../shared/game'
 import { findScenario } from '../../../shared/scenarios'
+import { fill, uiText } from '../../i18n'
 import { relativeDay } from '../../lib/relativeDay'
+import { useUiLang } from '../../lib/uiLang'
 
 /** Mới nhất trước. Server không giữ nội dung chat của ván đã xong nên ở đây chỉ có kết quả. */
 export default function RecentGames({ games }: { games: FinishedGame[] }) {
+  const uiLang = useUiLang()
+  const dict = uiText(uiLang)
+  const t = dict.account.profile
   return (
     <ul className="divide-y divide-track rounded-card bg-card shadow-card">
       {games.map((game) => {
@@ -16,9 +20,19 @@ export default function RecentGames({ games }: { games: FinishedGame[] }) {
               {scenario?.emoji ?? '💬'}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-base font-bold text-ink">{scenario?.partnerName ?? 'Nhân vật cũ'}</p>
+              {scenario ? (
+                <p lang={scenario.chatLang ?? 'vi'} className="text-base font-bold text-ink">
+                  {scenario.partnerName}
+                </p>
+              ) : (
+                <p className="text-base font-bold text-ink">{t.oldCharacter}</p>
+              )}
               <p className="text-sm text-ink-muted">
-                {game.turnsUsed} lượt, mức {DIFFICULTY[game.difficulty].label.toLowerCase()}, {relativeDay(game.endedAt)}
+                {fill(t.recentLine, {
+                  turns: game.turnsUsed,
+                  level: dict.practice.difficulties[game.difficulty].toLowerCase(),
+                  when: relativeDay(game.endedAt, undefined, uiLang),
+                })}
               </p>
             </div>
             <span
@@ -26,7 +40,7 @@ export default function RecentGames({ games }: { games: FinishedGame[] }) {
                 hasWon ? 'bg-emotion-happy-soft text-emotion-happy' : 'bg-emotion-furious-soft text-emotion-furious'
               }`}
             >
-              {hasWon ? 'Được tha' : 'Bị block'}
+              {hasWon ? t.forgiven : t.blocked}
             </span>
           </li>
         )

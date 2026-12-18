@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react'
+import type { XRayHighlight } from '../../../shared/contract'
+import { REASON_CHIP, reasonTone } from '../../lib/reasons'
+import XRayLegend from '../xray/XRayLegend'
+import XRayText from '../xray/XRayText'
+
+interface Props {
+  from: 'user' | 'partner'
+  partnerName: string
+  /** undefined: thư mở đầu của nhân vật (không có tiêu đề) */
+  subject?: string
+  body: string
+  /** thư của người chơi: soi từng câu (vị trí tính trên thân thư đã trim) */
+  xray?: readonly XRayHighlight[]
+  reasons?: string[]
+  /** dòng nhỏ dưới thư: "Đã gửi" */
+  status?: string
+  /** nút "Thử câu khác" dưới thư của người chơi */
+  action?: ReactNode
+  isOpening?: boolean
+}
+
+/** Một bức thư trong phòng tập kênh email (v3.0 W3): người gửi, tiêu đề, thân thư giữ nguyên đoạn văn. */
+export default function EmailCard({ from, partnerName, subject, body, xray, reasons, status, action, isOpening }: Props) {
+  const isUser = from === 'user'
+  const subjectText = subject?.trim() || (isOpening ? 'Thư mở đầu' : '(Không có tiêu đề)')
+  const hasSubject = Boolean(subject?.trim())
+  const text = body.trim()
+  return (
+    <li className="flex flex-col gap-2">
+      <article
+        aria-label={isUser ? `Thư của bạn: ${subjectText}` : `Thư của ${partnerName}: ${subjectText}`}
+        className={`flex flex-col gap-2 rounded-card border-l-4 bg-card px-4 py-3 shadow-card motion-safe:animate-message-in ${
+          isUser ? 'border-primary' : 'border-emotion-sulky'
+        }`}
+      >
+        <p className="text-sm text-ink-muted">
+          {isUser ? (
+            <>
+              <span className="font-semibold text-primary">Bạn</span> gửi {partnerName}
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-ink">{partnerName}</span> gửi bạn
+            </>
+          )}
+        </p>
+        <h3 className={`text-base break-words ${hasSubject ? 'font-bold text-ink' : 'font-semibold text-ink-muted italic'}`}>{subjectText}</h3>
+        {isUser ? (
+          <XRayText text={text} highlights={xray} className="text-base text-ink" />
+        ) : (
+          <p className="text-base break-words whitespace-pre-wrap text-ink">{text}</p>
+        )}
+        {isUser && xray && xray.length > 0 && <XRayLegend />}
+      </article>
+      {(status || action) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {status && <span className="px-1 text-sm text-ink-muted">{status}</span>}
+          {action}
+        </div>
+      )}
+      {reasons && reasons.length > 0 && (
+        <ul aria-label="Vì sao được/mất điểm" className="flex flex-wrap gap-1.5">
+          {reasons.map((r, i) => {
+            const tone = reasonTone(r)
+            return (
+              <li key={i} data-tone={tone} className={`rounded-chip px-2.5 py-0.5 text-sm font-semibold ${REASON_CHIP[tone]}`}>
+                {r}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}

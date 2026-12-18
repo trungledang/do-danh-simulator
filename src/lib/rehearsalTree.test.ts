@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { RehearsalNode, RehearsalState, RehearsalTreeResponse } from '../../shared/contract'
-import { activePath, bubbleTexts, compareBranchesInTree, turnsFromTree } from './rehearsalTree'
+import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse } from '../../shared/contract'
+import { activePath, bubbleTexts, compareBranchesInTree, stateOfTurn, turnsFromTree } from './rehearsalTree'
 
 const state: RehearsalState = {
   sessionId: 's1',
@@ -81,5 +81,31 @@ describe('rehearsalTree', () => {
   it('bong bóng ưu tiên bubbles, rỗng thì dùng chữ', () => {
     expect(bubbleTexts([{ text: 'a', delayMs: 0 }, { text: '', delayMs: 0, reaction: '👍' }], 'x')).toEqual(['a', '👍'])
     expect(bubbleTexts([], '')).toEqual([''])
+  })
+
+  it('kênh email: thư giữ nguyên cả dòng trống, có tiêu đề hai chiều và X-Ray của thư người chơi', () => {
+    const letter = 'Em xin lỗi.\n\nNhưng mà anh cũng có lỗi.'
+    const xray = [{ start: 13, end: letter.length, paragraph: 1, tone: 'red', kind: 'blame', source: 'code' }] as const
+    const emailTree: RehearsalTreeResponse = {
+      state: { ...state, channel: 'email', patience: 2, patienceMax: 3 },
+      nodes: [
+        node('o', null, 'partner', 0, 'Anh đọc thư đây.\n\nViết đi.'),
+        node('u', 'o', 'user', 1, letter, { subject: 'Em xin lỗi', xray: [...xray] }),
+        node('p', 'u', 'partner', 1, '[mock] Anh đọc rồi.\n\nĐể anh nghĩ.', { subject: 'Re: Em xin lỗi', delta: 20, score: 50 }),
+      ],
+      activeNodeId: 'p',
+    }
+    const { opening, turns } = turnsFromTree(emailTree)
+    expect(opening).toBe('Anh đọc thư đây.\n\nViết đi.')
+    expect(turns[0]).toMatchObject({ user: letter, subject: 'Em xin lỗi', replySubject: 'Re: Em xin lỗi', replies: ['[mock] Anh đọc rồi.\n\nĐể anh nghĩ.'] })
+    expect(turns[0].xray).toEqual(xray)
+  })
+
+  it('trạng thái phiên sau một lượt không mang theo X-Ray và tiêu đề thư trả lời', () => {
+    const res = { ...state, channel: 'email', reply: 'x', bubbles: [], delta: 1, reasonCodes: [], xray: [], replySubject: 'Re: a' } satisfies RehearsalTurnResponse
+    const next = stateOfTurn(res, state)
+    expect(next).not.toHaveProperty('xray')
+    expect(next).not.toHaveProperty('replySubject')
+    expect(next.channel).toBe('email')
   })
 })

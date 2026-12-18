@@ -4,6 +4,14 @@ import { reasonLabels, type UiLang } from '../i18n'
 
 export type ReasonTone = 'good' | 'neutral' | 'bad' | 'wish'
 
+/** Màu chip lý do theo loại (cùng màu với chip ở bong bóng chat) */
+export const REASON_CHIP: Record<ReasonTone, string> = {
+  good: 'bg-emotion-happy-soft text-emotion-happy',
+  neutral: 'bg-surface-high text-ink-muted',
+  bad: 'bg-emotion-furious-soft text-emotion-furious',
+  wish: 'bg-primary-soft text-primary font-bold',
+}
+
 /** Loại chip theo ký hiệu đầu chuỗi (docs/api-contract.md): ✓ cộng, ~ trung tính, ✗ trừ, 💡 chạm điều thầm mong. */
 export function reasonTone(reason: string): ReasonTone {
   const r = reason.trimStart()

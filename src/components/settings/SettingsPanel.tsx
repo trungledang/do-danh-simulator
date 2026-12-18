@@ -2,8 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { GameSettings } from '../../../shared/contract'
 import { DIFFICULTY } from '../../../shared/game'
 import { DEFAULT_SETTINGS } from '../../../shared/settings'
+import { practiceText, uiText } from '../../i18n'
 import { ICON_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { canVibrate, playEffect } from '../../lib/feedback'
+import { useUiLang } from '../../lib/uiLang'
 import ChoiceGroup from './ChoiceGroup'
 import Switch from './Switch'
 
@@ -35,6 +37,11 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
     if (ref.current && !ref.current.open) ref.current.showModal()
   }, [])
   const set = (changed: Partial<GameSettings>) => onChange({ ...settings, ...changed })
+  const uiLang = useUiLang()
+  const text = uiText(uiLang).settings
+  const modes = practiceText(uiLang).modes
+  /** Nút chọn từ một bảng nhãn trong từ điển, theo đúng thứ tự `values` */
+  const optionsOf = <T extends string | number>(values: readonly T[], labels: Record<T, string>) => values.map((value) => ({ value, label: labels[value] }))
   const close = () => ref.current?.close() // đóng kiểu này thì trình duyệt tự đưa focus về nút ⚙️
 
   return (
@@ -81,6 +88,25 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
         </Group>
 
         <Group title="Hiển thị">
+          <ChoiceGroup
+            label={text.theme.label}
+            value={settings.theme}
+            options={optionsOf(['light', 'dark', 'system'] as const, text.theme.options)}
+            onChange={(theme) => set({ theme })}
+          />
+          <ChoiceGroup
+            label={text.chatStyle.label}
+            value={settings.chatStyle}
+            options={optionsOf(['warm', 'zalo'] as const, text.chatStyle.options)}
+            onChange={(chatStyle) => set({ chatStyle })}
+          />
+          <ChoiceGroup
+            label={text.uiLang.label}
+            hint={text.uiLang.hint}
+            value={settings.uiLang}
+            options={optionsOf(['vi', 'en'] as const, text.uiLang.options)}
+            onChange={(next) => set({ uiLang: next })}
+          />
           <ChoiceGroup
             label="Giảm chuyển động"
             value={settings.motion}
@@ -132,6 +158,22 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
           >
             {isInGame ? 'Xem lại hướng dẫn' : 'Xem lại hướng dẫn ở ván tới'}
           </button>
+        </Group>
+
+        <Group title={text.practiceGroup}>
+          <ChoiceGroup
+            label={text.defaultMode}
+            value={settings.defaultMode}
+            options={(['ranked', 'unlimited'] as const).map((m) => ({ value: m, label: modes[m].label }))}
+            onChange={(defaultMode) => set({ defaultMode })}
+          />
+          <ChoiceGroup
+            label={text.localTtl.label}
+            hint={text.localTtl.hint}
+            value={settings.localTtlHours}
+            options={optionsOf([1, 24, 168] as const, text.localTtl.options)}
+            onChange={(localTtlHours) => set({ localTtlHours })}
+          />
         </Group>
 
         <footer className="flex flex-col items-center gap-1 text-center">

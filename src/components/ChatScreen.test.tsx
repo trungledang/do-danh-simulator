@@ -6,6 +6,7 @@ import type { Scenario, TurnResponse } from '../../shared/contract'
 import { postHint, postTurn } from '../lib/api'
 import { ApiRequestError } from '../lib/apiError'
 import { playEffect } from '../lib/feedback'
+import { UiLangContext } from '../lib/uiLang'
 import ChatScreen from './ChatScreen'
 
 vi.mock('../lib/feedback')
@@ -231,6 +232,17 @@ describe('ChatScreen', () => {
     await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
     await userEvent.click(screen.getByRole('button', { name: 'Xem kết quả' }))
     expect(onFinish).toHaveBeenCalledTimes(1)
+  })
+
+  it('W4: ngôn ngữ giao diện English thì chip lý do (theo mã) là tiếng Anh', async () => {
+    postTurnMock.mockResolvedValue(turn({ reasonCodes: ['EXCUSE'] }))
+    render(
+      <UiLangContext value="en">
+        <ChatScreen scenario={scenario} onFinish={vi.fn()} onBack={vi.fn()} pacing={{ seenMs: 0, typingMs: () => 0 }} />
+      </UiLangContext>,
+    )
+    await userEvent.type(screen.getByLabelText(/tin nhắn/i), 'Tại mẹ{Enter}')
+    expect(await screen.findByText('✗ Making excuses')).toBeInTheDocument()
   })
 
   it('nút ← gọi onBack', async () => {

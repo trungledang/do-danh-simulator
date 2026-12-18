@@ -84,4 +84,20 @@ export const en = {
     blocked: "You can't message this person",
     seeResult: 'See result',
   },
+  settings: {
+    theme: { label: 'Light / dark', options: { light: 'Light', dark: 'Dark', system: 'Match device' } },
+    chatStyle: { label: 'Chat style', options: { warm: 'Warm', zalo: 'Compact, Zalo-like' } },
+    uiLang: {
+      label: 'Display language',
+      hint: 'Scoring labels and the practice room switch now, other screens are still being translated.',
+      options: { vi: 'Vietnamese', en: 'English' },
+    },
+    practiceGroup: 'Practice room',
+    defaultMode: 'Default practice mode',
+    localTtl: {
+      label: 'Auto-delete practice history on this device after',
+      hint: 'Sessions not saved to an account stay in this browser so you can reread them, then delete themselves.',
+      options: { 1: '1 hour', 24: '24 hours', 168: '7 days' },
+    },
+  },
 } as const satisfies Dictionary

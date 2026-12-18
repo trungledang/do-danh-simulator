@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type ChangeEvent } from 'react'
-import type { ChatMessage, ImportResponse, RehearsalState } from '../../../shared/contract'
+import type { ChatMessage, ImportResponse, RehearsalMode, RehearsalState } from '../../../shared/contract'
 import { ApiRequestError, errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { checkImageFile, exportMasked, loadImage, type LoadedImage, type MaskRect } from '../../lib/imageImport'
@@ -14,6 +14,8 @@ interface Props {
   onBack: () => void
   onStarted: (state: RehearsalState, context: ChatMessage[]) => void
   onSessionExpired: () => void
+  /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
+  defaultMode?: RehearsalMode
 }
 
 type Step = 'pick' | 'mask' | 'paste'
@@ -23,7 +25,7 @@ const TEXT_MAX = 4000
 const PRIVACY_LINE = 'Ảnh chỉ gửi qua AI để đọc ngữ cảnh, không lưu trên server của Dỗ Dành.'
 
 /** 7A: nhập ảnh chụp đoạn chat (che thông tin riêng trước khi gửi) hoặc dán chữ, rồi xác nhận trước khi tập. */
-export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionExpired }: Props) {
+export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode }: Props) {
   const fileId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('pick')
@@ -201,6 +203,7 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
           onClose={() => setResult(null)}
           onStarted={onStarted}
           onSessionExpired={onSessionExpired}
+          defaultMode={defaultMode}
         />
       )}
     </div>

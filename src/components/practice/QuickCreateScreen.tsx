@@ -16,17 +16,19 @@ interface Props {
   onBack: () => void
   onStarted: (state: RehearsalState) => void
   onSessionExpired: () => void
+  /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
+  defaultMode?: RehearsalMode
 }
 
 const TEXT_MIN = 5
 const TEXT_MAX = 300
 
 /** Tạo nhanh nhân vật từ một dòng mô tả (khách cũng dùng được), xem lại, sửa rồi vào tập. */
-export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSessionExpired }: Props) {
+export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
   const [description, setDescription] = useState('')
   const [draft, setDraft] = useState<DossierInput | null>(null)
   const [opening, setOpening] = useState('')
-  const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [mode, setMode] = useState<RehearsalMode>(defaultMode)
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [busy, setBusy] = useState<'draft' | 'start' | 'save' | null>(null)
   const [error, setError] = useState('')

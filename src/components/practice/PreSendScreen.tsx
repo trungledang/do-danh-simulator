@@ -11,6 +11,7 @@ import ScreenHeader from '../ScreenHeader'
 import ChoiceGroup from '../settings/ChoiceGroup'
 import XRayLegend from '../xray/XRayLegend'
 import XRayText from '../xray/XRayText'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   onBack: () => void
@@ -42,7 +43,8 @@ interface Checked {
  * soi từng câu, tối đa 2 bản sửa nhẹ giữ giọng. Kết quả nằm ngay dưới form, một cột.
  */
 export default function PreSendScreen({ onBack }: Props) {
-  const text = practiceText()
+  const uiLang = useUiLang()
+  const text = practiceText(uiLang)
   const [draft, setDraft] = useState('')
   const [context, setContext] = useState('')
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
@@ -108,7 +110,7 @@ export default function PreSendScreen({ onBack }: Props) {
   }
 
   const result = checked?.result
-  const reasons = result && checked ? (displayReasons({ reasonCodes: result.reasonCodes }, { uiLang: 'vi', chatLang: checked.chatLang }) ?? []) : []
+  const reasons = result && checked ? (displayReasons({ reasonCodes: result.reasonCodes }, { uiLang, chatLang: checked.chatLang }) ?? []) : []
   const suggestions = result?.suggestions.slice(0, PRESEND_LIMITS.suggestions) ?? []
 
   return (

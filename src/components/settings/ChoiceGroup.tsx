@@ -2,17 +2,25 @@ import { useId } from 'react'
 
 interface Props<T> {
   label: string
+  /** một dòng giải thích dưới tên nhóm */
+  hint?: string
   value: T
   options: { value: T; label: string }[]
   onChange: (value: T) => void
 }
 
 /** Chọn một trong vài giá trị. Radio thật: có sẵn phím mũi tên và trình đọc màn hình. */
-export default function ChoiceGroup<T extends string | null>({ label, value, options, onChange }: Props<T>) {
+export default function ChoiceGroup<T extends string | number | null>({ label, hint, value, options, onChange }: Props<T>) {
   const name = useId()
+  const hintId = useId()
   return (
-    <fieldset>
+    <fieldset aria-describedby={hint ? hintId : undefined}>
       <legend className="mb-2 text-base font-semibold text-ink">{label}</legend>
+      {hint && (
+        <p id={hintId} className="-mt-1 mb-2 text-sm text-ink-muted">
+          {hint}
+        </p>
+      )}
       <div className="flex flex-wrap gap-1 rounded-input bg-surface-low p-1">
         {options.map((option) => (
           <label key={option.label} className="flex-auto cursor-pointer">

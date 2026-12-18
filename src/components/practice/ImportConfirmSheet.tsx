@@ -17,14 +17,16 @@ interface Props {
   /** phiên vừa tạo và đoạn chat thật đã gửi làm bối cảnh */
   onStarted: (state: RehearsalState, context: ChatMessage[]) => void
   onSessionExpired: () => void
+  /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
+  defaultMode?: RehearsalMode
 }
 
 /** Thẻ xác nhận bắt buộc trước khi vào phòng tập: AI hiểu đúng chưa, ai là ai, sửa nhanh nếu sai. */
-export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStarted, onSessionExpired }: Props) {
+export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
   const [messages, setMessages] = useState(result.messages)
   const [edits, setEdits] = useState<ImportEdits>(() => editsOf(result))
   const [isEditing, setIsEditing] = useState(false)
-  const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [mode, setMode] = useState<RehearsalMode>(defaultMode)
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [busy, setBusy] = useState<'start' | 'save' | null>(null)
   const [error, setError] = useState('')

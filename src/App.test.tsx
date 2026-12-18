@@ -381,6 +381,73 @@ describe('cài đặt', () => {
   })
 })
 
+describe('cài đặt W4: giao diện, kiểu chat, ngôn ngữ, cách tập mặc định', () => {
+  const openSettings = async () => userEvent.click(await screen.findByRole('button', { name: 'Cài đặt' }))
+  const dialog = () => within(screen.getByRole('dialog', { name: 'Cài đặt' }))
+
+  it('khách chọn Tối và Gọn kiểu Zalo: áp ngay lên <html>, lưu trên máy, tải lại vẫn giữ', async () => {
+    rememberGuest()
+    const { unmount } = render(<App />)
+    await openSettings()
+    await userEvent.click(dialog().getByRole('radio', { name: 'Tối' }))
+    await userEvent.click(dialog().getByRole('radio', { name: 'Gọn kiểu Zalo' }))
+    await userEvent.click(dialog().getByRole('radio', { name: '7 ngày' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(document.documentElement).toHaveAttribute('data-chat-style', 'zalo')
+    expect(JSON.parse(localStorage.getItem('do-danh:settings') ?? '{}')).toMatchObject({ theme: 'dark', chatStyle: 'zalo', localTtlHours: 168 })
+    unmount()
+    document.documentElement.dataset.theme = 'light'
+    render(<App />)
+    await vi.waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'))
+    await openSettings()
+    expect(dialog().getByRole('radio', { name: 'Tối' })).toBeChecked()
+    expect(dialog().getByRole('radio', { name: '7 ngày' })).toBeChecked()
+  })
+
+  it('nút chọn dùng được bằng bàn phím (radio thật, phím mũi tên)', async () => {
+    rememberGuest()
+    render(<App />)
+    await openSettings()
+    dialog().getByRole('radio', { name: 'Sáng' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(dialog().getByRole('radio', { name: 'Tối' })).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('ngôn ngữ giao diện English: nhãn mới trong cài đặt đổi sang tiếng Anh ngay', async () => {
+    rememberGuest()
+    render(<App />)
+    await openSettings()
+    await userEvent.click(dialog().getByRole('radio', { name: 'English' }))
+    expect(dialog().getByRole('group', { name: 'Light / dark' })).toBeInTheDocument()
+    expect(dialog().getByRole('radio', { name: 'Free practice' })).toBeInTheDocument()
+  })
+
+  it('cách tập mặc định Tự do: tạo nhanh chọn sẵn Tự do, bắt đầu tập gửi mode unlimited', async () => {
+    rememberGuest()
+    localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, defaultMode: 'unlimited' }))
+    vi.mocked(draftDossier).mockResolvedValue({ draft: { name: 'Lan', likes: [], dislikes: [], commStyle: 'mixed', reasonDifficulty: 'medium', hideSecretWish: false, chatLang: 'vi' }, opening: 'Có gì thì nói đi.' })
+    vi.mocked(startRehearsal).mockReturnValue(new Promise(() => {}))
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /tạo nhanh bằng một câu/i }))
+    await userEvent.type(screen.getByLabelText('Bạn muốn tập nói chuyện với ai?'), 'Lan, giận vì mình trả lời muộn')
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo nhân vật' }))
+    expect(await screen.findByRole('radio', { name: 'Tự do' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu tập' }))
+    expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ mode: 'unlimited' }))
+  })
+
+  it('kênh email ở màn kịch bản cũng dùng cách tập mặc định', async () => {
+    rememberGuest()
+    localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, defaultMode: 'unlimited' }))
+    vi.mocked(startRehearsal).mockReturnValue(new Promise(() => {}))
+    render(<App />)
+    await userEvent.click(await screen.findByText('Email / Tâm thư'))
+    await pickMom()
+    expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ mode: 'unlimited', channel: 'email' }))
+  })
+})
+
 describe('hướng dẫn ván đầu', () => {
   const guide = () => screen.queryByRole('region', { name: 'Hướng dẫn' })
   beforeEach(rememberGuest)

@@ -28,7 +28,7 @@ export function fill(template: string, values: Record<string, string | number>):
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match))
 }
 
-/** Từ điển của phòng tập; giao diện v3.0 vẫn tiếng Việt cho tới khi có nút đổi ngôn ngữ (W4). */
+/** Từ điển của phòng tập theo ngôn ngữ giao diện (W4: component lấy uiLang bằng useUiLang()). */
 export const practiceText = (lang: UiLang = 'vi') => DICTIONARIES[lang].practice
 
 /** W4: chữ giao diện chung (màn chat, cài đặt, kho riêng tư) theo ngôn ngữ giao diện. */

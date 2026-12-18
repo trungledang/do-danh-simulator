@@ -1,4 +1,4 @@
-import type { ChatLang, CommStyle, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, XRayKind, XRayTone } from '../../shared/contract'
+import type { ChatLang, CommStyle, GameSettings, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, XRayKind, XRayTone } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
 
 // Từ điển giao diện (v3.0 W0, blueprint §5 tầng 1). Mỗi ngôn ngữ là một object `satisfies Dictionary`,
@@ -42,5 +42,14 @@ export interface Dictionary {
     blocked: string
     /** nút bỏ qua đoạn dừng ở khung bị khoá để xem màn kết quả ngay */
     seeResult: string
+  }
+  /** W4: các cài đặt mới (blueprint §6.6). Nhãn chế độ lượt dùng lại practice.modes. */
+  settings: {
+    theme: { label: string; options: Record<GameSettings['theme'], string> }
+    chatStyle: { label: string; options: Record<GameSettings['chatStyle'], string> }
+    uiLang: { label: string; hint: string; options: Record<UiLang, string> }
+    practiceGroup: string
+    defaultMode: string
+    localTtl: { label: string; hint: string; options: Record<GameSettings['localTtlHours'], string> }
   }
 }

@@ -1,5 +1,4 @@
 import type {
-  ApiError,
   ChangePasswordRequest,
   CodeSentResponse,
   CurrentGameResponse,
@@ -26,39 +25,7 @@ import type {
   UpdateProfileRequest,
   VerifyRequest,
 } from '../../shared/contract'
-import { ApiRequestError } from './apiError'
-
-const DEFAULT_ERROR = 'Có lỗi xảy ra, thử lại nhé.'
-const NETWORK_ERROR = 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại nhé.'
-
-// Cookie phiên do trình duyệt tự gửi (cùng nguồn), FE không đọc và không lưu token.
-async function request<T>(
-  url: string,
-  body?: unknown,
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = body === undefined ? 'GET' : 'POST',
-): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(url, {
-      method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-  } catch {
-    throw new Error(NETWORK_ERROR)
-  }
-  if (!res.ok) {
-    let details: Partial<ApiError> = {}
-    try {
-      details = ((await res.json()) ?? {}) as Partial<ApiError>
-    } catch {
-      // body không phải JSON: dùng message mặc định
-    }
-    const hasMessage = typeof details.error === 'string' && details.error.trim() !== ''
-    throw new ApiRequestError(res.status, hasMessage ? details.error! : DEFAULT_ERROR, details)
-  }
-  return (await res.json()) as T
-}
+import { request } from './http'
 
 export const getScenarios = () => request<Scenario[]>('/api/scenarios')
 export const postTurn = (req: TurnRequest | GameTurnRequest) => request<TurnResponse>('/api/turn', req)

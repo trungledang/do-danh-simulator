@@ -85,6 +85,12 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
   const [fork, setFork] = useState<Fork | null>(null)
   const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  useEffect(() => {
+    if (focusRequest === 0) return
+    inputRef.current?.focus() // sau khi rẽ nhánh: ô nhập có sẵn câu cũ, chọn hết để gõ đè
+    inputRef.current?.select()
+  }, [focusRequest])
   const endRef = useRef<HTMLDivElement>(null)
   const alive = useRef(true)
   useEffect(() => {
@@ -222,10 +228,7 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
     setLastDelta(undefined)
     setSecretWish(undefined)
     setInput(oldMessage) // giữ câu cũ để sửa một chút, hoặc xoá đi gõ câu khác
-    requestAnimationFrame(() => {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    })
+    setFocusRequest((n) => n + 1)
   }
 
   /** 409 ở phiên có lưu (tab khác đã chơi tiếp): đọc lại nhánh đang chọn từ server. */

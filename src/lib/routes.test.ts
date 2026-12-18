@@ -19,6 +19,7 @@ const ROUTES: Route[] = [
   { name: 'people' },
   { name: 'rehearsal' },
   { name: 'rehearsal', sessionId: 'a1b2-c3' },
+  { name: 'presend' },
 ]
 
 it('mỗi màn một địa chỉ riêng, đọc ngược lại ra đúng màn', () => {
@@ -28,6 +29,11 @@ it('mỗi màn một địa chỉ riêng, đọc ngược lại ra đúng màn',
 
 it.each(['/khong-co', '/play/', '/play/a/b', '/constructor', '/play/%3Cscript%3E', '/practice/session/a/b', '/practice/session/%3Cx%3E'])('địa chỉ lạ %s về màn chọn', (path) => {
   expect(parsePath(path)).toEqual({ name: 'pick' })
+})
+
+it('kiểm tra trước khi gửi có địa chỉ riêng', () => {
+  expect(toPath({ name: 'presend' })).toBe('/practice/presend')
+  expect(parsePath('/practice/presend/')).toEqual({ name: 'presend' })
 })
 
 it('dấu / ở cuối vẫn đúng màn', () => expect(parsePath('/login/')).toEqual({ name: 'auth', mode: 'login' }))

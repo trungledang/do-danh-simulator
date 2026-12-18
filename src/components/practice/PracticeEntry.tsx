@@ -4,17 +4,20 @@ interface Props {
   onQuickCreate: () => void
   onImport: () => void
   onPeople: () => void
+  /** v3.0 W3: kiểm tra tin nháp trước khi gửi thật */
+  onPresend: () => void
 }
 
 const ROW =
   'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary'
 
 /** Lối vào phòng tập v3 ở màn chọn kịch bản: một khối nhẹ, không tranh điểm nhấn với thẻ kịch bản. */
-export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople }: Props) {
+export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend }: Props) {
   const rows = [
     { emoji: '✍️', title: 'Tạo nhanh bằng một câu', hint: 'Tả người đó là ai, đang giận vì gì', onClick: onQuickCreate },
     { emoji: '📸', title: 'Nhập ảnh chụp đoạn chat', hint: 'Tập tiếp đúng cuộc nói chuyện đang dở', onClick: onImport },
     ...(isLoggedIn ? [{ emoji: '👥', title: 'Người quen của bạn', hint: 'Hồ sơ đã lưu để tập nhiều lần', onClick: onPeople }] : []),
+    { emoji: '🔍', title: 'Kiểm tra tin trước khi gửi', hint: 'Dán tin nháp, xem người nhận sẽ thấy sao', onClick: onPresend },
   ]
   return (
     <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">

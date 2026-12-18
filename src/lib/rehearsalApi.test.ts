@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DossierInput } from '../../shared/contract'
 import {
+  checkPresend,
   createDossier,
   deleteDossier,
   draftDossier,
@@ -61,6 +62,19 @@ describe('rehearsalApi', () => {
     ])
     expect(call(3).body).toEqual({ nodeId: 'n2' })
     expect(call(6).body).toEqual(input)
+  })
+
+  it('checkPresend: POST /api/presend gửi nguyên body, trả kết quả', async () => {
+    const result = { impact: 'good', forecast: 'Người nhận thấy được tôn trọng.', reasonCodes: [], highlights: [], suggestions: ['a', 'b'], isPartial: false }
+    fetchMock.mockResolvedValueOnce(ok(result))
+    const req = { text: 'Em xin lỗi', context: 'người yêu', channel: 'chat', goalType: 'apology', chatLang: 'vi' } as const
+    await expect(checkPresend(req)).resolves.toEqual(result)
+    expect(call()).toEqual({ url: '/api/presend', method: 'POST', body: req })
+  })
+
+  it('checkPresend: 429 giữ câu của server và giây phải chờ', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ error: 'Hôm nay bạn đã dùng hết lượt AI', retryAfterSeconds: 60 }, 429))
+    await expect(checkPresend({ text: 'Em xin lỗi' })).rejects.toMatchObject({ status: 429, message: 'Hôm nay bạn đã dùng hết lượt AI', retryAfterSeconds: 60 })
   })
 
   it('DELETE trả 204 không có body: không lỗi', async () => {

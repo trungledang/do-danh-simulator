@@ -7,6 +7,8 @@ import type {
   ImportResponse,
   ImportScreenshotRequest,
   ImportTextRequest,
+  PreSendRequest,
+  PreSendResponse,
   RehearsalForkRequest,
   RehearsalStartRequest,
   RehearsalState,
@@ -33,3 +35,6 @@ export const draftDossier = (req: DossierDraftRequest) => request<DossierDraftRe
 
 export const importScreenshot = (req: ImportScreenshotRequest) => request<ImportResponse>('/api/import/screenshot', req)
 export const importText = (req: ImportTextRequest) => request<ImportResponse>('/api/import/text', req)
+
+// W3: dán tin nháp sắp gửi ngoài đời → dự báo tác động, soi từng câu, tối đa 2 bản sửa nhẹ
+export const checkPresend = (req: PreSendRequest) => request<PreSendResponse>('/api/presend', req)

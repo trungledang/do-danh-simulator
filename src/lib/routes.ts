@@ -8,6 +8,8 @@ export type Route =
   // v3.0 W2: phòng tập với người thật. Phiên có lưu có id trong địa chỉ để tải lại được; phiên không lưu thì không.
   | { name: 'quick' | 'import' | 'people' }
   | { name: 'rehearsal'; sessionId?: string }
+  // v3.0 W3: kiểm tra tin nháp trước khi gửi thật
+  | { name: 'presend' }
 
 const STATIC_ROUTES: Record<string, Route> = {
   '/': { name: 'pick' },
@@ -22,6 +24,7 @@ const STATIC_ROUTES: Record<string, Route> = {
   '/practice/import': { name: 'import' },
   '/people': { name: 'people' },
   '/practice/session': { name: 'rehearsal' },
+  '/practice/presend': { name: 'presend' },
 }
 
 export function toPath(route: Route): string {

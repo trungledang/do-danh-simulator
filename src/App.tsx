@@ -9,6 +9,7 @@ import PeopleScreen from './components/dossier/PeopleScreen'
 import PlayerBadge from './components/PlayerBadge'
 import ImportScreen from './components/practice/ImportScreen'
 import PracticeEntry from './components/practice/PracticeEntry'
+import PreSendScreen from './components/practice/PreSendScreen'
 import QuickCreateScreen from './components/practice/QuickCreateScreen'
 import RehearsalScreen, { type RehearsalStart } from './components/rehearsal/RehearsalScreen'
 import ProfileScreen from './components/profile/ProfileScreen'
@@ -38,6 +39,8 @@ type Screen =
   // v3.0 W2: phòng tập với người thật
   | { name: 'quick' | 'import' | 'people' }
   | { name: 'rehearsal'; start: RehearsalStart; context?: ChatMessage[]; round: number }
+  // v3.0 W3: kiểm tra tin trước khi gửi
+  | { name: 'presend' }
 
 function toRoute(screen: Screen): Route | null {
   switch (screen.name) {
@@ -101,7 +104,7 @@ function App() {
     if (route.name === 'verify' && isSignedOut && screen.name === 'auth') return open({ ...screen, isVerifying: true }, true)
     if (route.name === 'profile' && me) return open({ name: 'profile' }, true)
     if (route.name === 'result' && lastResult.current) return open(lastResult.current, true)
-    if (route.name === 'quick' || route.name === 'import') return open({ name: route.name }, true)
+    if (route.name === 'quick' || route.name === 'import' || route.name === 'presend') return open({ name: route.name }, true)
     if (route.name === 'people' && me) return open({ name: 'people' }, true)
     if (route.name === 'rehearsal' && route.sessionId && me) {
       // Phiên có lưu: tải lại nhánh đang chọn từ server. Phiên không lưu (token) không mở lại được sau khi tải trang.
@@ -332,6 +335,7 @@ function App() {
                 onQuickCreate={() => open({ name: 'quick' })}
                 onImport={() => open({ name: 'import' })}
                 onPeople={() => open({ name: 'people' })}
+                onPresend={() => open({ name: 'presend' })}
               />
             }
           />
@@ -391,6 +395,8 @@ function App() {
             onSessionExpired={handleSessionExpired}
           />
         )
+      case 'presend':
+        return <PreSendScreen onBack={() => goBack({ name: 'pick' })} />
       case 'people':
         return (
           user && (

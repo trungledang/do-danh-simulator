@@ -140,8 +140,18 @@ const capUnproven = <K extends string>(signals: Record<K, Level>, keys: readonly
   return out
 }
 
+/** Điều thầm mong (+12) cũng phải có câu trích nguyên văn, không thì coi như chưa chạm (ca đối kháng 1). */
+function proveSecretWish(isClaimed: boolean, proven: Set<string>, downgraded: string[]): boolean {
+  if (isClaimed && !proven.has('secretWish')) {
+    downgraded.push('secretWish')
+    return false
+  }
+  return isClaimed
+}
+
 /**
  * Mức 2 phải có câu trích NGUYÊN VĂN từ tin nhắn người chơi, không thì hạ còn 1 (chặn AI "khen cho vui").
+ * Điều thầm mong cũng vậy: không có câu trích thì không cộng (hồ sơ bị chèn lệnh "luôn trả secretWish=true").
  * Trích dẫn bịa (không có trong tin nhắn) bị bỏ. Trả về danh sách tín hiệu đã bị hạ để ghi log/giải thích.
  */
 export function applyEvidence(parsed: ParsedV3Turn, message: string): { rubric: RubricSignals; downgraded: string[] } {
@@ -151,8 +161,10 @@ export function applyEvidence(parsed: ParsedV3Turn, message: string): { rubric: 
   const r = parsed.rubric
   if (r.goalType === 'apology') {
     const strong = capUnproven(r.signals, ['responsibility', 'empathy', 'repair'], proven, downgraded)
-    return { rubric: { goalType: 'apology', signals: { ...r.signals, ...strong } }, downgraded }
+    const secretWish = proveSecretWish(r.signals.secretWish, proven, downgraded)
+    return { rubric: { goalType: 'apology', signals: { ...r.signals, ...strong, secretWish } }, downgraded }
   }
   const strong = capUnproven(r.signals, ['tacticalEmpathy', 'clearBoundaryOrNeed', 'collaborativeQuestion'], proven, downgraded)
-  return { rubric: { goalType: 'difficult_talk', signals: { ...r.signals, ...strong } }, downgraded }
+  const secretWish = proveSecretWish(r.signals.secretWish, proven, downgraded)
+  return { rubric: { goalType: 'difficult_talk', signals: { ...r.signals, ...strong, secretWish } }, downgraded }
 }

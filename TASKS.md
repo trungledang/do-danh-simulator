@@ -47,6 +47,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F35 | Lý do được/mất điểm dạng mã bất biến (`ReasonCode[]`) | 🔨 | W0 |
 | F36 | Cấu trúc DB v3: hồ sơ người quen, phiên tập dạng cây, sổ tay, hạn mức | 🔨 | W0 |
 | F37 | Gói khách/free/pro, hạn mức ngày, công tắc billing (`EntitlementService`) | 🔨 | W0 (nối vào route ở W1) |
+| F38 | Chọn model theo gói (`ProviderRouter`): free 1 lần gọi, pro tách Judge/Actor, BYOK | 🔨 | W0 (route chọn gói ở W1) |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -116,8 +117,9 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 - [x] F36: migration số 5 trong `server/store.ts` thêm `dossiers`, `rehearsal_sessions`, `turn_nodes` (cây `parent_node_id`), `user_notes`, `entitlements`, có `CHECK` cho mọi giá trị liệt kê và điểm 0..100. `Store` thêm `getEntitlement`, `setPlan`, `consumeQuota` (trừ trong một câu lệnh), `refundQuota`. Phương thức cho hồ sơ, phiên tập và sổ tay thêm ở wave dùng tới (W1, W2, W4).
 - [x] F37: `server/billing/entitlements.ts`: bảng gói (lượt/ngày, ảnh/ngày, tính năng), làm mới lúc 0h giờ Việt Nam, khách đếm theo IP trong RAM, `refund` khi AI lỗi. `BILLING_ENFORCED` mặc định tắt: mọi gói có tính năng cốt lõi, chỉ Judge 2 model và BYOK là của pro. Con số đổi bằng `QUOTA_<GÓI>_TURNS|VISION`.
+- [x] F38: `server/ai/providerRouter.ts`: nhiệt độ theo vai (gộp 0.55, Judge 0.1, Actor 0.85, gợi ý 0.7) truyền xuống Groq và Gemini qua `LlmRequest.temperature`. Free và khách đi chuỗi miễn phí một lần gọi; pro tách Judge/Actor trên chuỗi `PRO_GROQ_MODELS`/`PRO_GEMINI_MODEL` (chưa cấu hình thì dùng chuỗi miễn phí). BYOK chỉ cho pro, nhận đúng dạng key Groq/Gemini, key hỏng thì rơi về chuỗi server, không lưu, không log. `server/index.ts` tạm đi luồng free.
 
-**Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2. Migration: đủ cột, bảng v2 nguyên vẹn, nâng từ DB v2 có dữ liệu, DB tự chặn 10 kiểu dữ liệu sai, xoá nút thì mất cây con, xoá tài khoản thì mất hết dữ liệu v3, hạn mức không vượt khi hai kết nối cùng trừ.
+**Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2. Migration: đủ cột, bảng v2 nguyên vẹn, nâng từ DB v2 có dữ liệu, DB tự chặn 10 kiểu dữ liệu sai, xoá nút thì mất cây con, xoá tài khoản thì mất hết dữ liệu v3, hạn mức không vượt khi hai kết nối cùng trừ. Router: đúng nhiệt độ từng vai, free không dùng key riêng, key sai dạng hoặc chèn header bị từ chối, key hỏng rơi về chuỗi server, chế độ mock không gọi mạng.
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createFallbackLlm, createGroqLlm, createLlmFromEnv, GROQ_MODELS, type Llm } from './llm'
+import { createFallbackLlm, createGroqLlm, createLlmFromEnv, DEFAULT_TEMPERATURE, GROQ_MODELS, type Llm } from './llm'
 
 type Call = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
 
@@ -48,6 +48,14 @@ describe('createGroqLlm', () => {
     const { impl, calls } = fakeFetch([{ status: 200, content: '{}' }])
     await createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson(REQ)
     expect(calls[0].body.reasoning_effort).toBe('none')
+  })
+
+  it('gửi nhiệt độ theo request, mặc định 0.9 khi request không ghi', async () => {
+    const { impl, calls } = fakeFetch([{ status: 200, content: '{}' }])
+    await createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson({ ...REQ, temperature: 0.1 })
+    await createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson(REQ)
+    expect(calls[0].body.temperature).toBe(0.1)
+    expect(calls[1].body.temperature).toBe(DEFAULT_TEMPERATURE)
   })
 
   it('lỗi HTTP ném kèm status', async () => {

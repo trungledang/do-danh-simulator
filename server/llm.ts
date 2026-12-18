@@ -6,7 +6,11 @@ export interface LlmRequest {
   history: { role: 'user' | 'model'; text: string }[]
   message: string
   jsonSchema?: unknown // JSON Schema cho output có cấu trúc
+  /** v3.0: ProviderRouter đặt theo vai (Judge lạnh, Actor nóng). Không có = DEFAULT_TEMPERATURE như v2 */
+  temperature?: number
 }
+
+export const DEFAULT_TEMPERATURE = 0.9
 
 export interface Llm {
   generateJson(req: LlmRequest): Promise<string>
@@ -41,7 +45,7 @@ export function createGeminiLlm(apiKey: string, model: string, fallback = FALLBA
 async function callModel(
   ai: GoogleGenAI,
   model: string,
-  { system, history, message, jsonSchema }: LlmRequest,
+  { system, history, message, jsonSchema, temperature }: LlmRequest,
 ): Promise<string> {
     const res = await ai.models.generateContent({
       model,
@@ -53,7 +57,7 @@ async function callModel(
         systemInstruction: system,
         responseMimeType: 'application/json',
         ...(jsonSchema ? { responseJsonSchema: jsonSchema } : {}),
-        temperature: 0.9,
+        temperature: temperature ?? DEFAULT_TEMPERATURE,
       },
     })
     return res.text ?? ''
@@ -122,14 +126,14 @@ async function callGroq(
   fetchImpl: typeof fetch,
   apiKey: string,
   model: string,
-  { system, history, message, jsonSchema }: LlmRequest,
+  { system, history, message, jsonSchema, temperature }: LlmRequest,
 ): Promise<string> {
   const res = await fetchImpl(GROQ_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
-      temperature: 0.9,
+      temperature: temperature ?? DEFAULT_TEMPERATURE,
       reasoning_effort: reasoningEffort(model),
       messages: [
         { role: 'system', content: system },

@@ -81,3 +81,6 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 
 ## Lượt trả 502 dù còn model
 HTTP 200 có thể chứa JSON hỏng hoặc không có lời thoại. Đưa điều kiện đọc được vào vòng thử, riêng giám khảo và cảnh báo an toàn không cần lời thoại.
+
+## Vừa hỗn vừa coi nhẹ vẫn được cộng nhận lỗi
+AI có thể bỏ sót mỉa mai. Thêm ví dụ vào prompt và xoá điểm nhận lỗi khi hai tín hiệu cùng xuất hiện, giữ cách xét block của #30.

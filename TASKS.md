@@ -82,6 +82,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F45 Thử tiếp khi output hỏng, giữ ưu tiên an toàn.
 
+- [x] F41/F43 Tách nhận lỗi thật và mỉa mai, phản ứng văn mẫu bằng lời.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

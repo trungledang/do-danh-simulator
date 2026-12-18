@@ -41,7 +41,7 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
       </p>
       <div className="flex flex-col items-start gap-1">
         {side.replies.map((r, i) => (
-          <p key={i} className="rounded-bubble bg-surface-low px-4 py-2 text-base text-ink">
+          <p key={i} className="rounded-bubble bg-surface-low px-4 py-2 text-base whitespace-pre-wrap text-ink">
             {i === 0 && <span className="sr-only">{partnerName}: </span>}
             {r}
           </p>

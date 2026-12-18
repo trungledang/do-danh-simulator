@@ -1,4 +1,4 @@
-import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse, ReplyBubble } from '../../shared/contract'
+import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse, ReplyBubble, XRayHighlight } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
 
 // Hàm thuần cho màn phòng tập: dựng cuộc chat từ cây nút (phiên có lưu) và so sánh hai nhánh sau khi rẽ.
@@ -13,6 +13,10 @@ export interface ChatTurn {
   reasonCodes: ReasonCode[]
   score: number
   patience: number | null
+  /** W3, kênh email: tiêu đề thư của người chơi, tiêu đề thư trả lời, soi từng câu trong thư người chơi */
+  subject?: string
+  replySubject?: string
+  xray?: XRayHighlight[]
 }
 
 /** Một phía trong bảng so sánh nhánh */
@@ -51,26 +55,33 @@ export function activePath(nodes: readonly RehearsalNode[], activeNodeId: string
   return path
 }
 
-const turnOf = (user: RehearsalNode, reply: RehearsalNode | undefined): ChatTurn => ({
+/** Lời của nhân vật trong một nút: chat tách thành bong bóng, email giữ nguyên cả thư (kể cả dòng trống giữa các đoạn). */
+const partnerTexts = (node: RehearsalNode, isEmail: boolean) => (isEmail ? [node.text] : bubbleTexts(node.bubbles, node.text))
+
+const turnOf = (user: RehearsalNode, reply: RehearsalNode | undefined, isEmail: boolean): ChatTurn => ({
   user: user.text,
   userNodeId: user.id,
-  replies: reply ? bubbleTexts(reply.bubbles, reply.text) : [],
+  replies: reply ? partnerTexts(reply, isEmail) : [],
   delta: reply?.delta ?? 0,
   reasonCodes: reply?.reasonCodes ?? [],
   score: reply?.score ?? user.score,
   patience: reply?.patience ?? user.patience,
+  ...(user.subject !== undefined && { subject: user.subject }),
+  ...(reply?.subject !== undefined && { replySubject: reply.subject }),
+  ...(user.xray && { xray: user.xray }),
 })
 
 /** Câu mở đầu và các lượt của nhánh đang chọn. */
 export function turnsFromTree(tree: RehearsalTreeResponse): { opening: string; turns: ChatTurn[] } {
+  const isEmail = tree.state.channel === 'email'
   const path = activePath(tree.nodes, tree.activeNodeId)
   const first = path[0]
-  const opening = first && first.role === 'partner' ? bubbleTexts(first.bubbles, first.text).join('\n') : (tree.state.opening ?? '')
+  const opening = first && first.role === 'partner' ? partnerTexts(first, isEmail).join('\n') : (tree.state.opening ?? '')
   const turns: ChatTurn[] = []
   path.forEach((node, i) => {
     if (node.role !== 'user') return
     const next = path[i + 1]
-    turns.push(turnOf(node, next?.role === 'partner' ? next : undefined))
+    turns.push(turnOf(node, next?.role === 'partner' ? next : undefined, isEmail))
   })
   return { opening, turns }
 }
@@ -93,11 +104,24 @@ export function compareBranchesInTree(tree: RehearsalTreeResponse, forkedNodeId:
   const current = activePath(tree.nodes, tree.activeNodeId).find((n) => n.role === 'user' && n.parentId === old.parentId && n.id !== old.id)
   if (!current) return null
   const replyTo = (user: RehearsalNode) => tree.nodes.find((n) => n.parentId === user.id && n.role === 'partner')
-  return { previous: sideOfTurn(turnOf(old, replyTo(old))), current: sideOfTurn(turnOf(current, replyTo(current))) }
+  const isEmail = tree.state.channel === 'email'
+  return { previous: sideOfTurn(turnOf(old, replyTo(old), isEmail)), current: sideOfTurn(turnOf(current, replyTo(current), isEmail)) }
 }
 
 /** Phần trạng thái phiên trong một phản hồi lượt (bỏ lời thoại, điểm cộng trừ, an toàn). */
 export function stateOfTurn(res: RehearsalTurnResponse, previous: RehearsalState): RehearsalState {
-  const { reply: _reply, bubbles: _bubbles, delta: _delta, reasonCodes: _codes, safety: _safety, secretWish: _wish, userNodeId: _u, partnerNodeId: _p, ...state } = res
+  const {
+    reply: _reply,
+    bubbles: _bubbles,
+    delta: _delta,
+    reasonCodes: _codes,
+    safety: _safety,
+    secretWish: _wish,
+    userNodeId: _u,
+    partnerNodeId: _p,
+    xray: _xray,
+    replySubject: _replySubject,
+    ...state
+  } = res
   return { ...state, partnerName: state.partnerName || previous.partnerName, avatar: state.avatar ?? previous.avatar }
 }

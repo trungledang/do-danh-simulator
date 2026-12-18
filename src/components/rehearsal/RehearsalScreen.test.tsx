@@ -225,4 +225,130 @@ describe('RehearsalScreen', () => {
       expect(forkMock).toHaveBeenCalledWith('s1', { nodeId: 'u1' })
     })
   })
+
+  describe('kênh email', () => {
+    const email: RehearsalState = { ...guest, channel: 'email', patience: 3, patienceMax: 3 }
+    const body = 'Em xin lỗi vì tối qua về muộn mà không báo.\n\nNhưng mà anh cũng có lỗi vì không nhắc em.'
+    const letter = (over: Partial<RehearsalTurnResponse> = {}) =>
+      reply({
+        channel: 'email',
+        patience: 2,
+        patienceMax: 3,
+        reply: '[mock] Anh đọc thư rồi.\n\nĐể anh nghĩ thêm.',
+        bubbles: [{ text: '[mock] Anh đọc thư rồi.\n\nĐể anh nghĩ thêm.', delayMs: 0 }],
+        delta: 45,
+        score: 75,
+        emotion: 'softening',
+        reasonCodes: ['RESPONSIBILITY_HIGH', 'EMAIL_SUBJECT_CLEAR'],
+        replySubject: 'Re: Em xin lỗi chuyện tối qua',
+        xray: [{ start: body.indexOf('Nhưng'), end: body.length, paragraph: 1, tone: 'red', kind: 'blame', fix: 'Lần sau em tự đặt nhắc.', source: 'code' }],
+        ...over,
+      })
+    const setupEmail = (state: RehearsalState = email) => {
+      render(<RehearsalScreen start={{ state, opening: 'Anh đợi thư của em.' }} onBack={vi.fn()} pacing={fast} />)
+      return { subject: screen.getByLabelText('Tiêu đề'), body: screen.getByLabelText('Nội dung thư') }
+    }
+    const write = async (subjectText: string, bodyText: string) => {
+      const subject = screen.getByLabelText('Tiêu đề')
+      await userEvent.clear(subject)
+      if (subjectText) await userEvent.type(subject, subjectText)
+      await userEvent.type(screen.getByLabelText('Nội dung thư'), bodyText)
+      await userEvent.click(screen.getByRole('button', { name: 'Gửi thư' }))
+    }
+
+    it('cột thư rộng hơn, thư mở đầu là một lá thư, đếm số bức thư còn lại', () => {
+      setupEmail()
+      expect(screen.getByRole('article', { name: 'Thư của Lan: Thư mở đầu' })).toHaveTextContent('Anh đợi thư của em.')
+      expect(screen.getByText('Còn 3/3 bức thư')).toBeInTheDocument()
+      expect(screen.getByText('Còn 3 trên 3 bức thư')).toBeInTheDocument()
+      expect(screen.queryByRole('textbox', { name: /tin nhắn/i })).not.toBeInTheDocument()
+    })
+
+    it('gửi thư: tiêu đề + thân thư nhiều đoạn; thư trả lời có tiêu đề Re:, tiêu đề lượt sau điền sẵn', async () => {
+      turnMock.mockResolvedValue(letter())
+      setupEmail()
+      await write('Em xin lỗi chuyện tối qua', 'Em xin lỗi vì tối qua về muộn mà không báo.{Enter}{Enter}Nhưng mà anh cũng có lỗi vì không nhắc em.')
+      const answer = await screen.findByRole('article', { name: 'Thư của Lan: Re: Em xin lỗi chuyện tối qua' })
+      expect(answer.querySelector('p.whitespace-pre-wrap')?.textContent).toBe('[mock] Anh đọc thư rồi.\n\nĐể anh nghĩ thêm.')
+      expect(turnMock).toHaveBeenCalledWith({ token: 't0', memory: guest.memory, message: body, subject: 'Em xin lỗi chuyện tối qua', turnIndex: 0 })
+      expect(screen.getByText('✓ Tiêu đề thư rõ ràng')).toBeInTheDocument()
+      expect(score()).toHaveAttribute('aria-valuenow', '75')
+      expect(screen.getByText('Còn 2/3 bức thư')).toBeInTheDocument()
+      expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Re: Em xin lỗi chuyện tối qua')
+      expect(screen.getByLabelText('Nội dung thư')).toHaveValue('')
+    })
+
+    it('thư đã gửi được soi từng câu: câu đỏ ở đoạn 2 mở bảng giải thích, có chú thích ba màu', async () => {
+      turnMock.mockResolvedValue(letter())
+      setupEmail()
+      await write('Em xin lỗi chuyện tối qua', 'Em xin lỗi vì tối qua về muộn mà không báo.{Enter}{Enter}Nhưng mà anh cũng có lỗi vì không nhắc em.')
+      const mine = await screen.findByRole('article', { name: 'Thư của bạn: Em xin lỗi chuyện tối qua' })
+      expect(mine).toHaveTextContent('Đỏ: dễ gây phật ý')
+      await userEvent.click(within(mine).getByRole('button', { name: /^Đỏ, đổ lỗi cho người kia: Nhưng mà anh cũng có lỗi/ }))
+      const sheet = screen.getByRole('dialog', { name: 'Soi câu này' })
+      expect(sheet).toHaveTextContent('Lần sau em tự đặt nhắc.')
+    })
+
+    it('lỗi khi gửi: giữ cả tiêu đề và thân thư', async () => {
+      turnMock.mockRejectedValue(new ApiRequestError(429, 'Hôm nay bạn đã tập hết lượt'))
+      setupEmail()
+      await write('Xin lỗi anh', 'Em xin lỗi.')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Hôm nay bạn đã tập hết lượt')
+      expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Xin lỗi anh')
+      expect(screen.getByLabelText('Nội dung thư')).toHaveValue('Em xin lỗi.')
+    })
+
+    it('thư thứ hai thắng: báo kết quả, ô soạn thư khoá', async () => {
+      turnMock.mockResolvedValueOnce(letter()).mockResolvedValueOnce(letter({ token: 't2', turnIndex: 2, score: 100, emotion: 'happy', status: 'won', replySubject: 'Re: Re: Em xin lỗi chuyện tối qua' }))
+      setupEmail()
+      await write('Em xin lỗi chuyện tối qua', 'Em xin lỗi.')
+      await screen.findByRole('article', { name: /^Thư của Lan: Re:/ })
+      await userEvent.type(screen.getByLabelText('Nội dung thư'), 'Em xin lỗi, mai em đón anh lúc 6 giờ.')
+      await userEvent.click(screen.getByRole('button', { name: 'Gửi thư' }))
+      expect(await screen.findByRole('heading', { name: /lan đã nguôi rồi/i })).toBeInTheDocument()
+      expect(turnMock.mock.calls[1][0]).toMatchObject({ token: 't1', subject: 'Re: Em xin lỗi chuyện tối qua', turnIndex: 1 })
+      expect(screen.getByLabelText('Nội dung thư')).toBeDisabled()
+    })
+
+    it('"Thử câu khác" ở thư: lùi lại, trả cả tiêu đề và thân thư cũ để sửa', async () => {
+      turnMock.mockResolvedValueOnce(letter({ delta: -10, score: 20, reasonCodes: ['MINIMIZE'] }))
+      setupEmail()
+      await write('Chuyện tối qua', 'thôi mà có gì đâu')
+      await screen.findByRole('article', { name: /^Thư của Lan: Re:/ })
+      await userEvent.click(screen.getByRole('button', { name: 'Thử câu khác thay cho thư: Chuyện tối qua' }))
+      expect(screen.queryByRole('article', { name: /^Thư của Lan: Re:/ })).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Chuyện tối qua')
+      expect(screen.getByLabelText('Nội dung thư')).toHaveValue('thôi mà có gì đâu')
+      expect(score()).toHaveAttribute('aria-valuenow', '30')
+    })
+
+    it('mở lại phiên có lưu: X-Ray và tiêu đề đọc từ cây', () => {
+      render(
+        <RehearsalScreen
+          start={{
+            state: { ...email, sessionId: 's1', token: undefined, memory: undefined, isEphemeral: false, turnIndex: 1 },
+            opening: 'Anh đợi thư của em.',
+            turns: [
+              {
+                user: body,
+                userNodeId: 'u1',
+                subject: 'Em xin lỗi chuyện tối qua',
+                replySubject: 'Re: Em xin lỗi chuyện tối qua',
+                xray: letter().xray,
+                replies: ['[mock] Anh đọc thư rồi.'],
+                delta: 45,
+                reasonCodes: [],
+                score: 75,
+                patience: 2,
+              },
+            ],
+          }}
+          onBack={vi.fn()}
+          pacing={fast}
+        />,
+      )
+      expect(screen.getByRole('button', { name: /^Đỏ, đổ lỗi/ })).toBeInTheDocument()
+      expect(screen.getByRole('article', { name: 'Thư của Lan: Re: Em xin lỗi chuyện tối qua' })).toBeInTheDocument()
+    })
+  })
 })

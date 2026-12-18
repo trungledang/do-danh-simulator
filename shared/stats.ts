@@ -1,8 +1,8 @@
 // Thống kê và huy hiệu: hàm thuần, tính từ các ván đã kết thúc. Không lưu riêng nên không bao giờ lệch.
 import type { BadgeId, CharacterProgress, FinishedGame, PlayerStats } from './contract'
 
-const FAST_WIN_TURNS = 4
-const LOSSES_FOR_EXPERT = 10
+export const FAST_WIN_TURNS = 4
+export const LOSSES_FOR_EXPERT = 10
 
 export interface BadgeRule {
   id: BadgeId

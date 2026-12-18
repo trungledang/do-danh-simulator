@@ -1,6 +1,12 @@
 import type { ChatLang, CommStyle, GameSettings, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, RehearsalStatus, XRayKind, XRayTone } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
+import type { accountVi } from './account.vi'
+import type { commonVi } from './common.vi'
+import type { gameVi } from './game.vi'
 import type { LabDictionary } from './labTypes'
+import type { practiceUiVi } from './practiceUi.vi'
+import type { rehearsalVi } from './rehearsal.vi'
+import type { Strings } from './strings'
 
 // Từ điển giao diện (v3.0 W0, blueprint §5 tầng 1). Mỗi ngôn ngữ là một object `satisfies Dictionary`,
 // thiếu khoá nào TypeScript báo lỗi ngay khi build.
@@ -48,10 +54,30 @@ export interface Dictionary {
   settings: {
     theme: { label: string; options: Record<GameSettings['theme'], string> }
     chatStyle: { label: string; options: Record<GameSettings['chatStyle'], string> }
-    uiLang: { label: string; hint: string; options: Record<UiLang, string> }
+    /** F67: tên mỗi ngôn ngữ trong nút chọn là tên tự gọi (UI_LANG_NAMES), không nằm trong từ điển */
+    uiLang: { label: string; hint: string }
     practiceGroup: string
     defaultMode: string
     localTtl: { label: string; hint: string; options: Record<GameSettings['localTtlHours'], string> }
+    /** F67: phần còn lại của bảng cài đặt (v2) */
+    title: string
+    close: string
+    soundGroup: string
+    sound: string
+    volume: string
+    vibration: string
+    displayGroup: string
+    motion: { label: string; options: Record<GameSettings['motion'], string> }
+    textSize: { label: string; options: Record<GameSettings['textSize'], string> }
+    gameplayGroup: string
+    difficulty: string
+    replyPace: { label: string; options: Record<GameSettings['replyPace'], string> }
+    replayTutorial: string
+    replayTutorialNext: string
+    reset: string
+    savedOnDevice: string
+    saveFailed: string
+    savedToAccount: string
   }
   /** W4 (F65): kho riêng tư trên máy (IndexedDB) */
   privacy: {
@@ -81,4 +107,13 @@ export interface Dictionary {
   }
   /** v3.0 W4 (F66): phòng phân tích tâm lý, thẻ chiêu, sổ tay (src/i18n/labTypes.ts) */
   lab: LabDictionary
+  /**
+   * F67 (W4): chữ còn lại của giao diện (nút, menu, nhãn, lỗi phía máy), chia theo khu vực. Kiểu lấy từ bản
+   * tiếng Việt (bản gốc) qua Strings<>, nên bản tiếng Anh thiếu hay thừa khoá thì tsc báo.
+   */
+  common: Strings<typeof commonVi>
+  game: Strings<typeof gameVi>
+  rehearsal: Strings<typeof rehearsalVi>
+  practiceUi: Strings<typeof practiceUiVi>
+  account: Strings<typeof accountVi>
 }

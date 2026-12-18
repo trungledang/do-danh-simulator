@@ -1,4 +1,9 @@
+import { accountEn } from './account.en'
+import { commonEn } from './common.en'
+import { gameEn } from './game.en'
 import { labEn } from './lab.en'
+import { practiceUiEn } from './practiceUi.en'
+import { rehearsalEn } from './rehearsal.en'
 import type { Dictionary } from './types'
 
 // Viết trực tiếp bằng tiếng Anh, không dịch từng chữ. "Respect" ở tiếng Anh là giọng điệu, không phải "dạ/ạ".
@@ -90,8 +95,7 @@ export const en = {
     chatStyle: { label: 'Chat style', options: { warm: 'Warm', zalo: 'Compact, Zalo-like' } },
     uiLang: {
       label: 'Display language',
-      hint: 'Scoring labels and the practice room switch now, other screens are still being translated.',
-      options: { vi: 'Vietnamese', en: 'English' },
+      hint: 'Changes buttons, menus and settings. Characters speak the language of their scenario.',
     },
     practiceGroup: 'Practice room',
     defaultMode: 'Default practice mode',
@@ -100,6 +104,24 @@ export const en = {
       hint: 'Sessions not saved to an account stay in this browser so you can reread them, then delete themselves.',
       options: { 1: '1 hour', 24: '24 hours', 168: '7 days' },
     },
+    title: 'Settings',
+    close: 'Close settings',
+    soundGroup: 'Sound',
+    sound: 'Sound effects',
+    volume: 'Volume',
+    vibration: 'Vibration',
+    displayGroup: 'Display',
+    motion: { label: 'Reduce motion', options: { system: 'Match device', reduced: 'Always' } },
+    textSize: { label: 'Text size', options: { normal: 'Normal', large: 'Large' } },
+    gameplayGroup: 'Gameplay',
+    difficulty: 'Default difficulty',
+    replyPace: { label: 'Reply speed', options: { natural: 'Like a real person', fast: 'Fast' } },
+    replayTutorial: 'Show the tutorial again',
+    replayTutorialNext: 'Show the tutorial next game',
+    reset: 'Reset to defaults',
+    savedOnDevice: 'Saved on this device. Sign in to use them on other devices.',
+    saveFailed: "Changed on this device but couldn't save to your account. Check your connection, then change it again.",
+    savedToAccount: 'Saving to your account.',
   },
   privacy: {
     historyTitle: 'Practice history on this device',
@@ -123,4 +145,9 @@ export const en = {
     panicFailed: 'Settings on this device were wiped but the history store was not. Try again, or clear site data in your browser settings.',
   },
   lab: labEn,
+  common: commonEn,
+  game: gameEn,
+  rehearsal: rehearsalEn,
+  practiceUi: practiceUiEn,
+  account: accountEn,
 } as const satisfies Dictionary

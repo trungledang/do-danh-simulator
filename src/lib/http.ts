@@ -1,8 +1,11 @@
 import type { ApiError } from '../../shared/contract'
+import { uiText } from '../i18n'
 import { ApiRequestError } from './apiError'
+import { getActiveUiLang } from './uiLang'
 
-const DEFAULT_ERROR = 'Có lỗi xảy ra, thử lại nhé.'
-const NETWORK_ERROR = 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại nhé.'
+// F67: câu lỗi do máy tự viết (server không trả câu nào) theo ngôn ngữ giao diện; câu của server giữ nguyên văn.
+const defaultError = () => uiText(getActiveUiLang()).common.genericError
+const networkError = () => uiText(getActiveUiLang()).common.networkError
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -27,7 +30,7 @@ export async function request<T>(url: string, body?: unknown, method: HttpMethod
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error(NETWORK_ERROR)
+    throw new Error(networkError())
   }
   if (!res.ok) {
     let details: Partial<ApiError> & Record<string, unknown> = {}
@@ -38,7 +41,7 @@ export async function request<T>(url: string, body?: unknown, method: HttpMethod
     }
     const hasMessage = typeof details.error === 'string' && details.error.trim() !== ''
     const retryAfterSeconds = details.retryAfterSeconds ?? retryAfterOf(res)
-    throw new ApiRequestError(res.status, hasMessage ? details.error! : DEFAULT_ERROR, { ...details, retryAfterSeconds })
+    throw new ApiRequestError(res.status, hasMessage ? details.error! : defaultError(), { ...details, retryAfterSeconds })
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T

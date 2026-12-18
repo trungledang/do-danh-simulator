@@ -5,14 +5,16 @@ import { getSettings, saveSettings } from './api'
 import { configureFeedback } from './feedback'
 import { writeLocal } from './localStore'
 import { applyAppearance, readSavedSettings, SETTINGS_KEY, watchSystemTheme } from './theme'
+import { applyUiLang } from './uiLang'
 
 const SAVE_DELAY_MS = 400 // kéo thanh âm lượng không gọi server mỗi nấc
 
-/** Cỡ chữ, chuyển động, sáng/tối và kiểu chat đặt ở <html>, phần còn lại do src/index.css lo. */
+/** Cỡ chữ, chuyển động, sáng/tối, kiểu chat và ngôn ngữ (F67) đặt ở <html>, phần còn lại do src/index.css lo. */
 function applyDisplay(settings: GameSettings): void {
   document.documentElement.dataset.textSize = settings.textSize
   document.documentElement.dataset.motion = settings.motion
   applyAppearance(settings)
+  applyUiLang(settings.uiLang)
 }
 
 export const isMotionReduced = () =>

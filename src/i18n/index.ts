@@ -36,3 +36,9 @@ export const practiceText = (lang: UiLang = 'vi') => DICTIONARIES[lang].practice
 export const uiText = (lang: UiLang = 'vi') => DICTIONARIES[lang]
 /** Từ điển của phòng phân tích tâm lý (v3.0 W4): thẻ chiêu, phân tích sau trận, sổ tay. */
 export const labText = (lang: UiLang = 'vi') => DICTIONARIES[lang].lab
+
+/**
+ * F67: tên mỗi ngôn ngữ trong nút chọn ngôn ngữ, viết bằng chính ngôn ngữ đó (ai lỡ chọn nhầm vẫn đọc được để
+ * đổi lại). Không nằm trong từ điển vì không đổi theo ngôn ngữ giao diện; phần tử hiển thị gắn `lang` tương ứng.
+ */
+export const UI_LANG_NAMES: Readonly<Record<UiLang, string>> = { vi: 'Tiếng Việt', en: 'English' }

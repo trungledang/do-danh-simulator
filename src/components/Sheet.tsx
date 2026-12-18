@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { ICON_BUTTON } from '../lib/buttonStyles'
+import { useDictionary } from '../lib/uiLang'
 
 interface Props {
   title: string
@@ -7,7 +8,7 @@ interface Props {
   children: ReactNode
   /** vùng nút cố định ở đáy (nút chính của sheet) */
   footer?: ReactNode
-  /** chữ cho nút ✕, mặc định "Đóng" */
+  /** chữ cho nút ✕, mặc định "Đóng" theo ngôn ngữ giao diện */
   closeLabel?: string
 }
 
@@ -18,7 +19,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * Dưới md: tấm trượt từ đáy lên. Từ md: ngăn kéo bên phải. Dựng trên <dialog> như Dialog.tsx:
  * giữ focus bên trong, Esc hoặc chạm nền để đóng, đóng xong trả focus về nút đã mở.
  */
-export default function Sheet({ title, onClose, children, footer, closeLabel = 'Đóng' }: Props) {
+export default function Sheet({ title, onClose, children, footer, closeLabel }: Props) {
+  const defaultCloseLabel = useDictionary().common.close
   const ref = useRef<HTMLDialogElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isGone = useRef(false)
@@ -80,7 +82,7 @@ export default function Sheet({ title, onClose, children, footer, closeLabel = '
         <h2 id={titleId} ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-xl font-bold outline-none">
           {title}
         </h2>
-        <button type="button" onClick={onClose} aria-label={closeLabel} className={ICON_BUTTON}>
+        <button type="button" onClick={onClose} aria-label={closeLabel ?? defaultCloseLabel} className={ICON_BUTTON}>
           ✕
         </button>
       </div>

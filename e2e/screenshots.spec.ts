@@ -302,3 +302,16 @@ test('Ca 24: không tràn khung ở 360px (EN)', async ({ page }) => {
   await openAutopsy(page, 'en')
   await expectNoHorizontalOverflow(page)
 })
+
+test('Tin nhắn VI mở thẳng phòng tập, Quân sư điền nháp và cho rẽ nhánh', async ({ page }) => {
+  await seedLocalState(page, BASE)
+  await openPicker(page, 'vi')
+  await page.getByRole('button', { name: scenarioTitle('me-diem-thap', 'vi') }).click()
+  await expect(page).toHaveURL(/\/practice\/session$/)
+  const hint = uiText('vi').game.hint
+  await page.getByRole('button', { name: hint.ask }).click()
+  await page.getByRole('button', { name: hint.use }).click()
+  await expect(page.getByRole('textbox')).toHaveValue(/xin lỗi/)
+  await oneRehearsalTurn(page, 'vi')
+  await expect(page.getByRole('button', { name: /Thử câu khác/ })).toBeEnabled()
+})

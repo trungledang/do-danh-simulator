@@ -94,6 +94,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F40/F49/F55 Ưu tiên lối vào thật, mở V3 cho cả hai ngôn ngữ và kênh.
 
+- [x] F53/F59/F66 Gắn công cụ, Quân sư và sổ tay trong Sheet. Cố định nút thử lại trong chân thẻ thư.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

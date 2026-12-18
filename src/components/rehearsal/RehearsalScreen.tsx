@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type PlaybookCard, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
+import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type HintResponse, type PlaybookCard, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
 import { PATIENCE } from '../../../shared/rules'
 import { fill, labText, practiceText, uiText, type UiLang } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
@@ -10,7 +10,7 @@ import { EMOTIONS } from '../../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../../lib/pacing'
 import { newVaultId, privacyVault } from '../../lib/privacyVault'
 import { displayReasons } from '../../lib/reasons'
-import { forkRehearsal, getRehearsalTree, postRehearsalTurn } from '../../lib/rehearsalApi'
+import { forkRehearsal, getRehearsalTree, postRehearsalHint, postRehearsalTurn } from '../../lib/rehearsalApi'
 import {
   activePath,
   bubbleTexts,
@@ -24,10 +24,12 @@ import {
 } from '../../lib/rehearsalTree'
 import { isMotionReduced } from '../../lib/useSettings'
 import BlockedComposer from '../BlockedComposer'
+import Sheet from '../Sheet'
 import ChatBubble from '../ChatBubble'
 import ForgivenessBar from '../ForgivenessBar'
 import ConfirmDialog from '../ConfirmDialog'
 import AutopsySheet from '../lab/AutopsySheet'
+import NotebookScreen from '../lab/NotebookScreen'
 import LabToolsSheet from '../lab/LabToolsSheet'
 import PlaybookSheet from '../lab/PlaybookSheet'
 import PlaybookTip from '../lab/PlaybookTip'
@@ -125,6 +127,27 @@ export default function RehearsalScreen({
   const [fork, setFork] = useState<Fork | null>(null)
   const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
   /** W4: công cụ tập và phân tích sau trận mở trong Sheet */
+  const [hint, setHint] = useState<HintResponse | 'loading' | 'failed' | null>(null)
+  const hintId = useRef(0)
+  const advisor = dict.game.hint
+  async function askHint() {
+    const id = ++hintId.current
+    setHint('loading')
+    const { sessionId, token, memory, turnIndex } = session
+    try {
+      const result = await postRehearsalHint(sessionId ? { sessionId, turnIndex } : { token, memory, turnIndex })
+      if (id === hintId.current) setHint(result)
+    } catch {
+      if (id === hintId.current) setHint('failed')
+    }
+  }
+  function closeHint() {
+    hintId.current++
+    setHint(null)
+  }
+
+  const [isNotebookOpen, setIsNotebookOpen] = useState(false)
+  const closeNotebook = () => setIsNotebookOpen(false)
   const [isToolsOpen, setIsToolsOpen] = useState(false)
   const [autopsyRequest, setAutopsyRequest] = useState<AutopsyRequest | null>(null)
   const [isPlaybookOpen, setIsPlaybookOpen] = useState(false)
@@ -139,6 +162,7 @@ export default function RehearsalScreen({
     field?.focus() // sau khi rẽ nhánh: ô nhập có sẵn câu cũ, chọn hết để gõ đè
     field?.select()
   }, [focusRequest])
+  const threadRef = useRef<HTMLOListElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const alive = useRef(true)
   useEffect(() => {
@@ -165,8 +189,13 @@ export default function RehearsalScreen({
   }, [isSaved, turns.length, onUnsavedChange])
 
   useEffect(() => {
+    if (isEmail && phase === 'idle' && turns.length) {
+      // Bắt đầu từ lá thư vừa soi. Cuộn xuống đáy sẽ che mất X-Ray dưới thanh điểm.
+      threadRef.current?.querySelectorAll('article[data-sent]').item(turns.length - 1)?.scrollIntoView?.({ block: 'start' })
+      return
+    }
     endRef.current?.scrollIntoView?.({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'end' })
-  }, [turns, phase, pending])
+  }, [turns, phase, pending, isEmail])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -419,23 +448,30 @@ export default function RehearsalScreen({
   return (
     <div className={`mx-auto flex h-dvh w-full flex-col bg-surface ${isEmail ? 'max-w-[720px]' : 'max-w-[600px]'}`}>
       <header className="sticky top-0 z-10 flex flex-col gap-3 bg-surface px-4 pt-3 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 min-[480px]:gap-2">
           <button type="button" onClick={onBack} aria-label={t.leave} className={ICON_BUTTON}>
             ←
           </button>
-          <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-chip text-2xl ${mood.soft}`}>
+          <span aria-hidden="true" className={`hidden size-12 shrink-0 place-items-center rounded-chip text-2xl min-[480px]:grid ${mood.soft}`}>
             {session.avatar || '🙂'}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 lang={session.chatLang} className="text-xl font-bold break-words text-ink">
+            <h1 lang={session.chatLang} className="text-base font-bold break-words text-ink min-[480px]:text-xl">
               {session.partnerName}
             </h1>
-            <span className={`self-start rounded-chip px-2.5 py-0.5 text-sm font-semibold ${mood.soft} ${mood.text}`}>
+            <span className={`self-start rounded-chip px-1.5 py-0.5 text-sm font-semibold min-[480px]:px-2.5 ${mood.soft} ${mood.text}`}>
               {mood.emoji} {dict.common.emotions[session.emotion]}
             </span>
           </div>
-          <button type="button" onClick={() => setIsToolsOpen(true)} aria-label={lab.tools.open} className={ICON_BUTTON}>
-            🧰
+          {!isOver && !isPaused && (
+            <button type="button" aria-label={advisor.ask} onClick={() => void askHint()} disabled={busy}
+              className="min-h-11 shrink-0 rounded-chip bg-primary-soft px-2 text-sm font-bold text-primary enabled:hover:bg-primary-soft-hover disabled:text-ink-muted">
+              {advisor.title}
+            </button>
+          )}
+          <button type="button" onClick={() => setIsToolsOpen(true)} aria-label={lab.tools.open}
+            className="min-h-11 min-w-11 shrink-0 rounded-chip px-1 text-sm font-semibold text-primary hover:bg-primary-soft">
+            {lab.tools.label}
           </button>
           {settingsButton}
         </div>
@@ -457,7 +493,8 @@ export default function RehearsalScreen({
         )}
       </header>
 
-      <ol aria-label={dict.common.conversation} className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+      <ol ref={threadRef} aria-label={dict.common.conversation}
+        className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 ${isEmail ? 'gap-5 pt-6' : 'gap-3 pt-4'}`}>
         {context.length > 0 && (
           <>
             <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">{t.contextStart}</li>
@@ -527,7 +564,7 @@ export default function RehearsalScreen({
               aria-labelledby="rehearsal-result"
               className={`flex flex-col gap-2 rounded-card px-4 py-4 shadow-card ${session.status === 'won' ? 'bg-emotion-happy-soft' : 'bg-card'}`}
             >
-              <h2 id="rehearsal-result" className="text-xl font-bold break-words text-ink">
+              <h2 id="rehearsal-result" className="text-base font-bold break-words text-ink min-[480px]:text-xl">
                 {session.status === 'won' ? fill(t.won, { name: session.partnerName }) : session.status === 'lost' ? fill(t.lost, { name: session.partnerName }) : t.halted}
               </h2>
               {secretWish && (
@@ -621,11 +658,45 @@ export default function RehearsalScreen({
         </form>
       )}
 
+      {hint && (
+        <Sheet title={advisor.title} onClose={closeHint}>
+          {hint === 'loading' ? <p role="status">{advisor.thinking}</p> : hint === 'failed' ? (
+            <div>
+              <p role="alert">{advisor.busy}</p>
+              <button type="button" className={TEXT_BUTTON} onClick={() => void askHint()}>{dict.common.retry}</button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <p lang={session.chatLang} className="rounded-input bg-card p-4 break-words text-ink">{hint.suggestion}</p>
+              <p lang={session.chatLang} className="text-sm break-words text-ink-muted">{hint.why}</p>
+              <button type="button" className={PRIMARY_BUTTON} onClick={() => {
+                setInput(hint.suggestion.slice(0, maxLength))
+                closeHint()
+                setFocusRequest((n) => n + 1)
+              }}>{advisor.use}</button>
+            </div>
+          )}
+        </Sheet>
+      )}
+
+      {isNotebookOpen && (
+        <Sheet title={lab.notebook.title} onClose={closeNotebook}>
+          <NotebookScreen embedded isLoggedIn={isLoggedIn} uiLang={uiLang} dossierId={session.dossierId}
+            onBack={closeNotebook} onSignIn={closeNotebook} onSessionExpired={() => {
+              closeNotebook()
+              setError({ message: lab.common.sessionExpired, canReload: false })
+            }} />
+        </Sheet>
+      )}
       {isToolsOpen && (
         <LabToolsSheet
           uiLang={uiLang}
           canAnalyze={canAnalyze}
           onAnalyze={openAutopsy}
+          onNotebook={isLoggedIn ? () => {
+            setIsToolsOpen(false)
+            setIsNotebookOpen(true)
+          } : undefined}
           onOpenPlaybook={
             onTryCard &&
             (() => {

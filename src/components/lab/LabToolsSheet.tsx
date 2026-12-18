@@ -7,6 +7,7 @@ interface Props {
   canAnalyze: boolean
   onAnalyze: () => void
   /** có thì hiện dòng "Thẻ chiêu 30 giây" */
+  onNotebook?: () => void
   onOpenPlaybook?: () => void
   onClose: () => void
 }
@@ -15,11 +16,13 @@ const ROW =
   'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition enabled:hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60'
 
 /** Công cụ trong phòng tập (v3.0 W4): mở trong Sheet để màn chat vẫn là một cột. */
-export default function LabToolsSheet({ uiLang = 'vi', canAnalyze, onAnalyze, onOpenPlaybook, onClose }: Props) {
+export default function LabToolsSheet({ uiLang = 'vi', canAnalyze, onAnalyze, onOpenPlaybook, onNotebook, onClose }: Props) {
   const t = labText(uiLang).tools
+  const notebook = labText(uiLang).notebook
   const rows = [
     { emoji: '🔬', title: t.autopsy, hint: canAnalyze ? t.autopsyHint : t.autopsyNeedsTurn, onClick: onAnalyze, isDisabled: !canAnalyze },
     ...(onOpenPlaybook ? [{ emoji: '🃏', title: t.playbook, hint: t.playbookHint, onClick: onOpenPlaybook, isDisabled: false }] : []),
+    ...(onNotebook ? [{ emoji: '📒', title: notebook.entryTitle, hint: notebook.entryHint, onClick: onNotebook, isDisabled: false }] : []),
   ]
   return (
     <Sheet title={t.title} onClose={onClose}>

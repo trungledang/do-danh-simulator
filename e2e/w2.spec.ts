@@ -91,6 +91,12 @@ test('phiên có lưu: chơi 2 lượt, thử câu khác ở lượt 1, so sánh
   await page.getByRole('button', { name: 'Tập với Lan' }).click()
   await expect(page).toHaveURL(/\/practice\/session\/[\w-]+$/)
 
+  await page.getByRole('button', { name: 'Công cụ tập' }).click()
+  await page.getByRole('button', { name: /Sổ tay của bạn/ }).click()
+  const notebook = page.getByRole('dialog', { name: 'Sổ tay' })
+  await expect(notebook).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(notebook).toBeHidden()
   await send(page, 'thôi mà')
   await expect(page.getByText('[mock] Nói vậy mà nghe được à?')).toBeVisible({ timeout: REPLY_TIMEOUT })
   await send(page, 'Mình xin lỗi nhé')

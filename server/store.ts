@@ -10,6 +10,7 @@ import type {
   DossierLang,
   FinishedGame,
   GameStatus,
+  RehearsalChannel,
   RehearsalDifficulty,
   RehearsalGoal,
   RehearsalMode,
@@ -137,7 +138,11 @@ export interface Store {
   refundQuota(userId: string, kind: QuotaKind): void
 
   /** v3.0 W1: tạo phiên tập kèm câu mở đầu (turn 0), active_node_id trỏ vào câu đó */
-  createRehearsal(s: Omit<RehearsalSession, 'id' | 'status' | 'activeNodeId' | 'createdAt' | 'updatedAt'>, opening: NewTurnNode, now: number): RehearsalSession
+  createRehearsal(
+    s: Omit<RehearsalSession, 'id' | 'status' | 'activeNodeId' | 'createdAt' | 'updatedAt' | 'channel'> & { channel?: RehearsalChannel },
+    opening: NewTurnNode,
+    now: number,
+  ): RehearsalSession
   /** Chỉ phiên của chính người này */
   findRehearsal(id: string, userId: string): RehearsalSession | null
   /** Đường hội thoại đang chọn: từ câu mở đầu tới active_node_id (cây cho phép rẽ nhánh ở W2) */
@@ -175,7 +180,7 @@ export interface Store {
 }
 
 // v3.0 W1 (F46): phiên tập của người đã đăng nhập. Phiên khách và phiên "không lưu" không vào DB.
-export type { RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus } from '../shared/contract'
+export type { RehearsalChannel, RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus } from '../shared/contract'
 
 export interface RehearsalSession {
   id: string
@@ -186,6 +191,8 @@ export interface RehearsalSession {
   dossierId: string | null
   goalType: RehearsalGoal
   mode: RehearsalMode
+  /** W3: 'email' = mỗi lượt là một bức thư (cột có từ migration 5, mặc định 'chat') */
+  channel: RehearsalChannel
   difficulty: RehearsalDifficulty
   chatLang: 'vi' | 'en'
   status: RehearsalStatus
@@ -426,6 +433,7 @@ const toRehearsal = (r: Row | undefined): RehearsalSession | null =>
         dossierId: r.dossier_id as string | null,
         goalType: r.goal_type as RehearsalGoal,
         mode: r.mode as RehearsalMode,
+        channel: r.channel === 'email' ? 'email' : 'chat',
         difficulty: r.difficulty as RehearsalDifficulty,
         chatLang: r.chat_lang === 'en' ? 'en' : 'vi',
         status: r.status as RehearsalStatus,
@@ -770,17 +778,18 @@ export function createSqliteStore(path: string): Store {
     },
 
     createRehearsal(r, opening, now) {
+      const channel = r.channel ?? 'chat'
       const id = randomUUID()
       const nodeId = randomUUID()
       inTransaction(() => {
         db.prepare(
-          `INSERT INTO rehearsal_sessions (id, user_id, scenario_id, dossier_id, goal_type, mode, difficulty, chat_lang, is_ephemeral, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-        ).run(id, r.userId, r.scenarioId, r.dossierId, r.goalType, r.mode, r.difficulty, r.chatLang, now, now)
+          `INSERT INTO rehearsal_sessions (id, user_id, scenario_id, dossier_id, goal_type, mode, channel, difficulty, chat_lang, is_ephemeral, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        ).run(id, r.userId, r.scenarioId, r.dossierId, r.goalType, r.mode, channel, r.difficulty, r.chatLang, now, now)
         insertNode(nodeId, id, null, opening, now)
         db.prepare('UPDATE rehearsal_sessions SET active_node_id = ? WHERE id = ?').run(nodeId, id)
       })
-      return { ...r, id, status: 'playing', activeNodeId: nodeId, createdAt: now, updatedAt: now }
+      return { ...r, channel, id, status: 'playing', activeNodeId: nodeId, createdAt: now, updatedAt: now }
     },
     findRehearsal: (id, userId) =>
       toRehearsal(db.prepare('SELECT * FROM rehearsal_sessions WHERE id = ? AND user_id = ?').get(id, userId)),

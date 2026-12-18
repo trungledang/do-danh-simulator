@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   DossierInput,
   ReasonCode,
+  RehearsalChannel,
   RehearsalDifficulty,
   RehearsalForkRequest,
   RehearsalGoal,
@@ -18,7 +19,7 @@ import type {
   Scenario,
 } from '../../shared/contract'
 import { emotionFromScore } from '../../shared/game'
-import { PATIENCE, startScoreForReason } from '../../shared/rules'
+import { patienceFor, startScoreForReason } from '../../shared/rules'
 import { findScenario } from '../../shared/scenarios'
 import type { AccountContext } from '../account/context'
 import { createAdmit } from '../billing/admit'
@@ -57,6 +58,7 @@ export interface RehearsalDeps {
 }
 
 const MODES: readonly RehearsalMode[] = ['ranked', 'unlimited']
+const CHANNELS: readonly RehearsalChannel[] = ['chat', 'email']
 const GOALS: readonly RehearsalGoal[] = ['apology', 'difficult_talk']
 const DIFFICULTIES: readonly RehearsalDifficulty[] = ['easy', 'medium', 'hard', 'boss']
 
@@ -115,6 +117,7 @@ interface LoadedSession {
   chatLang: ChatLang
   goalType: RehearsalGoal
   mode: RehearsalMode
+  channel: RehearsalChannel
   difficulty: RehearsalDifficulty
   score: number
   patience: number | null
@@ -160,11 +163,12 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       chatLang: s.chatLang,
       mode: s.mode,
       goalType: s.goalType,
+      channel: s.channel,
       difficulty: s.difficulty,
       score: s.score,
       emotion: emotionFromScore(s.score),
       patience: s.patience,
-      patienceMax: s.mode === 'ranked' ? PATIENCE.max : null,
+      patienceMax: s.mode === 'ranked' ? patienceFor(s.channel).max : null,
       turnIndex: s.turnIndex,
       status: s.status,
       isEphemeral: s.sessionId === undefined,
@@ -194,6 +198,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
     }
     if (s.cast.character) state.character = s.cast.character
     if (s.cast.dossierId) state.dossierId = s.cast.dossierId
+    if (s.channel !== 'chat') state.channel = s.channel
     return { token: signToken(state, secret), memory: s.memory.window }
   }
 
@@ -204,6 +209,8 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
     const mode = oneOf(body.mode, MODES, 'ranked')
     const goalType = oneOf(body.goalType, GOALS, 'apology')
     if (!mode || !goalType) return sendError(res, 400, 'mode hoặc goalType không hợp lệ')
+    const channel = oneOf(body.channel, CHANNELS, 'chat')
+    if (!channel) return sendError(res, 400, 'channel không hợp lệ')
     const opening = checkOpening(body.opening)
     if (!opening.ok) return sendError(res, 400, opening.error)
     const seed = checkSeed(body.seed)
@@ -251,9 +258,10 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       chatLang,
       goalType,
       mode,
+      channel,
       difficulty,
       score: startScoreForReason(difficulty),
-      patience: mode === 'ranked' ? PATIENCE.start : null,
+      patience: mode === 'ranked' ? patienceFor(channel).start : null,
       turnIndex: 0,
       secretWishClaimed: false,
       status: 'playing',
@@ -282,6 +290,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
           dossierId: cast.dossierId ?? null,
           goalType,
           mode,
+          channel,
           difficulty,
           chatLang,
         },
@@ -327,6 +336,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       chatLang: row.chatLang,
       goalType: row.goalType,
       mode: row.mode,
+      channel: row.channel,
       difficulty: row.difficulty,
       score: last.score,
       patience: last.patience,
@@ -360,8 +370,8 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       sendError(res, 404, SESSION_GONE)
       return null
     }
-    const { character: _c, dossierId: _d, summary, ...rest } = state
-    return { ...rest, cast, memory: { window: memory, summary } }
+    const { character: _c, dossierId: _d, summary, channel, ...rest } = state
+    return { ...rest, channel: channel ?? 'chat', cast, memory: { window: memory, summary } }
   }
 
   router.post('/turn', async (req, res) => {

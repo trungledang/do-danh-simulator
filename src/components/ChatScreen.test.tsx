@@ -242,4 +242,54 @@ describe('ChatScreen', () => {
     expect(postTurnMock).not.toHaveBeenCalled()
     expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
   })
+
+  it('v3: nhân vật nhắn nhiều tin thì mỗi tin một bong bóng, lý do hiện sau tin cuối, lịch sử gửi lại vẫn là một lượt', async () => {
+    postTurnMock
+      .mockResolvedValueOnce(
+        turn({ reply: 'Ừ\nNói tiếp đi', bubbles: [{ text: 'Ừ', delayMs: 900 }, { text: 'Nói tiếp đi', delayMs: 1200 }] }),
+      )
+      .mockResolvedValueOnce(turn())
+    const { input } = setup()
+    await userEvent.type(input, 'Con xin lỗi mẹ{Enter}')
+    const second = await screen.findByText('Nói tiếp đi')
+    expect(screen.getByText('Ừ').tagName).toBe('P')
+    expect(second.tagName).toBe('P')
+    expect(screen.getByText('✓ Nhận lỗi cụ thể')).toBeInTheDocument()
+    expect(screen.getByText('Lượt 1/10')).toBeInTheDocument()
+    await userEvent.type(input, 'Tối nay con học bù{Enter}')
+    await screen.findByText('Lượt 2/10')
+    expect(postTurnMock.mock.calls[1][0]).toMatchObject({
+      history: [
+        { role: 'partner', text: 'Con giải thích đi.' },
+        { role: 'user', text: 'Con xin lỗi mẹ' },
+        { role: 'partner', text: 'Ừ\nNói tiếp đi' },
+      ],
+    })
+  })
+
+  it('v3: khủng hoảng thì hiện bảng hỗ trợ, không tính lượt, không giữ tin vừa gửi, tập tiếp được', async () => {
+    const safety = {
+      kind: 'self_harm' as const,
+      title: 'Mình tạm dừng nhập vai một chút',
+      message: 'Bạn không phải một mình.',
+      hotlines: [{ label: 'Tổng đài quốc gia bảo vệ trẻ em', number: '111' }],
+    }
+    postTurnMock.mockResolvedValueOnce(
+      turn({ reply: safety.message, delta: 0, score: 30, reasons: [], reasonCodes: ['SAFETY_CRISIS'], bubbles: [], safety }),
+    )
+    const { input, send } = setup()
+    await userEvent.type(input, 'con không muốn sống nữa{Enter}')
+    expect(await screen.findByRole('heading', { name: /tạm dừng nhập vai/i })).toHaveFocus()
+    expect(screen.getByRole('link', { name: /111/ })).toHaveAttribute('href', 'tel:111')
+    expect(screen.queryByText('con không muốn sống nữa')).not.toBeInTheDocument()
+    expect(screen.getByText('Lượt 0/10')).toBeInTheDocument()
+    expect(score()).toHaveAttribute('aria-valuenow', '30')
+    expect(input).toBeDisabled()
+    expect(send).toBeDisabled()
+    expect(playEffect).not.toHaveBeenCalledWith('loss')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mình ổn, tập tiếp' }))
+    expect(screen.queryByRole('heading', { name: /tạm dừng nhập vai/i })).not.toBeInTheDocument()
+    expect(input).toBeEnabled()
+  })
 })

@@ -20,6 +20,11 @@ const CHIP: Record<ReasonTone, string> = {
   wish: 'bg-primary-soft text-primary font-bold',
 }
 
+const partnerBubbles = (text: string) => {
+  const lines = text.split('\n').map((l) => l.trim()).filter((l) => l !== '')
+  return lines.length > 0 ? lines : [text]
+}
+
 export default function ChatBubble(props: Props) {
   const isUser = props.role === 'user'
 
@@ -36,16 +41,24 @@ export default function ChatBubble(props: Props) {
               •••
             </span>
           </div>
-        ) : (
-          <p
-            className={`rounded-bubble px-4 py-3 text-base whitespace-pre-wrap shadow-card ${
-              isUser
-                ? 'rounded-br-bubble-tail bg-primary text-card'
-                : 'rounded-bl-bubble-tail bg-card text-ink'
-            }`}
-          >
+        ) : isUser ? (
+          <p className="rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-3 text-base whitespace-pre-wrap text-card shadow-card">
             {props.text}
           </p>
+        ) : (
+          // v3.0 W1: một lượt của nhân vật có thể gồm vài tin, lưu nối bằng xuống dòng. Mỗi dòng là một bong bóng.
+          <div className="flex flex-col items-start gap-1">
+            {partnerBubbles(props.text).map((line, i, all) => (
+              <p
+                key={i}
+                className={`rounded-bubble bg-card px-4 py-3 text-base text-ink shadow-card motion-safe:animate-message-in ${
+                  i === all.length - 1 ? 'rounded-bl-bubble-tail' : ''
+                }`}
+              >
+                {line}
+              </p>
+            ))}
+          </div>
         )}
         {props.seen && <span className="px-1 text-sm text-ink-muted">Đã xem</span>}
         {props.reasons && props.reasons.length > 0 && (

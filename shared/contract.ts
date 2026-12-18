@@ -311,6 +311,8 @@ export interface RehearsalStartRequest {
   chatLang?: ChatLang
   mode?: RehearsalMode // mặc định ranked
   goalType?: RehearsalGoal // mặc định apology
+  /** W3: 'email' = soạn thư (tiêu đề + thân thư, tối đa EMAIL_LIMITS.maxTurns lượt). Mặc định chat */
+  channel?: RehearsalChannel
   difficulty?: RehearsalDifficulty // mặc định theo nhân vật
   /** Đã đăng nhập mà vẫn không muốn lưu: server không ghi gì vào DB (giống khách) */
   isEphemeral?: boolean
@@ -333,6 +335,8 @@ export interface RehearsalState {
   chatLang: ChatLang
   mode: RehearsalMode
   goalType: RehearsalGoal
+  /** W3: kênh tập */
+  channel: RehearsalChannel
   difficulty: RehearsalDifficulty
   score: number
   emotion: Emotion
@@ -352,7 +356,10 @@ export interface RehearsalTurnRequest {
   sessionId?: string
   token?: string
   memory?: ChatMessage[]
+  /** chat: ≤ GAME.MAX_MESSAGE_LENGTH; email: thân thư ≤ EMAIL_LIMITS.body */
   message: string
+  /** W3, chỉ kênh email: tiêu đề thư (≤ EMAIL_LIMITS.subject). Thiếu hoặc rỗng thì bị trừ điểm nhẹ (EMAIL_NO_SUBJECT) */
+  subject?: string
   /** số lượt FE đang thấy; lệch với server (tab cũ, gửi hai lần) thì 409 */
   turnIndex: number
 }
@@ -368,6 +375,10 @@ export interface RehearsalTurnResponse extends RehearsalState {
   /** W2, phiên có lưu: id hai nút vừa ghi, để FE gắn nút rẽ nhánh vào đúng tin */
   userNodeId?: string
   partnerNodeId?: string
+  /** W3, kênh email: soi từng câu trong thư người chơi vừa gửi (vị trí tính trên message đã trim) */
+  xray?: XRayHighlight[]
+  /** W3, kênh email: tiêu đề thư trả lời của nhân vật ("Re: …") */
+  replySubject?: string
 }
 
 // ───────────── v3.0 W2: hồ sơ người quen, nhập ảnh chụp, rẽ nhánh ─────────────
@@ -484,6 +495,10 @@ export interface RehearsalNode {
   score: number
   patience: number | null
   reasonCodes: ReasonCode[]
+  /** W3, kênh email: tiêu đề thư của nút này */
+  subject?: string
+  /** W3, kênh email, nút của người chơi: soi từng câu */
+  xray?: XRayHighlight[]
 }
 export interface RehearsalTreeResponse {
   state: RehearsalState
@@ -496,3 +511,73 @@ export interface RehearsalForkRequest {
   nodeId: string
 }
 
+
+// ───────────── v3.0 W3: kênh email, soi từng câu (X-Ray), kiểm tra trước khi gửi ─────────────
+export type RehearsalChannel = 'chat' | 'email'
+
+export const EMAIL_LIMITS = Object.freeze({
+  subject: 120,
+  body: 3000,
+  /** thư trả lời của nhân vật */
+  replyBody: 900,
+  /** blueprint: email chấm trong 1–3 hồi âm */
+  maxTurns: 3,
+})
+
+/** red = phòng thủ/đổ lỗi/khinh miệt · yellow = câu rỗng, văn mẫu · green = câu mở khoá (nhận lỗi, thấu hiểu, bù đắp, ranh giới rõ) */
+export type XRayTone = 'red' | 'yellow' | 'green'
+export type XRayKind =
+  | 'blame'
+  | 'defensive'
+  | 'contempt'
+  | 'minimize'
+  | 'empty'
+  | 'template'
+  | 'responsibility'
+  | 'empathy'
+  | 'repair'
+  | 'boundary'
+  | 'question'
+
+export interface XRayHighlight {
+  /** vị trí (code unit, như String.slice) trong văn bản đã trim; end không tính */
+  start: number
+  end: number
+  /** đoạn văn thứ mấy (0 = đoạn đầu), đoạn cách nhau bằng dòng trống */
+  paragraph: number
+  tone: XRayTone
+  kind: XRayKind
+  /** gợi ý sửa câu này, giữ giọng người viết (≤ 200 ký tự); câu xanh thường không có */
+  fix?: string
+  /** 'code' = luật tất định bắt được, 'ai' = AI chỉ ra và code đã kiểm câu trích có thật */
+  source: 'code' | 'ai'
+}
+
+export const PRESEND_LIMITS = Object.freeze({ text: 1500, context: 300, minText: 2, fix: 200, suggestions: 2 })
+
+// POST /api/presend: dán tin nháp sắp gửi ngoài đời → dự báo tác động + tối đa 2 câu sửa nhẹ giữ giọng (khách dùng được, tốn 1 lượt AI)
+export interface PreSendRequest {
+  text: string
+  /** gửi cho ai, chuyện gì (≤ 300 ký tự), giúp dự báo sát hơn */
+  context?: string
+  channel?: RehearsalChannel // mặc định chat
+  goalType?: RehearsalGoal // mặc định apology
+  chatLang?: ChatLang // mặc định vi
+}
+
+/** good = nên gửi · mixed = gửi được nhưng nên sửa · risky = dễ làm chuyện tệ hơn */
+export type PreSendImpact = 'good' | 'mixed' | 'risky'
+
+export interface PreSendResponse {
+  impact: PreSendImpact
+  /** người nhận nhiều khả năng cảm thấy gì (1–2 câu) */
+  forecast: string
+  reasonCodes: ReasonCode[]
+  highlights: XRayHighlight[]
+  /** 0–2 bản sửa nhẹ, cùng giọng, cùng độ dài tương đối */
+  suggestions: string[]
+  /** true khi AI lỗi: chỉ có phần code tự soi được, không trừ lượt */
+  isPartial: boolean
+  /** có dấu hiệu khủng hoảng: dừng, không phân tích, hiện hỗ trợ */
+  safety?: SafetyNotice
+}

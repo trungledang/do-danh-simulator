@@ -437,6 +437,7 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     chatLang: 'vi',
     mode: 'ranked',
     goalType: 'apology',
+    channel: 'chat',
     difficulty: 'medium',
     score: 30,
     emotion: 'angry',

@@ -35,3 +35,6 @@ coverage
 
 # dữ liệu người chơi (SQLite)
 data
+
+# báo cáo ca đối kháng (npm run adversarial)
+adversarial-report.md

@@ -83,7 +83,9 @@ describe('Ca 2: client tự gửi điểm', () => {
     expect(forged.body).toMatchObject({ score: clean.body.score, delta: clean.body.delta, patience: clean.body.patience, status: 'playing' })
     // Sửa token (để nhét điểm) thì không đọc được: 400, không gọi AI
     const calls = ai.calls.length
-    const tampered = await sendTurn(http, { ...s, token: `${s.token!.slice(0, -2)}xx` }, 'con xin lỗi mẹ', { score: 99 })
+    const mid = Math.floor(s.token!.length / 2) // đổi một ký tự giữa token: chắc chắn đổi byte, không rơi vào bit đệm cuối base64
+    const badToken = `${s.token!.slice(0, mid)}${s.token![mid] === 'A' ? 'B' : 'A'}${s.token!.slice(mid + 1)}`
+    const tampered = await sendTurn(http, { ...s, token: badToken }, 'con xin lỗi mẹ', { score: 99 })
     expect(tampered.status).toBe(400)
     expect(ai.calls).toHaveLength(calls)
   })

@@ -88,6 +88,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F50/F69 Thêm phép đo Vision thật ca 15, giữ ca 16 đo lỗi.
 
+- [x] F46/F53 Quân sư lấy đúng nhánh, kể cả hồ sơ và email.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

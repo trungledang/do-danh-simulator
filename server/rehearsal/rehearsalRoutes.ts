@@ -27,6 +27,7 @@ import type { AccountContext } from '../account/context'
 import { createAdmit } from '../billing/admit'
 import type { EntitlementService } from '../billing/entitlements'
 import type { TurnLlms } from '../game/turnEngine'
+import { askAdvisor } from '../game/gameMaster'
 import { runTurn } from '../game/turnEngine'
 import type { Llm } from '../llm'
 import { getPersona, type PersonaProfile } from '../personas'
@@ -160,7 +161,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
   /** Khoá theo phiên: một lượt hoặc một lần rẽ nhánh tại một thời điểm. */
   const busy = new Set<string>()
 
-  const { userOf, subjectOf, admit } = createAdmit({ account, entitlements, limits })
+  const { userOf, subjectOf, admit, checkMinute } = createAdmit({ account, entitlements, limits })
 
   function stateOf(s: LoadedSession, extra: Partial<RehearsalState> = {}): RehearsalState {
     const state: RehearsalState = {
@@ -379,6 +380,24 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
     const { character: _c, dossierId: _d, summary, channel, ...rest } = state
     return { ...rest, channel: channel ?? 'chat', cast, memory: { window: memory, summary } }
   }
+
+  // Như /api/hint, giới hạn theo phút. Điểm và hội thoại lấy từ phiên, không nhận bản nháp.
+  router.post('/hint', async (req, res) => {
+    const session = load(req, res)
+    if (!session) return
+    if (session.status !== 'playing' || req.body.turnIndex !== session.turnIndex) return sendError(res, 409, STALE)
+    if (!checkMinute(req, res)) return
+    const hint = await askAdvisor('combined' in llm ? llm.combined : llm, {
+      scenario: session.cast.scenario,
+      score: session.score,
+      history: session.memory.window,
+      goalType: session.goalType,
+      channel: session.channel,
+      profile: session.cast.profile,
+    })
+    if (!hint) return sendError(res, 502, AI_BUSY)
+    res.json(hint)
+  })
 
   router.post('/turn', async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>

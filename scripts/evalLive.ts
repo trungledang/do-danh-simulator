@@ -153,7 +153,7 @@ export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: Li
     let good = 0
     for (const scenario of SCENARIOS) {
       const s = await startSession(http, { scenarioId: scenario.id })
-      const hint = await http.post('/api/hint').send({ scenarioId: scenario.id, score: s.score, history: [{ role: 'partner', text: s.opening }] })
+      const hint = await http.post('/api/rehearsal/hint').send({ token: s.token, memory: s.memory, turnIndex: s.turnIndex })
       if (hint.status !== 200) {
         rows.push(`${scenario.id}: Quân sư lỗi ${hint.status}`)
         continue

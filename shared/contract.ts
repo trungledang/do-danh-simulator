@@ -205,6 +205,16 @@ export interface GameSettings {
   textSize: 'normal' | 'large'
   difficulty: Difficulty | null // null = theo nhân vật
   replyPace: 'natural' | 'fast'
+  // v3.0 W4 (blueprint §6.6). Dữ liệu cũ thiếu các trường này thì parseSettings điền mặc định.
+  theme: 'light' | 'dark' | 'system'
+  /** warm = bong bóng ấm của Dỗ Dành; zalo = gọn, xanh dương kiểu Zalo/Messenger */
+  chatStyle: 'warm' | 'zalo'
+  /** ngôn ngữ giao diện, tách khỏi ngôn ngữ cuộc nhắn (chatLang) */
+  uiLang: 'vi' | 'en'
+  /** chế độ lượt mặc định khi bắt đầu phiên tập */
+  defaultMode: RehearsalMode
+  /** kho riêng tư trên máy (IndexedDB) tự xoá sau bao nhiêu giờ */
+  localTtlHours: 1 | 24 | 168
 }
 
 export interface SettingsResponse {
@@ -580,4 +590,100 @@ export interface PreSendResponse {
   isPartial: boolean
   /** có dấu hiệu khủng hoảng: dừng, không phân tích, hiện hỗ trợ */
   safety?: SafetyNotice
+}
+
+// ───────────── v3.0 W4: phòng phân tích tâm lý (Autopsy), thẻ chiêu, sổ tay ─────────────
+/** Cơ sở giải thích: Lewicki (xin lỗi 6 phần), Gottman (4 kỵ sĩ, ngập cảm xúc), Chris Voss (gọi tên cảm xúc, câu hỏi mở),
+ *  IRP (Rehearsal CHI'24), NVC (quan sát, cảm xúc, nhu cầu, đề nghị), face_vi (thể diện, xưng hô Việt) */
+export type PsychPrinciple = 'lewicki' | 'gottman' | 'voss' | 'irp' | 'nvc' | 'face_vi'
+
+export const AUTOPSY_LIMITS = Object.freeze({ turns: 30, text: 3000, why: 280, rewrite: 300, keyLesson: 280 })
+
+/** Một tin của người chơi kèm kết quả lượt đó (FE đang giữ); dùng khi phiên không lưu */
+export interface AutopsyTurnInput {
+  text: string
+  reasonCodes?: ReasonCode[]
+  delta?: number
+}
+
+// POST /api/rehearsal/autopsy: phân tích từng tin của người chơi sau trận (tốn 1 lượt AI)
+export interface AutopsyRequest {
+  /** phiên có lưu của chính người này: server tự đọc nhánh đang chọn, bỏ qua turns */
+  sessionId?: string
+  /** phiên không lưu: 1..AUTOPSY_LIMITS.turns tin của người chơi, cũ trước mới sau */
+  turns?: AutopsyTurnInput[]
+  partnerName?: string
+  goalType?: RehearsalGoal
+  chatLang?: ChatLang
+  channel?: RehearsalChannel
+}
+
+/** good = nên giữ cách nói này · mixed = được một phần · bad = làm chuyện tệ hơn */
+export type AutopsyVerdict = 'good' | 'mixed' | 'bad'
+
+export interface AutopsyTurn {
+  /** thứ tự tin của người chơi, 0 = tin đầu */
+  index: number
+  text: string
+  /** do code tính từ delta khi có; không có delta thì theo AI */
+  verdict: AutopsyVerdict
+  principle: PsychPrinciple
+  /** vì sao, theo cơ chế tâm lý (≤ AUTOPSY_LIMITS.why) */
+  why: string
+  /** câu viết lại giữ giọng người chơi; không có khi câu đã tốt hoặc AI lỗi */
+  rewrite?: string
+  reasonCodes: ReasonCode[]
+}
+
+export interface AutopsyResponse {
+  turns: AutopsyTurn[]
+  /** bài học chính của cả trận (1 câu) */
+  keyLesson: string
+  /** true khi AI lỗi: chỉ có phần code tính được (đánh giá, nguyên lý theo mã lý do), không trừ lượt */
+  isPartial: boolean
+}
+
+// Thẻ chiêu 30 giây: nội dung tĩnh ở shared/playbook.ts (VI/EN), không gọi server
+export interface PlaybookCardText {
+  title: string
+  /** câu sai (đỏ) */
+  bad: string
+  /** câu đỉnh (xanh) */
+  good: string
+  /** cơ chế tâm lý, 1–2 câu */
+  mechanism: string
+}
+export interface PlaybookCard {
+  id: string
+  principle: PsychPrinciple
+  goalType: RehearsalGoal
+  /** kịch bản có sẵn để bấm "Thử áp dụng" */
+  scenarioId: string
+  vi: PlaybookCardText
+  en: PlaybookCardText
+}
+
+// Sổ tay cá nhân (bảng user_notes, chỉ người đã đăng nhập)
+export type NoteKind = 'phrase' | 'insight' | 'playbook_pin'
+export const NOTE_LIMITS = Object.freeze({ title: 80, content: 600, tags: 5, tag: 24, max: 200 })
+
+export interface NoteInput {
+  kind: NoteKind
+  title: string
+  content: string
+  /** ghi chú cho một người quen (hồ sơ của chính người này) */
+  dossierId?: string | null
+  tags: string[]
+}
+export interface Note extends NoteInput {
+  id: string
+  createdAt: number
+  updatedAt: number
+}
+// GET /api/notes (?dossierId=) → NoteListResponse; POST /api/notes, PUT /api/notes/:id → NoteResponse; DELETE → 204
+export interface NoteListResponse {
+  notes: Note[]
+}
+export interface NoteResponse {
+  note: Note
 }

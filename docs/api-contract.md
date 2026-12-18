@@ -147,3 +147,20 @@ Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W3"). Giới hạn ở 
   - 400: `text` không phải chuỗi hoặc sau trim ngoài 2..1500 ký tự, `context` không phải chuỗi hoặc > 300 ký tự, `channel`/`goalType`/`chatLang` lạ. `context: null` = không có.
   - `forecast` ≤ 300 ký tự; AI bỏ trống thì là câu dự phòng theo `impact` và `chatLang`. Khủng hoảng thì `forecast` rỗng.
   - `suggestions` (≤ 2): bỏ bản rỗng, trùng bản gốc (không phân biệt hoa thường, khoảng trắng), dài hơn 2 × bản gốc + 40 ký tự, bị đo là văn mẫu (`detectRobotic` theo kênh), có dấu hiệu khủng hoảng, hay trùng nhau.
+
+## Phòng phân tích tâm lý, sổ tay, cài đặt mở rộng (W4)
+
+Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W4"), giới hạn ở `AUTOPSY_LIMITS`, `NOTE_LIMITS`.
+
+| Method | Path | Body | 200/201 | Lỗi riêng |
+|---|---|---|---|---|
+| POST | `/api/rehearsal/autopsy` | `AutopsyRequest` | `AutopsyResponse` | 400 · 401/404 khi `sessionId` không phải phiên của mình · 429 |
+| GET | `/api/notes` (`?dossierId=`) | – | `NoteListResponse` (mới sửa trước) | 401 |
+| POST | `/api/notes` | `NoteInput` | 201 `NoteResponse` | 400 · 401 · 404 hồ sơ lạ · 409 quá 200 ghi chú |
+| PUT | `/api/notes/:id` | `NoteInput` | `NoteResponse` | 400 · 401 · 404 |
+| DELETE | `/api/notes/:id` | – | 204 | 401 · 404 |
+
+- **Cài đặt** (`GameSettings`) thêm `theme`, `chatStyle`, `uiLang`, `defaultMode`, `localTtlHours`. Dữ liệu cũ thiếu trường nào thì `parseSettings` điền mặc định (`system`, `warm`, `vi`, `ranked`, `24`), nên `/api/me/settings` không đổi đường dẫn.
+- **Autopsy**: phiên có lưu gửi `sessionId` (server đọc nhánh đang chọn, kèm mã lý do và delta của từng lượt); phiên không lưu gửi `turns` mà FE đang giữ. `verdict` do code tính từ `delta` (≥ 8 tốt, ≤ −5 tệ, còn lại vừa); AI chỉ giải thích (`principle`, `why`) và viết lại (`rewrite`, qua cùng bộ lọc "nghe như mình" của `/api/presend`). AI lỗi: 200 `isPartial: true`, nguyên lý suy từ mã lý do, không có `rewrite`, trả lại lượt. Không ghi gì vào DB.
+- **Thẻ chiêu 30 giây** là nội dung tĩnh (`shared/playbook.ts`), không có route.
+- **Sổ tay** chỉ cho người đã đăng nhập; `dossierId` phải là hồ sơ của chính người đó.

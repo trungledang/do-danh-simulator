@@ -9,6 +9,11 @@ export const DEFAULT_SETTINGS: GameSettings = {
   textSize: 'normal',
   difficulty: null,
   replyPace: 'natural',
+  theme: 'system',
+  chatStyle: 'warm',
+  uiLang: 'vi',
+  defaultMode: 'ranked',
+  localTtlHours: 24,
 }
 
 const oneOf = <T>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback)
@@ -26,5 +31,10 @@ export function parseSettings(v: unknown): GameSettings {
     textSize: oneOf(s.textSize, ['normal', 'large'] as const, d.textSize),
     difficulty: oneOf(s.difficulty, [null, 'easy', 'medium', 'hard'] as const, d.difficulty),
     replyPace: oneOf(s.replyPace, ['natural', 'fast'] as const, d.replyPace),
+    theme: oneOf(s.theme, ['light', 'dark', 'system'] as const, d.theme),
+    chatStyle: oneOf(s.chatStyle, ['warm', 'zalo'] as const, d.chatStyle),
+    uiLang: oneOf(s.uiLang, ['vi', 'en'] as const, d.uiLang),
+    defaultMode: oneOf(s.defaultMode, ['ranked', 'unlimited'] as const, d.defaultMode),
+    localTtlHours: oneOf(s.localTtlHours, [1, 24, 168] as const, d.localTtlHours),
   }
 }

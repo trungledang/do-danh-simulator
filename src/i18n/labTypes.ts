@@ -22,6 +22,7 @@ export interface LabDictionary {
     notebookFull: string
   }
   tools: {
+    label: string
     open: string
     title: string
     playbook: string

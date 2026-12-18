@@ -99,3 +99,6 @@ Hover nền nhạt từng đè nền đã chọn. Đặt cả nền và chữ �
 
 ## Bấm kịch bản VI rơi về ván cũ
 Điều kiện theo ngôn ngữ che phòng tập. Mặc định vào phiên tập, chỉ dùng ván cũ nếu bật ô 10 lượt ở chat VI.
+
+## X-Ray bị khuất khi tự cuộn
+Cuộn xuống đáy hội thoại có thể làm mất đầu thư. Khi thư trả lời đến, cuộn theo đầu thư vừa soi và chừa khoảng cách với thanh điểm.

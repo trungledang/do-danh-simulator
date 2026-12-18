@@ -471,3 +471,13 @@ describe('RehearsalScreen', () => {
     })
   })
 })
+
+it('nút Công cụ có chữ, trong thẻ thư đã gửi có nút rẽ nhánh', async () => {
+  render(<RehearsalScreen start={{ state: { ...guest, channel: 'email' }, opening: 'Chào.' }} pacing={fast} onBack={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Công cụ tập' })).toHaveTextContent('Công cụ')
+  turnMock.mockResolvedValueOnce(reply({ channel: 'email', reply: 'Thư hồi âm' }))
+  await userEvent.type(screen.getByRole('textbox', { name: /nội dung/i }), 'Xin lỗi')
+  await userEvent.click(screen.getByRole('button', { name: /gửi thư/i }))
+  const action = await screen.findByRole('button', { name: /Thử câu khác/ })
+  expect(action.closest('article footer')).toBeTruthy()
+})

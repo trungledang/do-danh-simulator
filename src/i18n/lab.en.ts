@@ -28,6 +28,7 @@ export const labEn = {
     notebookFull: 'Your notebook has 200 notes. Delete a few old ones, then save again.',
   },
   tools: {
+    label: 'Tools',
     open: 'Practice tools',
     title: 'Practice tools',
     playbook: '30-second moves',

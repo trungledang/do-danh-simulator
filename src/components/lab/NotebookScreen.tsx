@@ -11,6 +11,7 @@ import NoteEditorSheet from './NoteEditorSheet'
 
 interface Props {
   /** sổ tay chỉ có khi đã đăng nhập; khách thấy lời mời đăng nhập, không có nút giả */
+  embedded?: boolean
   isLoggedIn: boolean
   uiLang?: UiLang
   /** mở từ một hồ sơ người quen: lọc sẵn theo người đó */
@@ -25,7 +26,7 @@ type ListState = { kind: 'loading' } | { kind: 'error'; message: string } | { ki
 type Editing = { kind: 'new' } | { kind: 'edit'; note: Note }
 
 /** Sổ tay cá nhân (v3.0 W4, F66): câu hay, thẻ chiêu đã ghim, ghi chú cho từng người quen. */
-export default function NotebookScreen({ isLoggedIn, uiLang = 'vi', dossierId, onBack, onSignIn, onSessionExpired }: Props) {
+export default function NotebookScreen({ embedded, isLoggedIn, uiLang = 'vi', dossierId, onBack, onSignIn, onSessionExpired }: Props) {
   const t = labText(uiLang)
   const n = t.notebook
   const [filter, setFilter] = useState(dossierId ?? '')
@@ -136,8 +137,8 @@ export default function NotebookScreen({ isLoggedIn, uiLang = 'vi', dossierId, o
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title={n.title} backLabel={n.back} onBack={onBack} />
+    <div className={embedded ? 'flex flex-col gap-5' : 'mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4'}>
+      {!embedded && <ScreenHeader title={n.title} backLabel={n.back} onBack={onBack} />}
       <p className="text-base text-ink-muted">{filterName ? fill(n.forDossier, { name: filterName }) : n.intro}</p>
 
       {dossiers.length > 0 && (

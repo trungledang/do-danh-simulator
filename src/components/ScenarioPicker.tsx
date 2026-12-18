@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
-import type { Difficulty } from "../../shared/contract";
+import type { Difficulty, RehearsalChannel } from "../../shared/contract";
 import { DIFFICULTY } from "../../shared/game";
 import { getScenarios } from "../lib/api";
 import { PRIMARY_BUTTON } from "../lib/buttonStyles";
+import ChannelPicker from "./practice/ChannelPicker";
 
 const DIFFICULTY_CHIP = {
   easy: "bg-emotion-happy-soft text-emotion-happy",
@@ -23,6 +24,8 @@ interface Props {
   resumeCard?: ReactNode;
   /** v3.0 W2: lối vào phòng tập với người thật, nằm dưới danh sách kịch bản */
   practiceSection?: ReactNode;
+  /** v3.0 W3: có thì hiện nút chọn kênh; kênh "Email / Tâm thư" mở phòng tập viết thư với kịch bản này */
+  onSelectEmail?: (scenario: Scenario) => void;
 }
 
 type State =
@@ -37,7 +40,9 @@ export default function ScenarioPicker({
   defaultLevel = null,
   resumeCard,
   practiceSection,
+  onSelectEmail,
 }: Props) {
+  const [channel, setChannel] = useState<RehearsalChannel>("chat");
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
   const [level, setLevel] = useState<Difficulty | null>(defaultLevel);
@@ -111,6 +116,8 @@ export default function ScenarioPicker({
           ))}
         </div>
 
+        {onSelectEmail && <ChannelPicker value={channel} onChange={setChannel} />}
+
         {state.kind === "loading" && (
           <div
             role="status"
@@ -153,7 +160,11 @@ export default function ScenarioPicker({
               <li key={s.id}>
                 <button
                   type="button"
-                  onClick={() => onSelect({ ...s, difficulty: effective(s) })}
+                  onClick={() => {
+                    const picked = { ...s, difficulty: effective(s) };
+                    if (channel === "email" && onSelectEmail) onSelectEmail(picked);
+                    else onSelect(picked);
+                  }}
                   className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-press ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-1 active:shadow-none"
                 >
                   <span aria-hidden="true" className="relative shrink-0">

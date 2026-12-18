@@ -51,6 +51,26 @@ describe('ScenarioPicker', () => {
     expect(onSelect).toHaveBeenCalledWith({ ...three[1], difficulty: three[1].difficulty ?? 'medium' })
   })
 
+  it('kênh "Email / Tâm thư": bấm thẻ mở phòng tập viết thư thay cho ván chat', async () => {
+    getScenariosMock.mockResolvedValue(three)
+    const onSelect = vi.fn()
+    const onSelectEmail = vi.fn()
+    render(<ScenarioPicker onSelect={onSelect} onSelectEmail={onSelectEmail} />)
+    expect(screen.getByRole('radio', { name: 'Tin nhắn' })).toBeChecked() // mặc định vẫn là tin nhắn
+    await userEvent.click(screen.getByText('Email / Tâm thư'))
+    await userEvent.click(screen.getByRole('radio', { name: 'Vừa' }))
+    await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
+    expect(onSelectEmail).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', difficulty: 'medium' }))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('không truyền onSelectEmail thì không có nút chọn kênh', async () => {
+    getScenariosMock.mockResolvedValue(three)
+    render(<ScenarioPicker onSelect={() => {}} />)
+    await screen.findByRole('button', { name: /kịch bản 2/i })
+    expect(screen.queryByRole('radio', { name: 'Email / Tâm thư' })).not.toBeInTheDocument()
+  })
+
   it('chọn độ khó "Khó" thì kịch bản được chọn mang difficulty hard', async () => {
     getScenariosMock.mockResolvedValue(three)
     const onSelect = vi.fn()

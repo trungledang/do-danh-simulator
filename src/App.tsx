@@ -24,7 +24,7 @@ import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './l
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
 import { readLocal, removeLocal, writeLocal } from './lib/localStore'
 import { useSettings } from './lib/useSettings'
-import { getRehearsalTree } from './lib/rehearsalApi'
+import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
 import { turnsFromTree } from './lib/rehearsalTree'
 
 const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
@@ -231,6 +231,23 @@ function App() {
     }
   }
 
+  /** v3.0 W3: kịch bản có sẵn ở kênh email là một phiên tập (khách cũng được), không phải ván chat 10 lượt. */
+  const isStartingEmail = useRef(false)
+  async function playEmail(scenario: Scenario) {
+    if (isStartingEmail.current) return
+    isStartingEmail.current = true
+    setAlert('')
+    try {
+      const state = await startRehearsal({ scenarioId: scenario.id, difficulty: scenario.difficulty, mode: 'ranked', channel: 'email' })
+      openRehearsal(state)
+    } catch (err) {
+      if (hasStatus(err, 401)) handleSessionExpired()
+      else setAlert(errorMessage(err))
+    } finally {
+      isStartingEmail.current = false
+    }
+  }
+
   async function handleLogout() {
     try {
       await logout()
@@ -302,6 +319,7 @@ function App() {
         return (
           <ScenarioPicker
             onSelect={(scenario) => void play(scenario)}
+            onSelectEmail={(scenario) => void playEmail(scenario)}
             playerBadge={
               hasAccounts && <PlayerBadge user={user} onLogin={() => goToAuth('login')} onOpenProfile={() => open({ name: 'profile' })} />
             }

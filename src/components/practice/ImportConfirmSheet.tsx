@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DOSSIER_LIMITS, type ChatMessage, type ImportResponse, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
+import { DOSSIER_LIMITS, type ChatMessage, type ImportResponse, type RehearsalChannel, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { normalizeDossier } from '../../lib/dossierForm'
@@ -7,6 +7,7 @@ import { applyEdits, buildImportStart, editsOf, feelingPhrase, swapSpeakers, typ
 import { createDossier, startRehearsal } from '../../lib/rehearsalApi'
 import CountedField from '../dossier/CountedField'
 import Sheet from '../Sheet'
+import ChannelPicker from './ChannelPicker'
 import ModePicker from './ModePicker'
 
 interface Props {
@@ -24,6 +25,7 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
   const [edits, setEdits] = useState<ImportEdits>(() => editsOf(result))
   const [isEditing, setIsEditing] = useState(false)
   const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [busy, setBusy] = useState<'start' | 'save' | null>(null)
   const [error, setError] = useState('')
   const [savedName, setSavedName] = useState<string | null>(null)
@@ -34,7 +36,7 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
     setBusy('start')
     const start = buildImportStart(messages, applyEdits(result, edits))
     try {
-      onStarted(await startRehearsal({ ...start, mode }), start.seed ?? [])
+      onStarted(await startRehearsal({ ...start, mode, channel }), start.seed ?? [])
     } catch (err) {
       setError(errorMessage(err))
       setBusy(null)
@@ -139,6 +141,7 @@ export default function ImportConfirmSheet({ result, isLoggedIn, onClose, onStar
         )}
 
         <ModePicker value={mode} onChange={setMode} />
+        <ChannelPicker value={channel} onChange={setChannel} />
       </div>
     </Sheet>
   )

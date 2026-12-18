@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { DOSSIER_LIMITS, type DossierInput, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
+import { DOSSIER_LIMITS, type DossierInput, type RehearsalChannel, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
 import { createDossier, draftDossier, startRehearsal } from '../../lib/rehearsalApi'
 import CountedField from '../dossier/CountedField'
 import DossierEditorSheet from '../dossier/DossierEditorSheet'
 import ScreenHeader from '../ScreenHeader'
+import ChannelPicker from './ChannelPicker'
 import DraftPreview from './DraftPreview'
 import ModePicker from './ModePicker'
 
@@ -26,6 +27,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
   const [draft, setDraft] = useState<DossierInput | null>(null)
   const [opening, setOpening] = useState('')
   const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [busy, setBusy] = useState<'draft' | 'start' | 'save' | null>(null)
   const [error, setError] = useState('')
   const [isEditing, setIsEditing] = useState(false)
@@ -55,7 +57,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
     setBusy('start')
     try {
       const line = opening.trim()
-      onStarted(await startRehearsal({ character: draft, mode, ...(line && { opening: line }) }))
+      onStarted(await startRehearsal({ character: draft, mode, channel, ...(line && { opening: line }) }))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(null)
@@ -114,6 +116,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
             hint="Tin nhắn đầu tiên người kia gửi. Để trống thì dùng câu mặc định."
           />
           <ModePicker value={mode} onChange={setMode} />
+          <ChannelPicker value={channel} onChange={setChannel} />
           <div className="flex flex-col gap-3">
             <button type="button" onClick={() => void handleStart()} disabled={busy !== null} className={PRIMARY_BUTTON}>
               {busy === 'start' ? 'Đang mở phòng tập…' : 'Bắt đầu tập'}

@@ -54,10 +54,10 @@ export default function EmailComposer({ partnerName, subject, onSubjectChange, b
           onChange={(e) => onBodyChange(e.target.value)}
           onKeyDown={handleKeyDown}
           maxLength={EMAIL_LIMITS.body}
-          rows={4}
+          rows={3}
           placeholder={isOver ? t.overPlaceholder : fill(t.bodyPlaceholder, { name: partnerName })}
           disabled={isDisabled}
-          className="field-sizing-content max-h-[40dvh] min-h-24 resize-none bg-transparent py-2 text-base text-ink outline-none placeholder:text-ink-muted"
+          className="field-sizing-content max-h-[40dvh] min-h-16 resize-none bg-transparent py-2 text-base text-ink outline-none placeholder:text-ink-muted"
         />
         <span className="self-end text-sm text-ink-muted" aria-hidden="true">
           {body.length}/{EMAIL_LIMITS.body}

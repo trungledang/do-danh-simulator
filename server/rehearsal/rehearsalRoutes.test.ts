@@ -249,3 +249,16 @@ describe('POST /api/rehearsal/turn khi đã đăng nhập (DB)', () => {
     expect(r.body.sessionId).toBeUndefined()
   })
 })
+
+it('Quân sư phòng tập kiểm phiên và lượt, chỉ đọc nhánh hiện tại, không tính lượt', async () => {
+  const app = guestApp({ guestTurns: 1 })
+  const { token, memory } = (await app.post('/api/rehearsal/sessions').send({ scenarioId: 'me-diem-thap' })).body
+  const req = { token, memory, turnIndex: 0 }
+  await app.post('/api/rehearsal/hint').send({ ...req, memory: [] }).expect(400)
+  await app.post('/api/rehearsal/hint').send({ ...req, turnIndex: 1 }).expect(409)
+  expect(ai.calls).toHaveLength(0)
+  const hint = { suggestion: 'Con xin lỗi mẹ.', why: 'Nhận lỗi.' }
+  vi.spyOn(ai.llm, 'generateJson').mockResolvedValueOnce(JSON.stringify(hint))
+  await app.post('/api/rehearsal/hint').send(req).expect(200, hint)
+  expect((await guestTurn(app, { ...req } as RehearsalState, 'Con xin lỗi mẹ.')).status).toBe(200)
+})

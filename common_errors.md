@@ -78,3 +78,27 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: test vừa vẽ giao diện vừa dựng app Express báo "Cannot bundle Node.js built-in node:sqlite" ở môi trường `jsdom`; đổi docblock thành đường dẫn tới file môi trường tự viết thì không ăn.
 - Nguyên nhân: môi trường `jsdom` nạp module kiểu trình duyệt (không có built-in của Node). Docblock chỉ nhận tên khớp `[\w-]+`, nên `./adversarial/x.ts` không được đọc là môi trường.
 - Cách sửa: môi trường riêng `jsdom-server` (`adversarial/jsdomServerEnvironment.ts`: dùng lại `builtinEnvironments.jsdom.setup` từ `vitest/runtime`, khai `viteEnvironment: 'ssr'`), đăng ký bằng `test.alias` `'vitest-environment-jsdom-server'` trong `vite.config.ts` (dùng `fileURLToPath` cho chạy được trên Windows), rồi docblock `// @vitest-environment jsdom-server` ở dòng đầu.
+
+## Lượt trả 502 dù còn model
+HTTP 200 có thể chứa JSON hỏng hoặc không có lời thoại. Đưa điều kiện đọc được vào vòng thử, riêng giám khảo và cảnh báo an toàn không cần lời thoại.
+
+## Vừa hỗn vừa coi nhẹ vẫn được cộng nhận lỗi
+AI có thể bỏ sót mỉa mai. Thêm ví dụ vào prompt và xoá điểm nhận lỗi khi hai tín hiệu cùng xuất hiện, giữ cách xét block của #30.
+
+## Gemini 2.5 Flash Lite có trong danh mục nhưng trả 404
+Phải thử generateContent bằng prompt thật trước khi đưa vào chuỗi. Dùng abortSignal ở client, đặt httpOptions.timeout 8 giây bị v1beta trả 400 về deadline.
+
+## Ảnh trả 400/401 chỉ ở ca 16
+Ca 16 cố ý dùng khóa sai. Với khóa thật, Scout trả 404 và không có trong danh sách. Dùng ca 15 để kiểm tra OCR và vai, chỉ bật Groq Vision khi có GROQ_VISION_MODEL.
+
+## Phòng tập không có Quân sư cho người quen
+/api/hint cũ chỉ tìm kịch bản mẫu. Dùng /api/rehearsal/hint kiểm phiên bằng token và trí nhớ hoặc đọc nhánh đã lưu.
+
+## Nút Tối mất chữ khi rê chuột
+Hover nền nhạt từng đè nền đã chọn. Đặt cả nền và chữ ở peer-checked:hover, đo tương phản trong Chromium.
+
+## Bấm kịch bản VI rơi về ván cũ
+Điều kiện theo ngôn ngữ che phòng tập. Mặc định vào phiên tập, chỉ dùng ván cũ nếu bật ô 10 lượt ở chat VI.
+
+## X-Ray bị khuất khi tự cuộn
+Cuộn xuống đáy hội thoại có thể làm mất đầu thư. Khi thư trả lời đến, cuộn theo đầu thư vừa soi và chừa khoảng cách với thanh điểm.

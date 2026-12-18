@@ -3,7 +3,7 @@ import { parseHint, reasonCodesToLegacyText } from '../../shared/game'
 import type { Llm } from '../llm'
 import { getPersona } from '../personas'
 import { buildAdvisorMessage, buildHintSystemPrompt, HINT_JSON_SCHEMA } from '../prompt'
-import type { TurnLlms } from './turnEngine'
+import type { EngineState, TurnLlms } from './turnEngine'
 import { runTurn } from './turnEngine'
 
 // Một lượt chơi và một lần hỏi Quân sư, dùng chung cho khách và người đã đăng nhập.
@@ -70,21 +70,19 @@ export async function playTurn(llm: Llm | TurnLlms, state: GameState, message: s
 
 // Quân sư AI: chatbot hỗ trợ người chơi. Hội thoại gửi dạng transcript trong 1 tin
 // (Quân sư là người ngoài cuộc, không phải 1 bên của cuộc chat).
-export async function askAdvisor(llm: Llm, state: Pick<GameState, 'scenario' | 'score' | 'history'>): Promise<HintResponse | null> {
+export async function askAdvisor(llm: Llm, state: Pick<EngineState, 'scenario' | 'score' | 'history' | 'goalType' | 'channel' | 'profile'>): Promise<HintResponse | null> {
   const { scenario, score, history } = state
   let raw: string
   try {
     raw = await llm.generateJson({
-      system: buildHintSystemPrompt(scenario, score),
+      system: buildHintSystemPrompt(scenario, score, state),
       history: [],
       message: buildAdvisorMessage(scenario, history),
       jsonSchema: HINT_JSON_SCHEMA,
+      accepts: (raw) => parseHint(raw) !== null,
     })
-  } catch (err) {
-    console.error('[hint] LLM lỗi:', (err as Error).message)
+  } catch {
     return null
   }
-  const hint = parseHint(raw)
-  if (!hint) console.error('[hint] output hỏng:', raw.slice(0, 200))
-  return hint
+  return parseHint(raw)
 }

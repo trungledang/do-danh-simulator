@@ -374,6 +374,8 @@ export interface RehearsalTurnRequest {
   turnIndex: number
 }
 
+export type RehearsalHintRequest = Pick<RehearsalTurnRequest, 'sessionId' | 'token' | 'memory' | 'turnIndex'>
+
 export interface RehearsalTurnResponse extends RehearsalState {
   reply: string
   bubbles: ReplyBubble[]

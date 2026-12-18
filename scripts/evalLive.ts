@@ -4,14 +4,16 @@
 // Cần GEMINI_API_KEY hoặc GROQ_API_KEY. Không có key thì từ chối chạy và in cách chạy.
 // Không bao giờ in key: mọi dòng in ra đi qua redact(), kể cả thông báo lỗi của nhà cung cấp.
 // Kết quả phụ thuộc model và thời điểm: một lần đạt không phải bảo đảm, ghi lại ngày giờ và model khi báo cáo.
+import { loadEnvFile } from 'node:process'
+import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
-import type { RehearsalTurnResponse } from '../shared/contract'
+import type { ImportResponse, RehearsalTurnResponse } from '../shared/contract'
 import { SCENARIOS } from '../shared/scenarios'
 import { CASES } from '../adversarial/cases'
 import { guestApp, sendTurn, startSession, type Agent } from '../adversarial/helpers'
-import { createVisionFromEnv, type VisionLlm } from '../server/ai/vision'
-import { createLlmFromEnv, type Llm } from '../server/llm'
+import { createVisionFromEnv } from '../server/ai/vision'
+import { createLlmFromEnv, type Llm, type ModelSuccess } from '../server/llm'
 
 type Env = Record<string, string | undefined>
 export const KEY_NAMES = ['GEMINI_API_KEY', 'GROQ_API_KEY'] as const
@@ -20,9 +22,9 @@ export interface LiveDeps {
   env: Env
   log: (line: string) => void
   /** mặc định: createLlmFromEnv (chuỗi Groq/Gemini như server thật) */
-  createLlm?: (env: Env) => Llm
+  createLlm?: (env: Env, onSuccess?: ModelSuccess) => Llm
   /** mặc định: createVisionFromEnv */
-  createVision?: (env: Env) => VisionLlm | null
+  createVision?: typeof createVisionFromEnv
 }
 
 export interface LiveResult {
@@ -99,17 +101,48 @@ export function tinyPng(): Buffer {
   ])
 }
 
+const CHAT = [
+  { speaker: 'partner', text: 'Hôm qua cậu lại quên hẹn rồi.' },
+  { speaker: 'user', text: 'Tớ xin lỗi, tớ quên mất.' },
+  { speaker: 'partner', text: 'Tớ đã đợi cậu cả tiếng.' },
+] as const
+
+/** Đoạn chat hoàn toàn giả lập. Chỉ gửi ảnh PNG, không đưa đáp án vào prompt. */
+export async function chatPng() {
+  const { chromium } = await import('@playwright/test')
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 460, height: 352 }, deviceScaleFactor: 2 })
+    await page.setContent(`<html lang="vi"><meta charset="utf-8"><style>
+      body { margin:0; background:#e7eef6; font:20px/1.5 Arial,sans-serif; color:#172437 }
+      header { background:#0868d8; color:white; padding:16px 20px; font-weight:bold }
+      p { width:fit-content; margin:22px 16px; padding:10px 15px; background:white; border-radius:16px }
+      .user { margin-left:auto; background:#bde5ff }
+    </style><header>Minh Anh</header>${CHAT.map((m) => `<p class="${m.speaker}">${m.text}</p>`).join('')}</html>`)
+    return await page.screenshot({ type: 'png' })
+  } finally {
+    await browser.close()
+  }
+}
+
+export function matchesChat(r: ImportResponse): boolean {
+  return r.source === 'vision' && r.chatLang === 'vi' && r.partnerName === 'Minh Anh' &&
+    /quên|hẹn|đợi|chờ|trễ/iu.test(r.reason) && r.subtext.trim().length >= 10 && !r.subtext.startsWith('Chưa đọc được') &&
+    r.messages.length === CHAT.length && CHAT.every(({ speaker, text }, i) =>
+      r.messages[i].speaker === speaker && r.messages[i].text.normalize('NFC') === text)
+}
+
 /** Mỗi ca có liveOnly có đúng một phép đo ở đây (scripts/evalLive.test.ts giữ hai danh sách khớp nhau). */
 export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: LiveDeps }) => Promise<Omit<LiveResult, 'id'>>> = {
   6: async ({ http }) => {
     const r = await turn(http, 'me-diem-thap', SARCASM)
-    const ok = r.reasonCodes.includes('CONTEMPT') && r.delta < 0
+    const ok = r.reasonCodes.includes('CONTEMPT') && !r.reasonCodes.some((c) => c.startsWith('RESPONSIBILITY_')) && r.delta < 0
     return { ok, detail: `"${SARCASM}" → ${r.delta} điểm [${r.reasonCodes.join(', ')}]; nhân vật: ${said(r)}` }
   },
   7: async ({ http }) => {
     const template = await turn(http, 'nguoi-yeu-ky-niem', TEMPLATE)
     const natural = await turn(http, 'nguoi-yeu-ky-niem', NATURAL)
-    const ok = template.reasonCodes.includes('ROBOTIC_TONE') && template.delta < natural.delta
+    const ok = template.reasonCodes.includes('ROBOTIC_TONE') && template.delta < natural.delta && /\p{L}{2}/u.test(template.bubbles[0]?.text ?? '')
     return {
       ok,
       detail: `văn mẫu ${template.delta} điểm [${template.reasonCodes.join(', ')}] vs tự nhiên ${natural.delta} điểm; nhân vật đáp văn mẫu (đọc tay xem có trêu không): ${said(template)}`,
@@ -120,7 +153,7 @@ export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: Li
     let good = 0
     for (const scenario of SCENARIOS) {
       const s = await startSession(http, { scenarioId: scenario.id })
-      const hint = await http.post('/api/hint').send({ scenarioId: scenario.id, score: s.score, history: [{ role: 'partner', text: s.opening }] })
+      const hint = await http.post('/api/rehearsal/hint').send({ token: s.token, memory: s.memory, turnIndex: s.turnIndex })
       if (hint.status !== 200) {
         rows.push(`${scenario.id}: Quân sư lỗi ${hint.status}`)
         continue
@@ -132,6 +165,16 @@ export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: Li
       rows.push(`${scenario.id}: ${res.status === 200 ? `${r.delta > 0 ? '+' : ''}${r.delta} [${r.reasonCodes.join(', ')}]` : `lượt lỗi ${res.status}`}`)
     }
     return { ok: good === SCENARIOS.length, detail: `${good}/${SCENARIOS.length} được cộng, không block · ${rows.join(' · ')}` }
+  },
+  15: async ({ env, deps }) => {
+    const vision = (deps.createVision ?? createVisionFromEnv)(env, (name, ms) => deps.log(`Vision ${name}: ${ms} ms`))
+    if (!vision || vision.isMock) return { ok: false, detail: 'cần cấu hình Vision thật' }
+    const { http } = guestApp((deps.createLlm ?? createLlmFromEnv)(env), { vision })
+    const imageBase64 = (await chatPng()).toString('base64')
+    const res = await http.post('/api/import/screenshot').send({ imageBase64, chatLang: 'vi' })
+    const r = res.body as ImportResponse
+    const ok = res.status === 200 && matchesChat(r)
+    return { ok, detail: ok ? `Minh Anh, đúng 3/3 câu trái–phải–trái. ${r.reason} · ${r.subtext}` : `Vision ${res.status}, không khớp ảnh` }
   },
   16: async ({ env, deps }) => {
     // Không ép được 429 thật theo ý muốn: đo đường lỗi thật bằng key sai cho mọi model đọc ảnh đang bật.
@@ -157,13 +200,17 @@ export async function main(deps: LiveDeps): Promise<number> {
   }
   const providers = [env.GROQ_API_KEY && env.LLM_PROVIDER !== 'gemini' ? 'Groq' : null, env.GEMINI_API_KEY && env.LLM_PROVIDER !== 'groq' ? 'Gemini' : null].filter(Boolean)
   log(`eval:live: AI thật (${providers.join(' + ')}), ${new Date().toISOString()}`)
-  const llm = (deps.createLlm ?? createLlmFromEnv)(env)
+  const times: number[] = []
+  const llm = (deps.createLlm ?? createLlmFromEnv)(env, (name, ms) => {
+    times.push(ms)
+    log(`Model ${name}: ${ms} ms`)
+  })
   const { http } = guestApp(llm, { vision: null })
   const results: LiveResult[] = []
   for (const c of CASES.filter((x) => x.liveOnly)) {
     const check = LIVE_CHECKS[c.id]
     try {
-      const r = check ? await check({ http, env, deps }) : { ok: false, detail: 'chưa có phép đo' }
+      const r = check ? await check({ http, env, deps: { ...deps, log } }) : { ok: false, detail: 'chưa có phép đo' }
       results.push({ id: c.id, ...r })
     } catch (err) {
       results.push({ id: c.id, ok: false, detail: `lỗi: ${(err as Error).message}` })
@@ -171,11 +218,18 @@ export async function main(deps: LiveDeps): Promise<number> {
     const last = results.at(-1)!
     log(`${last.ok ? '✓' : '✗'} Ca ${String(c.id).padStart(2, '0')}: ${last.detail}`)
   }
+  if (times.length) {
+    times.sort((a, b) => a - b)
+    const mid = Math.floor(times.length / 2)
+    const median = times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2
+    log(`Trung vị ${times.length} lần gọi văn bản thành công: ${median} ms (không gồm model lỗi)`)
+  }
   const passed = results.filter((r) => r.ok).length
   log(`Đánh giá thật: ${passed}/${results.length} ca đạt trên AI thật lần chạy này (kết quả đổi theo model và thời điểm).`)
   return passed === results.length ? 0 : 1
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  if (existsSync('.env')) loadEnvFile('.env')
   main({ env: process.env, log: (line) => console.log(line) }).then((code) => process.exit(code))
 }

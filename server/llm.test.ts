@@ -105,7 +105,7 @@ describe('createLlmFromEnv chọn provider', () => {
     console.log = (m: string) => void logs.push(m)
     createLlmFromEnv({ GROQ_API_KEY: 'g', GEMINI_API_KEY: 'k' })
     console.log = orig
-    expect(logs[0]).toBe('[llm] chuỗi model: qwen/qwen3.8-27b → gemini-3.5-flash-lite → openai/gpt-oss-120b → openai/gpt-oss-20b')
+    expect(logs[0]).toBe('[llm] chuỗi model: qwen/qwen3.8-27b → gemini-3.1-flash-lite → openai/gpt-oss-120b → openai/gpt-oss-20b')
   })
 
   it('không có key nào thì dùng mock', async () => {

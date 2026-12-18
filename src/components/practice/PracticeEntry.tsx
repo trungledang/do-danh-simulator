@@ -19,21 +19,19 @@ interface Props {
   uiLang?: UiLang
 }
 
-const ROW =
-  'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary'
-
-/** Lối vào phòng tập v3 ở màn chọn kịch bản: một khối nhẹ, không tranh điểm nhấn với thẻ kịch bản. */
 export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory, onPlaybook, onNotebook, uiLang: uiLangProp }: Props) {
   const contextLang = useUiLang()
   const uiLang = uiLangProp ?? contextLang
   const dict = uiText(uiLang)
   const lab = labText(uiLang)
   const text = dict.practiceUi.entry
-  const rows = [
-    { emoji: '✍️', title: text.quickTitle, hint: text.quickHint, onClick: onQuickCreate },
-    { emoji: '📸', title: text.importTitle, hint: text.importHint, onClick: onImport },
+  const shortcuts = [
+    { title: text.presendTitle, hint: text.presendHint, onClick: onPresend },
+    ...(onPlaybook ? [{ title: lab.playbook.entryTitle, hint: lab.playbook.entryHint, onClick: onPlaybook }] : []),
+    ...(onNotebook ? [{ title: lab.notebook.entryTitle, hint: lab.notebook.entryHint, onClick: onNotebook }] : []),
+  ]
+  const saved = [
     ...(isLoggedIn ? [{ emoji: '👥', title: text.peopleTitle, hint: text.peopleHint, onClick: onPeople }] : []),
-    { emoji: '🔍', title: text.presendTitle, hint: text.presendHint, onClick: onPresend },
     ...(localHistory && localHistory.count > 0
       ? [
           {
@@ -44,21 +42,36 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
           },
         ]
       : []),
-    ...(onPlaybook ? [{ emoji: '🃏', title: lab.playbook.entryTitle, hint: lab.playbook.entryHint, onClick: onPlaybook }] : []),
-    ...(onNotebook ? [{ emoji: '📒', title: lab.notebook.entryTitle, hint: lab.notebook.entryHint, onClick: onNotebook }] : []),
   ]
   return (
-    <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">
-      <div className="flex flex-col gap-1">
-        <h2 id="practice-title" className="text-xl font-bold text-ink">
-          {text.title}
-        </h2>
-        <p className="text-sm text-ink-muted">{text.intro}</p>
+    <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
+      <h2 id="practice-title" className="text-xl font-bold text-ink">{text.title}</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { emoji: '✍️', title: text.quickTitle, hint: text.quickHint, onClick: onQuickCreate },
+          { emoji: '📸', title: text.importTitle, hint: text.importHint, onClick: onImport },
+        ].map((item, i) => (
+          <button type="button" key={item.title} onClick={item.onClick} title={item.hint}
+            className={`flex min-h-24 flex-col items-start gap-2 rounded-input px-3 py-3 text-left font-bold text-balance shadow-press transition-colors active:translate-y-1 active:shadow-none ${
+              i === 0 ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'bg-primary-soft text-primary hover:bg-primary-soft-hover'
+            }`}>
+            <span aria-hidden="true" className="text-2xl">{item.emoji}</span>
+            {item.title}
+          </button>
+        ))}
       </div>
-      <ul className="flex flex-col gap-2">
-        {rows.map((r) => (
+      <div className="flex items-stretch divide-x divide-track">
+        {shortcuts.map((r) => (
+          <button type="button" key={r.title} onClick={r.onClick} title={r.hint}
+            className="min-h-11 min-w-0 flex-1 px-1 text-sm font-semibold text-balance text-primary hover:underline">
+            {r.title}<span className="sr-only"> {r.hint}</span>
+          </button>
+        ))}
+      </div>
+      {saved.length > 0 && <ul className="flex flex-col gap-2">
+        {saved.map((r) => (
           <li key={r.title}>
-            <button type="button" onClick={r.onClick} className={ROW}>
+            <button type="button" onClick={r.onClick} className="flex min-h-11 w-full items-center gap-3 rounded-input bg-surface-low p-2 text-left hover:bg-primary-soft">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-input bg-primary-soft text-xl">
                 {r.emoji}
               </span>
@@ -69,7 +82,7 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
             </button>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   )
 }

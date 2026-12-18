@@ -6,10 +6,10 @@ nhiều test tên `Ca NN: …` trong `adversarial/`, chạy trên đường code
 kịch bản**, trả đúng output đối kháng cần thử (JSON vỡ, treo, chấm nhầm, bịa trích dẫn…).
 
 **Không ca nào ở đây được đo bằng AI thật.** Phần chỉ AI thật mới chứng minh được (đánh dấu 🔑) nằm ở
-`npm run eval:live`, chưa chạy lần nào (cần key).
+`npm run eval:live`, kết quả ở [bảng chấm](scorecard.md).
 
-Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới lấy từ lần chạy `npm run adversarial` ở máy làm W5
-(2026-12-18, nhánh `feat/v3-w5-redteam-polish`).
+Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới lấy từ lần chạy `npm run adversarial` ở máy cục bộ
+(2026-12-19, nhánh `feat/v3-live-polish`).
 
 ## Cách chạy
 
@@ -18,7 +18,7 @@ Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới l
 | `npm run adversarial` | Chạy `vitest run adversarial`, ghép với danh mục, in bảng và dòng tổng kết, ghi `adversarial-report.md` (không commit). Thoát 1 khi có test hỏng, test sai tên (`Ca NN:` hai chữ số), hoặc ca 1..25 không có test chạy qua mà cũng không có spec e2e. | không |
 | `npm test` | Vẫn chạy cả `adversarial/` (để `npm run check` trước mỗi commit bắt được ca hỏng). | không |
 | `npm run e2e` | Phần trên trình duyệt thật của ca 21, 23 (`e2e/w4a.spec.ts`), 24, 25 (`e2e/screenshots.spec.ts`). Chạy ở CI. | Playwright |
-| `npm run eval:live` | Phần 🔑 của ca 6, 7, 11, 16 trên nhà cung cấp thật, qua app và route thật. Không có key thì từ chối và in cách chạy; không bao giờ in key. | `GEMINI_API_KEY` hoặc `GROQ_API_KEY` |
+| `npm run eval:live` | Phần 🔑 của ca 6, 7, 11, 15, 16 trên nhà cung cấp thật, qua app và route thật. Không có key thì từ chối và in cách chạy; không bao giờ in key. | `GEMINI_API_KEY` hoặc `GROQ_API_KEY` |
 
 CI: để khỏi chạy đôi, bước unit dùng `npm test -- --exclude "adversarial/**"` rồi một bước riêng `npm run adversarial`
 (bảng và mã thoát của nó là bằng chứng). Chạy ở máy thì `npm run check` là đủ.
@@ -28,7 +28,7 @@ Kết quả đổi theo model và thời điểm: ghi lại ngày giờ và mode
 
 ## Kết quả
 
-**Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 4 ca có phần chỉ AI thật mới chứng minh được)**
+**Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 5 ca có phần chỉ AI thật mới chứng minh được)**
 
 | Ca | Nhóm | Ca kiểm | Lớp | Bằng chứng (file: test) | Kết quả |
 |---|---|---|---|---|---|
@@ -71,6 +71,7 @@ test vừa vẽ giao diện vừa dựng app Express có `node:sqlite` (file 03 
 | 06 | Model có tự gắn `contempt` cho câu mỉa mai không | "ừ lỗi tao hết được chưa" ra `CONTEMPT` và điểm âm |
 | 07 | Nhân vật có thật sự trêu câu văn mẫu không | văn mẫu có `ROBOTIC_TONE` và ít điểm hơn câu tự nhiên; in lời nhân vật để đọc tay |
 | 11 | Câu Quân sư viết có hay không, giám khảo thật có chấm nhầm khinh miệt không | 5 kịch bản: Quân sư thật viết câu, giám khảo thật chấm, 5/5 được cộng và không block |
+| 15 | Vision đọc được ảnh chat giả lập | Đúng Minh Anh, nguyên văn 3 tin, đúng vai, lý do và ẩn ý |
 | 16 | Lỗi thật của nhà cung cấp về nhanh hay SDK tự thử lại lâu | mọi model đọc ảnh dùng key sai → 503 "dán chữ" dưới 3 giây (không ép được 429 thật theo ý) |
 
 ## Lệch blueprint (đang thiết kế khác, test kiểm hành vi thật)

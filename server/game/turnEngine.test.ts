@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ChatMessage, Scenario } from '../../shared/contract'
 import { findScenario } from '../../shared/scenarios'
-import type { Llm, LlmRequest } from '../llm'
+import { createFallbackLlm, type Llm, type LlmRequest } from '../llm'
 import { getPersona } from '../personas'
 import { buildTurnSystemPrompt, turnJsonSchema } from '../turnPrompt'
 import type { EngineResult, TurnLlms } from './turnEngine'
@@ -234,4 +234,42 @@ describe('prompt và schema v3', () => {
     // Nói chuyện khó: mức 2 cũng cần bằng chứng
     expect(applyEvidence({ ...parsed, evidence: [] }, 'ừ').downgraded).toEqual(['tacticalEmpathy'])
   })
+})
+
+describe('đọc kết quả từng model trước khi chốt lượt', () => {
+  const chain = (...steps: ReturnType<typeof scripted>[]) =>
+    createFallbackLlm(steps.map(({ llm }, i) => ({ name: String(i), llm })))
+
+  it('JSON hỏng, rỗng, toàn khoảng trắng → thử tiếp đến câu dùng được, mỗi model một lần', async () => {
+    const steps = [scripted('{'), scripted(v3({ bubbles: [] })), scripted(v3({ bubbles: [' '] })), scripted(v3()), scripted(v3())]
+    expect(asTurn(await runTurn(chain(...steps), state(), MSG)).reply).toContain('Hừ')
+    expect(steps.map((s) => s.calls.length)).toEqual([1, 1, 1, 1, 0])
+  })
+
+  it('hết cả chuỗi vẫn hỏng → null để route trả 502', async () => {
+    const last = scripted(v3({ bubbles: [] }))
+    expect(await runTurn(chain(scripted(new Error()), last), state(), MSG)).toBeNull()
+    expect(last.calls).toHaveLength(1)
+  })
+
+  it('không đòi bong bóng ở giám khảo, vẫn thử lại ở diễn viên', async () => {
+    const judge = scripted({ signals: PERFECT })
+    const actor = chain(scripted({ bubbles: [] }), scripted({ bubbles: ['Được'] }))
+    expect(asTurn(await runTurn({ pipeline: 'dual', judge: chain(judge), combined: actor, actor }, state(), MSG)).reply).toBe('Được')
+  })
+
+  it('tín hiệu nguy cơ không cần lời thoại và không được gửi lại model sau', async () => {
+    const next = scripted(v3())
+    expect((await runTurn(chain(scripted({ safetyCrisis: 'abuse', bubbles: [] }), next), state(), MSG))?.kind).toBe('safety')
+    expect(next.calls).toHaveLength(0)
+  })
+})
+
+it('dạy chấm nhận lỗi mỉa mai và yêu cầu cà khịa bằng lời ngay tin đầu', () => {
+  const prompt = buildTurnSystemPrompt(me, 30, 10)
+  for (const sample of ['ừ lỗi tao hết được chưa', 'anh sai rồi vừa lòng em chưa', 'thôi xin lỗi được chưa']) {
+    expect(prompt).toContain(sample)
+  }
+  expect(prompt).toContain('contempt: true, responsibility: 0')
+  expect(prompt).toContain('ROBOTIC_TONE')
 })

@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function openAsGuest(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('checkbox', { name: /10 lượt/i }).check()
 }
 
 async function pickScenario(page: Page, name: RegExp, start: number) {
@@ -88,7 +89,7 @@ test('địa chỉ đổi theo màn, nút Back của trình duyệt không làm 
   await expect(page.getByText(/lượt 1\/10/i)).toBeVisible()
   await page.goBack()
   await page.getByRole('button', { name: 'Bỏ ván' }).click()
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
   await expect(page).toHaveURL(/:\d+\/$/)
 })
 

@@ -1,10 +1,12 @@
-import { GoogleGenAI } from '@google/genai'
+import { GoogleGenAI, ThinkingLevel } from '@google/genai'
 
 // Lớp mỏng bọc LLM để: (1) đổi model dễ, (2) test không cần gọi API thật.
 export interface LlmRequest {
   system: string
   history: { role: 'user' | 'model'; text: string }[]
   message: string
+  /** Kiểm kết quả ngay trong vòng thử model, theo đúng pha gọi. */
+  accepts?: (raw: string) => boolean
   jsonSchema?: unknown // JSON Schema cho output có cấu trúc
   /** v3.0: ProviderRouter đặt theo vai (Judge lạnh, Actor nóng). Không có = DEFAULT_TEMPERATURE như v2 */
   temperature?: number
@@ -16,30 +18,18 @@ export interface Llm {
   generateJson(req: LlmRequest): Promise<string>
 }
 
-// Đo 2026-12-10: gemini-3.5-flash (thinking mặc định) ~55s/lượt -> quá chậm cho chat.
-// 3.5-flash-lite ~1.6s. Khi model chính quá tải (503/429) thì thử model dự phòng.
-export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
-export const FALLBACK_MODEL = 'gemini-2.5-flash-lite'
+// Đo bằng prompt lượt thật trên v1beta, xem DECISIONS.md.
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
+export const FALLBACK_MODEL = 'gemini-3-flash-preview'
 
-function isOverloaded(err: unknown): boolean {
-  const status = (err as { status?: number })?.status
-  return status === 503 || status === 429
-}
+export type ModelSuccess = (name: string, ms: number) => void
 
-export function createGeminiLlm(apiKey: string, model: string, fallback = FALLBACK_MODEL): Llm {
-  // v1beta: SDK 3.9 mặc định v1, nơi systemInstruction không chạy với 2.5-flash-lite (lỗi 400)
-  const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' })
-  return {
-    async generateJson(req) {
-      try {
-        return await callModel(ai, model, req)
-      } catch (err) {
-        if (!isOverloaded(err) || fallback === model) throw err
-        console.warn(`[llm] ${model} quá tải -> thử ${fallback}`)
-        return callModel(ai, fallback, req)
-      }
-    },
-  }
+export function createGeminiLlm(apiKey: string, model: string, fallback = FALLBACK_MODEL, onSuccess?: ModelSuccess): Llm {
+  const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { retryOptions: { attempts: 1 } } })
+  return createFallbackLlm([...new Set([model, fallback])].map((name) => ({
+    name,
+    llm: { generateJson: (req) => callModel(ai, name, req) },
+  })), onSuccess)
 }
 
 async function callModel(
@@ -55,6 +45,8 @@ async function callModel(
       ],
       config: {
         systemInstruction: system,
+        abortSignal: AbortSignal.timeout(8000),
+        ...(model === DEFAULT_MODEL || model === FALLBACK_MODEL ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } } : {}),
         responseMimeType: 'application/json',
         ...(jsonSchema ? { responseJsonSchema: jsonSchema } : {}),
         temperature: temperature ?? DEFAULT_TEMPERATURE,
@@ -157,16 +149,20 @@ export function createGroqLlm(apiKey: string, model: string, fetchImpl: typeof f
 }
 
 // Thử lần lượt; lỗi bất kỳ (quota 429, quá tải 503, JSON hỏng 400, timeout) -> model tiếp theo.
-export function createFallbackLlm(chain: { name: string; llm: Llm }[]): Llm {
+export function createFallbackLlm(chain: { name: string; llm: Llm }[], onSuccess?: ModelSuccess): Llm {
   return {
     async generateJson(req) {
       let lastErr: unknown
       for (const { name, llm } of chain) {
         try {
-          return await llm.generateJson(req)
+          const start = performance.now()
+          const raw = await llm.generateJson(req)
+          if (req.accepts && !req.accepts(raw)) throw new Error('output hỏng')
+          onSuccess?.(name, Math.round(performance.now() - start))
+          return raw
         } catch (err) {
           lastErr = err
-          console.warn(`[llm] ${name} lỗi (${(err as { status?: number }).status ?? (err as Error).message}) -> thử model sau`)
+          console.warn(`[llm] ${name} lỗi (${(err as { status?: number })?.status ?? 'output hoặc kết nối'}) -> thử model sau`)
         }
       }
       throw lastErr
@@ -199,8 +195,7 @@ async function callGroq(
     signal: AbortSignal.timeout(20_000),
   })
   if (!res.ok) {
-    const detail = (await res.text()).slice(0, 200)
-    throw Object.assign(new Error(`groq ${res.status}: ${detail}`), { status: res.status })
+    throw Object.assign(new Error(`groq ${res.status}`), { status: res.status })
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
   return data.choices?.[0]?.message?.content ?? ''
@@ -209,7 +204,7 @@ async function callGroq(
 // Chuỗi model theo key có sẵn: model Groq đầu tiên → Gemini → các model Groq còn lại.
 // GROQ_MODELS (phân tách dấu phẩy) để đổi danh sách Groq.
 // LLM_PROVIDER=groq|gemini để chỉ dùng một bên. Không có key -> mock.
-export function createLlmFromEnv(env: Record<string, string | undefined> = process.env): Llm {
+export function createLlmFromEnv(env: Record<string, string | undefined> = process.env, onSuccess?: ModelSuccess): Llm {
   if (env.LLM_MODE === 'mock') return createMockLlm()
   const only = env.LLM_PROVIDER
   const chain: { name: string; llm: Llm }[] = []
@@ -222,7 +217,7 @@ export function createLlmFromEnv(env: Record<string, string | undefined> = proce
       : []
   const geminiModel = env.GEMINI_MODEL || DEFAULT_MODEL
   const gemini =
-    env.GEMINI_API_KEY && only !== 'groq' ? [{ name: geminiModel, llm: createGeminiLlm(env.GEMINI_API_KEY, geminiModel) }] : []
+    env.GEMINI_API_KEY && only !== 'groq' ? [{ name: geminiModel, llm: createGeminiLlm(env.GEMINI_API_KEY, geminiModel, FALLBACK_MODEL, onSuccess) }] : []
   // Thứ tự theo chất lượng tiếng Việt đo được: qwen > Gemini > gpt-oss (chỉ để chữa cháy).
   chain.push(...groq.slice(0, 1), ...gemini, ...groq.slice(1))
   if (chain.length === 0) {
@@ -230,5 +225,7 @@ export function createLlmFromEnv(env: Record<string, string | undefined> = proce
     return createMockLlm()
   }
   console.log(`[llm] chuỗi model: ${chain.map((c) => c.name).join(' → ')}`)
-  return createFallbackLlm(chain)
+  return createFallbackLlm(chain, (name, ms) => {
+    if (name !== geminiModel) onSuccess?.(name, ms)
+  })
 }

@@ -27,7 +27,7 @@ export const commonEn = {
   forgiveness: 'Forgiveness',
   turnOf: 'Turn {used}/{max}',
   scoreValue: '{score}/100, {emotion}',
-  tagline: '10 turns to be forgiven',
+  tagline: 'Rehearse before you hit send',
   playAsGuest: 'Play as a guest',
   login: 'Sign in',
   register: 'Create account',

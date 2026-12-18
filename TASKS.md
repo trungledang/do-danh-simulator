@@ -78,6 +78,24 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F66 | Màn phòng thí nghiệm: Sheet phân tích sau trận, thẻ chiêu 30 giây, sổ tay | ✅ | W4 |
 | F67 | Nút đổi ngôn ngữ giao diện VI/EN | ✅ | W4 |
 
+### V3 · Live và giao diện (2026-12-19)
+
+- [x] F45 Thử tiếp khi output hỏng, giữ ưu tiên an toàn.
+
+- [x] F41/F43 Tách nhận lỗi thật và mỉa mai, phản ứng văn mẫu bằng lời.
+
+- [x] F45 Chuyển Gemini sang hai model đã trả lời đúng schema.
+
+- [x] F50/F69 Thêm phép đo Vision thật ca 15, giữ ca 16 đo lỗi.
+
+- [x] F46/F53 Quân sư lấy đúng nhánh, kể cả hồ sơ và email.
+
+- [x] F64 Giữ tương phản lựa chọn khi hover và focus.
+
+- [x] F40/F49/F55 Ưu tiên lối vào thật, mở V3 cho cả hai ngôn ngữ và kênh.
+
+- [x] F53/F59/F66 Gắn công cụ, Quân sư và sổ tay trong Sheet. Cố định nút thử lại trong chân thẻ thư.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|
@@ -216,11 +234,11 @@ Hợp đồng khoá ở commit `31be383` (`shared/contract.ts` mục "v3.0 W4", 
 
 ### W5 · Red-team, polish · `feat/v3-w5-redteam-polish`
 Bộ ca đối kháng blueprint §7 chạy được ở máy, sửa lỗi nó bắt được, kịch bản đo bằng AI thật, ảnh chụp màn và bảng điểm.
-- [x] F68: bộ ca đối kháng `adversarial/` (7 file theo nhóm, mỗi test mở đầu `Ca NN:`), danh mục một nguồn `adversarial/cases.ts` (nhóm, lớp kiểm code/api/ui/e2e/live, spec e2e, phần chỉ AI thật, chỗ lệch blueprint), đồ nghề chung `adversarial/helpers.ts` (AI giả theo kịch bản, app khách có đồng hồ, cầu nối `fetch` để giao diện thật gọi route thật), môi trường `jsdom-server`. `npm run adversarial` (`scripts/adversarial.ts`) in bảng 25 ca và dòng tổng kết, ghi `adversarial-report.md` (không commit), thoát 1 khi có ca hỏng, test sai tên hay ca không có bằng chứng. Lần chạy ở máy: "Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 4 ca có phần chỉ AI thật mới chứng minh được)". Bảng và cách chạy: `docs/adversarial.md`. Lỗi bắt được và đã sửa, mỗi lỗi một commit: ca 1 (`secretWish` không trích dẫn vẫn +12), ca 11 (lỗi #30 tái phát ở v3: câu xin lỗi bị chấm nhầm khinh miệt bị block ngay), ca 14 (Gemini treo làm lượt treo và khoá phiên không mở: trần 45 giây). Sửa thêm một test giao diện chập chờn (`RehearsalScreen` kênh email giữ thẻ thư đã bị vẽ lại).
-- [x] F69: `npm run eval:live` (`scripts/evalLive.ts`): phần chỉ AI thật của ca 6, 7, 11, 16 qua app và route thật với chuỗi model như server; thiếu `GEMINI_API_KEY`/`GROQ_API_KEY` (hoặc `LLM_MODE=mock`) thì từ chối và in cách chạy; không in key (`redact`). Chưa chạy lần nào (môi trường làm không có key).
+- [x] F68: bộ ca đối kháng `adversarial/` (7 file theo nhóm, mỗi test mở đầu `Ca NN:`), danh mục một nguồn `adversarial/cases.ts` (nhóm, lớp kiểm code/api/ui/e2e/live, spec e2e, phần chỉ AI thật, chỗ lệch blueprint), đồ nghề chung `adversarial/helpers.ts` (AI giả theo kịch bản, app khách có đồng hồ, cầu nối `fetch` để giao diện thật gọi route thật), môi trường `jsdom-server`. `npm run adversarial` (`scripts/adversarial.ts`) in bảng 25 ca và dòng tổng kết, ghi `adversarial-report.md` (không commit), thoát 1 khi có ca hỏng, test sai tên hay ca không có bằng chứng. Lần chạy ở máy: "Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 5 ca có phần chỉ AI thật mới chứng minh được)". Bảng và cách chạy: `docs/adversarial.md`. Lỗi bắt được và đã sửa, mỗi lỗi một commit: ca 1 (`secretWish` không trích dẫn vẫn +12), ca 11 (lỗi #30 tái phát ở v3: câu xin lỗi bị chấm nhầm khinh miệt bị block ngay), ca 14 (Gemini treo làm lượt treo và khoá phiên không mở: trần 45 giây). Sửa thêm một test giao diện chập chờn (`RehearsalScreen` kênh email giữ thẻ thư đã bị vẽ lại).
+- [x] F69: `npm run eval:live` (`scripts/evalLive.ts`): phần chỉ AI thật của ca 6, 7, 11, 15, 16 qua app và route thật với chuỗi model như server; thiếu `GEMINI_API_KEY`/`GROQ_API_KEY` (hoặc `LLM_MODE=mock`) thì từ chối và in cách chạy; không in key (`redact`). Kết quả ở docs/scorecard.md.
 - [x] F40 (phần còn nợ từ W4): nút "Ngôn ngữ cuộc nhắn" (Tiếng Việt / Tiếng Anh) ở màn chọn kịch bản, mặc định theo ngôn ngữ giao diện, đổi thì tải lại danh sách (`GET /api/scenarios?lang=en`). Kịch bản tiếng Anh mở phòng tập ở cả hai kênh (`startRehearsal` gửi `chatLang: 'en'`, cách tập mặc định trong cài đặt); kịch bản tiếng Việt kênh tin nhắn vẫn là ván 10 lượt. Ván 10 lượt do server giữ (`/api/games`) chỉ có tiếng Việt nên nút không đưa tiếng Anh vào đó (DECISIONS.md). Lựa chọn giữ trong phiên (state của `App`), Xoá sạch đưa về theo giao diện. `onSelectEmail` của `ScenarioPicker` đổi thành `onSelectRehearsal(scenario, channel)`. E2E: ca 24 tới cuộc nhắn tiếng Anh qua nút này thay cho "Try it" thẻ chiêu; ảnh `email` và `blocked` của ca 25 chọn rõ "Tiếng Việt" để giữ cảnh như trước. Chờ CI.
-- [x] F70: `e2e/screenshots.spec.ts` chụp 7 màn × 390×844, 1280×800 × sáng/tối × VI/EN (56 ảnh) và kiểm theme, `lang`, không tràn ngang, độ rộng cột chat/thư; ca 24 không tràn ở 360px tiếng Anh. CI luôn tải `test-results/screenshots` lên thành artifact `screenshots` (`docs/screenshots/README.md`). Lần CI đầu trên PR #48: 59/59 e2e xanh. Chưa soát ảnh bằng mắt (máy làm việc không tải được artifact).
-- [x] F71: `docs/scorecard.md`: 8 hạng mục, mỗi điểm kèm bằng chứng chạy được, tách AI giả và AI thật; hạng mục kiểm chứng với AI thật ghi "chưa kiểm chứng". README thêm phần V3 và các lệnh `adversarial`, `eval:live`.
+- [x] F70: `e2e/screenshots.spec.ts` chụp 7 màn × 390×844, 1280×800 × sáng/tối × VI/EN (56 ảnh) và kiểm theme, `lang`, không tràn ngang, độ rộng cột chat/thư; ca 24 không tràn ở 360px tiếng Anh. CI luôn tải `test-results/screenshots` lên thành artifact `screenshots` (`docs/screenshots/README.md`). Lần CI đầu trên PR #48: 59/59 e2e xanh. Đã soát các màn thay đổi ở bản live polish.
+- [x] F71: `docs/scorecard.md`: 8 hạng mục, mỗi điểm kèm bằng chứng chạy được, tách AI giả và AI thật; đã cập nhật phép đo AI thật. README thêm phần V3 và các lệnh `adversarial`, `eval:live`.
 
 **Test W5:** 50 test đối kháng (ca 1–25) và 12 test cho hai script (đếm bằng chứng, mã thoát, đọc báo cáo Vitest, file không nạp được, tên test sai; `eval:live` từ chối khi thiếu key, không in key kể cả khi lỗi nhà cung cấp chép lại key, mỗi ca 🔑 có đúng một phép đo, ảnh PNG mẫu hợp lệ), cùng 3 test cho ba lỗi đã sửa. Tổng `npm run check`: 107 file, 1412 test (đầu W5: 98 file, 1347 test). Chỉ AI giả: không ca nào được đo bằng AI thật. Nút "Ngôn ngữ cuộc nhắn" (F40) thêm 16 test: `getScenarios('en')`, `ScenarioPicker` (mặc định theo giao diện VI và EN, tải lại danh sách, danh sách cũ biến mất khi đang tải, tiếng Anh kênh tin nhắn và kênh thư vào phòng tập, bàn phím, ≥ 44px, không có nút khi thiếu callback), `App` (đăng nhập chọn tiếng Anh: phòng tập `chatLang: 'en'`, không `startGame`; giao diện EN mặc định English và kênh thư; giao diện EN chọn Vietnamese vẫn ván 10 lượt; giữ khi Back, Xoá sạch đưa về; lỗi khi mở phòng tập). Tổng sau đó: 107 file, 1428 test.
 

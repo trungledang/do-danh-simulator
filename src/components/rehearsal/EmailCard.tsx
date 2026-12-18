@@ -33,8 +33,9 @@ export default function EmailCard({ from, partnerName, subject, body, xray, reas
   return (
     <li className="flex flex-col gap-2">
       <article
+        data-sent={isUser || undefined}
         aria-label={isUser ? fill(t.yourLetter, { subject: subjectText }) : fill(t.theirLetter, { name: partnerName, subject: subjectText })}
-        className={`flex flex-col gap-2 rounded-card border-l-4 bg-card px-4 py-3 shadow-card motion-safe:animate-message-in ${
+        className={`flex scroll-mt-4 flex-col gap-2 rounded-card border-l-4 bg-card px-4 py-3 shadow-card motion-safe:animate-message-in ${
           isUser ? 'border-primary' : 'border-emotion-sulky'
         }`}
       >
@@ -56,13 +57,13 @@ export default function EmailCard({ from, partnerName, subject, body, xray, reas
           <p data-content className="text-base break-words whitespace-pre-wrap text-ink">{text}</p>
         )}
         {isUser && xray && xray.length > 0 && <XRayLegend />}
+        {(status || action) && (
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-track pt-1">
+            {status && <span className="px-1 text-sm text-ink-muted">{status}</span>}
+            {action}
+          </footer>
+        )}
       </article>
-      {(status || action) && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {status && <span className="px-1 text-sm text-ink-muted">{status}</span>}
-          {action}
-        </div>
-      )}
       {reasons && reasons.length > 0 && (
         <ul aria-label={dict.common.reasonsLabel} className="flex flex-wrap gap-1.5">
           {reasons.map((r, i) => {

@@ -27,6 +27,7 @@ export const labVi = {
     notebookFull: 'Sổ tay đã đủ 200 ghi chú. Xoá bớt ghi chú cũ rồi lưu lại nhé.',
   },
   tools: {
+    label: 'Công cụ',
     open: 'Công cụ tập',
     title: 'Công cụ tập',
     playbook: 'Thẻ chiêu 30 giây',

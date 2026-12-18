@@ -20,7 +20,7 @@ describe('npm run adversarial', () => {
   it('mọi ca có test qua → dòng tổng kết đúng câu chữ, không vấn đề', () => {
     const e = evaluate(CASES, allPassing)
     expect(e.problems).toEqual([])
-    expect(e.summary).toBe('Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 4 ca có phần chỉ AI thật mới chứng minh được)')
+    expect(e.summary).toBe('Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 5 ca có phần chỉ AI thật mới chứng minh được)')
     expect(e.rows.find((r) => r.case.id === 21)!.status).toBe('✅ chạy được ở máy này · ⏳ e2e trên CI')
     expect(e.rows.find((r) => r.case.id === 6)!.status).toBe('✅ chạy được ở máy này · 🔑 cần AI thật')
     expect(renderTable(e).split('\n')).toHaveLength(27)

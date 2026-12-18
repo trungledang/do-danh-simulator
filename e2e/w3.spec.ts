@@ -11,7 +11,7 @@ const REPLY_TIMEOUT = 15_000 // nhịp "đang viết thư…" tới 2,5 giây, c
 async function openAsGuest(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
-  await expect(page.getByRole('heading', { name: 'Chọn kịch bản' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
 }
 
 async function sendLetter(page: Page, subject: string, body: string) {
@@ -23,7 +23,7 @@ async function sendLetter(page: Page, subject: string, body: string) {
 test('khách viết tâm thư cho Mẹ: câu đổ lỗi ở đoạn 2 bị tô đỏ, thư trả lời "Re:", thư thứ hai được tha thứ', async ({ page }) => {
   await openAsGuest(page)
   await page.getByRole('radio', { name: 'Vừa' }).click() // Mẹ vốn là độ khó vừa, chọn rõ cho chắc
-  await page.getByText('Email / Tâm thư', { exact: true }).click()
+  await page.getByText('Email', { exact: true }).click()
   await page.getByRole('button', { name: /mẹ/i }).click()
   await expect(page).toHaveURL(/\/practice\/session$/)
   await expect(page.getByText('Còn 3/3 bức thư')).toBeVisible()
@@ -55,7 +55,7 @@ test('khách viết tâm thư cho Mẹ: câu đổ lỗi ở đoạn 2 bị tô 
 
 test('khách kiểm tra tin trước khi gửi: câu coi nhẹ bị báo dễ làm tệ hơn, câu xin lỗi nên gửi và dùng được bản sửa', async ({ page }) => {
   await openAsGuest(page)
-  await page.getByRole('button', { name: /kiểm tra tin trước khi gửi/i }).click()
+  await page.getByRole('button', { name: /kiểm tra tin nháp/i }).click()
   await expect(page).toHaveURL(/\/practice\/presend$/)
   const draft = page.getByLabel('Tin bạn định gửi')
   const check = page.getByRole('button', { name: 'Kiểm tra', exact: true })

@@ -27,6 +27,7 @@ test('khách chơi hết một ván: không tạo ván trên server, không có 
   })
   await page.goto('/')
   await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /mẹ/i }).click()
   await playTurns(page, 'Con xin lỗi mẹ, con sẽ sửa ngay', 4)
   await expect(page.getByRole('heading', { name: /tha thứ/i })).toBeVisible({ timeout: 15_000 })
@@ -57,6 +58,7 @@ test('tài khoản: đăng ký, thắng một ván, tải lại, đăng xuất, 
   await page.getByLabel('Mã 6 số').fill(readLastCode(email))
 
   // Tải lại giữa ván: vẫn đăng nhập, vẫn đúng ván
+  await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /mẹ thấy điểm/i }).click()
   await playTurns(page, 'Con xin lỗi mẹ', 1)
   await expect(page.getByText('Lượt 1/10')).toBeVisible()

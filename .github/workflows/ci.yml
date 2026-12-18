@@ -19,9 +19,17 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm test -- --exclude "adversarial/**"
+      - run: npm run adversarial
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: screenshots
+          path: test-results/screenshots
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v5
         if: failure()
         with:

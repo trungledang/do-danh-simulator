@@ -1,5 +1,6 @@
 import type { ChatLang, Emotion, Scenario } from '../shared/contract'
 import type { GoalType } from '../shared/rules'
+import type { PersonaProfile } from './personas'
 import { langOf, personaBlock } from './prompt'
 
 // Prompt một lượt chơi v3 (v3.0 W1, F45). Hai pha trong một lần gọi, đúng thứ tự trong schema:
@@ -76,6 +77,8 @@ export interface TurnPromptOptions {
   patience?: number | null
   /** Chế độ Không giới hạn: không nhắc số lượt */
   isUnlimited?: boolean
+  /** W2: tính cách dựng từ hồ sơ người quen */
+  profile?: PersonaProfile
 }
 
 const EMOTION_VI: Record<Emotion, string> = {
@@ -176,7 +179,7 @@ VAI 1 (giám khảo thầm lặng): đọc TIN NHẮN MỚI NHẤT của ngườ
 VAI 2 (nhân vật): trả lời trong "bubbles" đúng như ${name} thật sự sẽ nhắn.`
   const sections = [
     intro,
-    `# Nhân vật: ${name}\n${personaBlock(scenario, { withSecret: judging })}`,
+    `# Nhân vật: ${name}\n${personaBlock(scenario, { withSecret: judging, profile: o.profile })}`,
     `# Bối cảnh\n${scenario.situation}`,
     `# Trạng thái\n${statusLine('vi', score, turnsLeft, o.patience, o.isUnlimited)}`,
   ]
@@ -222,7 +225,7 @@ ROLE 1 (silent judge): read the player's LATEST message and fill "safetyCrisis",
 ROLE 2 (the character): reply in "bubbles" exactly as ${name} would really text.`
   const sections = [
     `${intro}\nReply in English only.`,
-    `# Character: ${name}\n${personaBlock(scenario, { withSecret: judging })}`,
+    `# Character: ${name}\n${personaBlock(scenario, { withSecret: judging, profile: o.profile })}`,
     `# Situation\n${scenario.situation}`,
     `# State\n${statusLine('en', score, turnsLeft, o.patience, o.isUnlimited)}`,
   ]

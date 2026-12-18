@@ -1,6 +1,6 @@
 import type { ChatLang, ChatMessage, Scenario } from '../shared/contract'
 import type { LlmRequest } from './llm'
-import { getPersona } from './personas'
+import { getPersona, type PersonaProfile } from './personas'
 
 const bullets = (items: readonly string[]) => items.map((x) => `- ${x}`).join('\n')
 
@@ -34,21 +34,23 @@ const PERSONA_HEADINGS = {
 
 export const langOf = (scenario: Scenario): ChatLang => scenario.chatLang ?? 'vi'
 
-export function personaBlock(scenario: Scenario, { withSecret }: { withSecret: boolean }): string {
+/** profile: W2 hồ sơ người quen (không có trong bảng nhân vật dựng sẵn) */
+export function personaBlock(scenario: Scenario, { withSecret, profile }: { withSecret: boolean; profile?: PersonaProfile }): string {
   const lang = langOf(scenario)
-  const p = getPersona(scenario.id, lang)
+  const p = profile ?? getPersona(scenario.id, lang)
   if (!p) return scenario.persona
   const h = PERSONA_HEADINGS[lang]
-  return `${scenario.persona}
-
-## ${h.voice}
-${bullets(p.voice)}
-
-## ${h.samples}
+  const samples = p.sampleLines
+    ? `\n\n## ${h.samples}
 - ${h.furious}: ${p.sampleLines.furious}
 - ${h.angry}: ${p.sampleLines.angry}
 - ${h.sulky}: ${p.sampleLines.sulky}
-- ${h.softening}: ${p.sampleLines.softening}
+- ${h.softening}: ${p.sampleLines.softening}`
+    : ''
+  return `${scenario.persona}
+
+## ${h.voice}
+${bullets(p.voice)}${samples}
 
 ## ${h.address}
 ${p.playerAddress}

@@ -9,6 +9,7 @@ import type { SafetyNotice } from '../../shared/safety'
 import { buildSafetyNotice, detectCrisis } from '../../shared/safety'
 import type { Llm } from '../llm'
 import { toLlmHistory } from '../prompt'
+import type { PersonaProfile } from '../personas'
 import { buildTurnSystemPrompt, turnJsonSchema } from '../turnPrompt'
 import { applyEvidence, parseV3Turn } from './turnParse'
 
@@ -39,6 +40,8 @@ export interface EngineState {
   patience?: number | null
   secretWishClaimed?: boolean
   rollingSummary?: string
+  /** W2: tính cách dựng từ hồ sơ người quen */
+  profile?: PersonaProfile
 }
 
 export type EngineResult =
@@ -116,6 +119,7 @@ export async function runTurn(
     patience: mode === 'ranked' ? patience : null,
     isUnlimited: mode === 'unlimited',
     rollingSummary: state.rollingSummary,
+    profile: state.profile,
   }
 
   // 2. Chấm (+ nhập vai).

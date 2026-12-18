@@ -16,7 +16,7 @@ describe('personas', () => {
     expect(p!.angersWhen.length).toBeGreaterThanOrEqual(3)
     expect(p!.secretWish.trim()).not.toBe('')
     expect(p!.playerAddress.trim()).not.toBe('')
-    for (const line of Object.values(p!.sampleLines)) expect(line.trim()).not.toBe('')
+    for (const line of Object.values(p!.sampleLines!)) expect(line.trim()).not.toBe('')
   })
 
   it('/api/scenarios không làm lộ điều thầm mong', async () => {

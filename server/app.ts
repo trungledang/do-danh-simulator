@@ -11,6 +11,7 @@ import { createPasswordResetRoutes } from './account/passwordResetRoutes'
 import { createProfileRoutes } from './account/profileRoutes'
 import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
+import { createDossierRoutes } from './contacts/dossierRoutes'
 import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
@@ -100,18 +101,20 @@ export function createApp(deps: AppDeps) {
   const createAiLimiter = (max: number) => createRateLimiter({ max, windowMs: 60_000, now })
   // Một bộ đếm theo phút dùng chung cho /api/turn và /api/rehearsal: đổi đường không lách được giới hạn.
   const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
-  // /api/rehearsal phải đứng trước bộ route /api chung để không bị nuốt.
+  const entitlements = deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now)
+  // /api/rehearsal, /api/dossiers phải đứng trước bộ route /api chung để không bị nuốt.
   app.use(
     '/api/rehearsal',
     createRehearsalRoutes({
       llm: deps.llm,
       account,
-      entitlements: deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now),
+      entitlements,
       limits,
       secret: deps.rehearsalSecret ?? rehearsalSecretFromEnv(),
       now,
     }),
   )
+  app.use('/api/dossiers', createDossierRoutes({ account, entitlements, limits, now }))
   app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
 
   app.use(handleError)

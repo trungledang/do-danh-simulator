@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto'
 import type { ChatMessage, DossierInput } from '../../shared/contract'
-import type { RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus } from '../store'
+import type { RehearsalChannel, RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus } from '../store'
 
 // Phiên tập của khách và phiên "không lưu" (is_ephemeral): server KHÔNG ghi gì vào DB.
 // Trạng thái chấm điểm nằm trong một token do server cấp; FE chỉ cầm và gửi lại.
@@ -26,6 +26,8 @@ export interface RehearsalTokenState {
   character?: DossierInput
   /** W2: hồ sơ gốc khi người đã đăng nhập tập hồ sơ của mình ở chế độ không lưu */
   dossierId?: string
+  /** W3: kênh tập. Không có (token cấp trước W3) = 'chat' */
+  channel?: RehearsalChannel
   /** hết hạn (ms): phiên bỏ dở quá lâu thì bắt đầu lại */
   exp: number
 }

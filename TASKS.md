@@ -65,6 +65,11 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F53 | Màn phòng tập, "Thử câu khác", so sánh hai nhánh | ✅ | W2 |
 | F54 | Màn "Người quen của bạn" và Sheet sửa hồ sơ | ✅ | W2 |
 | F55 | Màn tạo nhanh, nhập ảnh với che thông tin, thẻ xác nhận và Đổi vai | ✅ | W2 |
+| F56 | Kênh email: mỗi lượt là một bức thư (tiêu đề + thân thư), chấm theo thư, tối đa 3 thư | 🔨 | W3 |
+| F57 | Soi từng câu (X-Ray): luật code làm sàn, AI chỉ được thêm câu trích nguyên văn | 🔨 | W3 |
+| F58 | Kiểm tra trước khi gửi (`/api/presend`): tác động do code tính, 2 bản sửa giữ giọng | 🔨 | W3 |
+| F59 | Màn soạn thư và bôi màu từng câu | 🔨 | W3 |
+| F60 | Màn kiểm tra trước khi gửi | 🔨 | W3 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -170,6 +175,11 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test W2 server:** CRUD và điều thầm mong ẩn, 401/404 khi không phải chủ, giới hạn 50; tạo nhanh dùng bản AI khi đúng dạng, tách câu khi sai dạng và không trừ lượt; nhân vật gửi kèm và token mã hoá; ca 1 (lệnh giả trong hồ sơ bị hạ điểm khi AI "nghe lời" mà không trích được câu); seed vào prompt; ca 16 (429 → model phụ, mọi model lỗi → 503 trong < 3 giây, trả lượt); kiểm byte đầu ảnh, 5MB; ca 17 (rẽ nhánh lượt 2 trên cây 5 lượt, nhánh gốc nguyên vẹn); rẽ nhánh sau khi thua. Chỉ AI giả (mock): chưa đo Gemini/Groq đọc ảnh thật.
 
 **Test W2 giao diện:** client (route, 204, Retry-After, fallback), Sheet (focus, Esc, vòng Tab), phòng tập (bong bóng, kiên nhẫn, Tự do, an toàn, lỗi giữ câu, kết quả, rẽ nhánh không lưu và có lưu, so sánh nhánh), hồ sơ (giới hạn, điều thầm mong đang ẩn, xoá có hỏi lại), tạo nhanh, nhập ảnh (chặn > 5MB, chỉ gửi bản đã che, Đổi vai đổi opening/seed, 503 mở ô dán chữ), địa chỉ và lối vào trong App.
+
+
+### W3 · Email X-Ray, kiểm tra trước khi gửi · `feat/v3-w3-email-presend`
+Hợp đồng khoá ở commit `2cb696f` (`shared/contract.ts` mục "v3.0 W3", `docs/api-contract.md` mục W3). Backend và giao diện làm song song.
+- [x] F56 (phiên): `POST /api/rehearsal/sessions` nhận `channel` (`chat` mặc định, `email`, giá trị khác 400), ghi vào cột `channel` của `rehearsal_sessions` (đã có từ migration 5) và vào token (token cũ không có `channel` = chat). Mọi `RehearsalState` trả `channel`. Email ranked: kiên nhẫn 3/3 (`EMAIL_LIMITS.maxTurns`).
 
 ---
 

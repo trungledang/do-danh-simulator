@@ -10,7 +10,7 @@
 // - Chris Voss (Tactical Empathy, câu hỏi mở "làm sao/cái gì") + NVC + IRP (Shaikh et al., CHI 2024,
 //   arXiv 2309.12309) cho rubric "nói chuyện khó": không ép xin lỗi khi mình không sai.
 // - 哄哄模拟器 (research-china.md): mô hình chỉ đưa tín hiệu, code chặn khai thác (lặp ý, quà/nịnh thay lời thật).
-import { GAME, type Difficulty, type Emotion } from './contract'
+import { EMAIL_LIMITS, GAME, type Difficulty, type Emotion, type RehearsalChannel } from './contract'
 import { emotionFromScore, isInstantBlock, NO_SIGNALS, type Signals } from './game'
 import { REASON_CODE_TONE, type ReasonCode } from './reasonCodes'
 
@@ -100,6 +100,11 @@ const BOSS_GATE_SCORE = 40
 
 // Kiên nhẫn ở chế độ Thử thách: bắt đầu bằng số lượt v2, lỗi nặng tụt nhanh, nói trúng được gia hạn.
 export const PATIENCE = Object.freeze({ start: GAME.MAX_TURNS, max: GAME.MAX_TURNS + 2, strongTurnDelta: 15 })
+/** W3: email chấm trong tối đa EMAIL_LIMITS.maxTurns bức thư (blueprint §6 mục 4), không có lượt "gia hạn". */
+export const EMAIL_PATIENCE = Object.freeze({ start: EMAIL_LIMITS.maxTurns, max: EMAIL_LIMITS.maxTurns })
+
+/** Kiên nhẫn khởi đầu và tối đa của chế độ Thử thách theo kênh. */
+export const patienceFor = (channel: RehearsalChannel = 'chat') => (channel === 'email' ? EMAIL_PATIENCE : PATIENCE)
 
 const receptivity = (score: number) => (score < 30 ? 0.6 : score < 70 ? 0.8 : 1)
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))

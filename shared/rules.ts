@@ -219,6 +219,16 @@ function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty, 
   return { raw: positive * receptivity(score) * gain * roboticFactor + (s.secretWish ? SECRET_WISH_BONUS : 0) + negative * pain, isPremature: false }
 }
 
+/**
+ * Block ngay chỉ khi câu không có chút nhận lỗi hay bù đắp nào (#30). Xét mức nhận lỗi/bù đắp TRƯỚC khi luật mỉa mai
+ * (ca 6) xoá về 0: câu làm theo Quân sư mà bị chấm nhầm "khinh miệt" vẫn chỉ bị trừ điểm, không thua ngay ở lượt 1.
+ */
+function isBlockedTurn(raw: RubricSignals, effective: RubricSignals): boolean {
+  if (effective.goalType === 'difficult_talk') return talkIsBlocked(effective.signals)
+  const claimed = raw.goalType === 'apology' ? raw.signals : effective.signals
+  return isInstantBlock({ ...effective.signals, responsibility: claimed.responsibility, repair: claimed.repair })
+}
+
 function talkIsBlocked(s: DifficultTalkSignals) {
   return s.attackOrBlame && (s.faceSaving === -1 || s.trigger) && s.clearBoundaryOrNeed === 0 && s.tacticalEmpathy === 0
 }
@@ -305,8 +315,7 @@ export function resolveTurn(input: TurnInput): TurnOutcome {
     }
   }
   const effective = normalize(input)
-  const isBlocked =
-    effective.goalType === 'apology' ? isInstantBlock(effective.signals) : talkIsBlocked(effective.signals)
+  const isBlocked = isBlockedTurn(input.rubric, effective)
   const channel = input.channel ?? 'chat'
   const scored =
     effective.goalType === 'apology'

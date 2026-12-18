@@ -40,6 +40,7 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: Quân sư gợi ý xưng "tao" với Khánh, bộ chấm gắn `contempt` + `respect: -1`, `isInstantBlock` cho điểm về 0.
 - Nguyên nhân: Quân sư không biết người chơi nên xưng hô thế nào; bộ chấm coi tự chê mình/xưng suồng sã là khinh miệt; luật block không xét lời xin lỗi.
 - Cách sửa: `PersonaProfile.playerAddress` đưa vào cả prompt Quân sư lẫn bộ chấm; định nghĩa `contempt` chỉ là coi thường NGƯỜI KIA; `isInstantBlock` không bao giờ block khi có `responsibility` hoặc `repair`. Kiểm tra bằng AI thật: 5/5 gợi ý của Quân sư gửi đi đều được cộng điểm, không block.
+- Tái phát ở v3 (W5 bắt được bằng ca đối kháng 11): `resolveTurn` (`shared/rules.ts`) xoá nhận lỗi/bù đắp về 0 khi có `contempt` (luật mỉa mai, ca 6) rồi mới gọi `isInstantBlock`, nên lá chắn "có nhận lỗi thì không block" mất tác dụng. Sửa: xét block bằng mức nhận lỗi/bù đắp TRƯỚC luật mỉa mai (`isBlockedTurn`). Luật mới nào biến đổi tín hiệu thì kiểm lại các luật đọc tín hiệu sau nó.
 
 ## Windows báo EPERM khi xoá hoặc thay file `.db`
 - Nguyên nhân: kết nối `DatabaseSync` còn mở giữ khoá file, kể cả khi bước mở DB ném lỗi giữa chừng.

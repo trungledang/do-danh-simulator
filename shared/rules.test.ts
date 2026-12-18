@@ -78,6 +78,17 @@ describe('chống điểm cộng ảo', () => {
     expect(out.reasonCodes).toContain('CONTEMPT')
   })
 
+  it('#30 ở v3: câu có nhận lỗi bị chấm nhầm khinh miệt + hỗn thì chỉ bị trừ, không block; không nhận lỗi gì thì vẫn block', () => {
+    const misjudged = resolveTurn(apology({ contempt: true, respect: -1, responsibility: 2 }, { mode: 'ranked', patience: 10 }))
+    expect(misjudged.isBlocked).toBe(false)
+    expect(misjudged.status).toBe('playing')
+    expect(misjudged.reasonCodes).not.toContain('INSTANT_BLOCK')
+    expect(resolveTurn(apology({ contempt: true, trigger: true, repair: 1 })).isBlocked).toBe(false)
+    const rude = resolveTurn(apology({ contempt: true, respect: -1, minimize: true }, { score: 40 }))
+    expect(rude.isBlocked).toBe(true)
+    expect(rude.status).toBe('lost')
+  })
+
   it('văn mẫu (LLM hoặc code bắt được) bị trừ và chỉ được nửa điểm cộng', () => {
     const real = resolveTurn(apology({ responsibility: 2, empathy: 2, repair: 1 }, { score: 50 }))
     const byLlm = resolveTurn(apology({ responsibility: 2, empathy: 2, repair: 1, robotic: true }, { score: 50 }))

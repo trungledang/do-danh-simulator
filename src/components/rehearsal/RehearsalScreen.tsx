@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { EMAIL_LIMITS, GAME, type ChatMessage, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
+import { EMAIL_LIMITS, GAME, type AutopsyRequest, type ChatMessage, type RehearsalState, type RehearsalTurnResponse, type SafetyNotice } from '../../../shared/contract'
 import { PATIENCE } from '../../../shared/rules'
-import { fill, practiceText } from '../../i18n'
+import { fill, labText, practiceText, type UiLang } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
+import { buildAutopsyRequest } from '../../lib/autopsy'
 import { isBlockedEnding } from '../../lib/blocked'
-import { ICON_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
+import { ICON_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { EMOTIONS } from '../../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../../lib/pacing'
 import { newVaultId, privacyVault } from '../../lib/privacyVault'
@@ -25,6 +26,8 @@ import { isMotionReduced } from '../../lib/useSettings'
 import BlockedComposer from '../BlockedComposer'
 import ChatBubble from '../ChatBubble'
 import ForgivenessBar from '../ForgivenessBar'
+import AutopsySheet from '../lab/AutopsySheet'
+import LabToolsSheet from '../lab/LabToolsSheet'
 import SafetyPanel from '../SafetyPanel'
 import BranchDiffSheet from './BranchDiffSheet'
 import EmailCard from './EmailCard'
@@ -48,6 +51,10 @@ interface Props {
   settingsButton?: ReactNode
   /** nhịp "Đã xem" / "đang gõ…"; test truyền 0ms */
   pacing?: Pacing
+  /** W4: lưu câu viết lại vào sổ tay chỉ khi đã đăng nhập */
+  isLoggedIn?: boolean
+  /** W4: ngôn ngữ giao diện của phòng phân tích tâm lý */
+  uiLang?: UiLang
 }
 
 /** Lượt trên màn: thêm số bong bóng đã hiện và trạng thái phiên NGAY TRƯỚC lượt (để phiên không lưu tự rẽ nhánh). */
@@ -79,9 +86,20 @@ function friendlyError(err: unknown): string {
   return err instanceof Error ? err.message : AI_BUSY
 }
 
-export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, onUnsavedChange, settingsButton, pacing = REAL_PACING }: Props) {
-  const uiLang = useUiLang()
+export default function RehearsalScreen({
+  start,
+  context = NO_CONTEXT,
+  onBack,
+  onUnsavedChange,
+  settingsButton,
+  pacing = REAL_PACING,
+  isLoggedIn = false,
+  uiLang: uiLangProp,
+}: Props) {
+  const contextLang = useUiLang()
+  const uiLang = uiLangProp ?? contextLang
   const text = practiceText(uiLang)
+  const lab = labText(uiLang)
   const [session, setSession] = useState<RehearsalState>(start.state)
   const [opening, setOpening] = useState(start.opening)
   const [turns, setTurns] = useState<TurnView[]>(() => (start.turns ?? []).map(fullView))
@@ -96,6 +114,9 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
   const [secretWish, setSecretWish] = useState<string | undefined>()
   const [fork, setFork] = useState<Fork | null>(null)
   const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
+  /** W4: công cụ tập và phân tích sau trận mở trong Sheet */
+  const [isToolsOpen, setIsToolsOpen] = useState(false)
+  const [autopsyRequest, setAutopsyRequest] = useState<AutopsyRequest | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [focusRequest, setFocusRequest] = useState(0)
@@ -285,6 +306,12 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
     })
   }
 
+  /** Phân tích các tin trên nhánh đang hiện (phiên có lưu: server tự đọc nhánh đang chọn). */
+  function openAutopsy() {
+    setIsToolsOpen(false)
+    setAutopsyRequest(buildAutopsyRequest(session, turns))
+  }
+
   const patienceMax = session.patienceMax ?? (isEmail ? EMAIL_LIMITS.maxTurns : PATIENCE.max)
   const subtitle =
     session.mode === 'ranked' && session.patience !== null ? (
@@ -350,6 +377,7 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
       })
       .catch(() => {})
   }, [isSaved, isRevealing, turns, session, opening, context])
+  const canAnalyze = turns.length > 0 && !isRevealing
 
   return (
     <div className={`mx-auto flex h-dvh w-full flex-col bg-surface ${isEmail ? 'max-w-[720px]' : 'max-w-[600px]'}`}>
@@ -367,6 +395,9 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
               {mood.emoji} {mood.label}
             </span>
           </div>
+          <button type="button" onClick={() => setIsToolsOpen(true)} aria-label={lab.tools.open} className={ICON_BUTTON}>
+            🧰
+          </button>
           {settingsButton}
         </div>
         <ForgivenessBar
@@ -470,9 +501,16 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
                 </p>
               )}
               <p className="text-sm text-ink-muted">Bấm "Thử câu khác" ở một tin bất kỳ để tập lại từ chỗ đó.</p>
-              <button type="button" onClick={onBack} className={`${SECONDARY_BUTTON} self-start`}>
-                Rời phòng tập
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {session.status !== 'halted_safety' && turns.length > 0 && (
+                  <button type="button" onClick={openAutopsy} className={PRIMARY_BUTTON}>
+                    {lab.autopsy.open}
+                  </button>
+                )}
+                <button type="button" onClick={onBack} className={SECONDARY_BUTTON}>
+                  Rời phòng tập
+                </button>
+              </div>
             </section>
           </li>
         )}
@@ -544,6 +582,11 @@ export default function RehearsalScreen({ start, context = NO_CONTEXT, onBack, o
             Gửi
           </button>
         </form>
+      )}
+
+      {isToolsOpen && <LabToolsSheet uiLang={uiLang} canAnalyze={canAnalyze} onAnalyze={openAutopsy} onClose={() => setIsToolsOpen(false)} />}
+      {autopsyRequest && (
+        <AutopsySheet request={autopsyRequest} uiLang={uiLang} isLoggedIn={isLoggedIn} dossierId={session.dossierId} onClose={() => setAutopsyRequest(null)} />
       )}
 
       {loadComparison && (

@@ -68,7 +68,7 @@ export const labEn = {
     principle: 'Mechanism',
     why: 'Why',
     rewrite: 'Try saying',
-    saveAria: 'Save rewrite {n} to notebook',
+    saveAria: 'Save to notebook: message {n}',
     empty: 'No messages to review yet.',
   },
   notebook: {

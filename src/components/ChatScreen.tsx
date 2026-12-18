@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { GAME, type BadgeId, type ChatMessage, type Emotion, type GameStatus, type SafetyNotice, type SavedGame, type SavedMessage, type Scenario, type TurnResponse } from '../../shared/contract'
 import { emotionFromScore, startScoreFor } from '../../shared/game'
 import { postTurn } from '../lib/api'
+import { isBlockedEnding } from '../lib/blocked'
 import { displayReasons } from '../lib/reasons'
 import { hasStatus } from '../lib/apiError'
 import { ICON_BUTTON } from '../lib/buttonStyles'
@@ -9,6 +10,7 @@ import { playEffect, type Effect } from '../lib/feedback'
 import { EMOTIONS } from '../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../lib/pacing'
 import { isMotionReduced } from '../lib/useSettings'
+import BlockedComposer from './BlockedComposer'
 import ChatBubble from './ChatBubble'
 import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
@@ -76,6 +78,9 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [safety, setSafety] = useState<SafetyNotice | null>(null)
+  /** W4: bị block thì khoá khung nhập một nhịp rồi mới sang màn kết quả */
+  const [isBlocked, setIsBlocked] = useState(false)
+  const blockedResult = useRef<GameResult | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
@@ -163,7 +168,7 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
     setPhase('idle')
     playEffect(effectOf(res))
     if (res.status !== 'playing') {
-      onFinish({
+      const result: GameResult = {
         status: res.status,
         score: res.score,
         turnsUsed: used,
@@ -171,8 +176,21 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         secretWish: res.secretWish,
         newBadges: res.newBadges,
         reasons: [...lines.flatMap((l) => l.reasons ?? []), ...(reasons ?? [])],
-      })
+      }
+      if (!isBlockedEnding(res, 'game')) return onFinish(result)
+      // Như app nhắn tin thật: khung nhập khoá xám, đọc được tin cuối của nhân vật rồi mới sang màn kết quả.
+      blockedResult.current = result
+      setIsBlocked(true)
+      await sleep(pacing.blockedMs ?? 0)
+      if (alive.current) showBlockedResult()
     }
+  }
+
+  /** Sang màn kết quả đúng một lần: hết nhịp dừng, hoặc người chơi bấm "Xem kết quả" trước. */
+  function showBlockedResult() {
+    const result = blockedResult.current
+    blockedResult.current = null
+    if (result) onFinish(result)
   }
 
   const mood = EMOTIONS[emotion]
@@ -246,48 +264,52 @@ export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, o
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
-        {shownStep && onTutorialDone && <Tutorial step={shownStep} onStep={setTutorialStep} onDone={onTutorialDone} />}
-        <HintPanel
-          scenarioId={scenario.id}
-          gameId={game?.gameId}
-          history={lines.map(({ role, text }) => ({ role, text }))}
-          score={score}
-          disabled={pending || isPaused}
-          isHighlighted={shownStep === 'hint'}
-          onAsk={onTutorialDone}
-          onUse={(suggestion) => {
-            setInput(suggestion.slice(0, GAME.MAX_MESSAGE_LENGTH))
-            inputRef.current?.focus()
-          }}
-        />
-        <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
-          <label htmlFor="chat-input" className="sr-only">
-            Tin nhắn của bạn
-          </label>
-          <input
-            id="chat-input"
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            maxLength={GAME.MAX_MESSAGE_LENGTH}
-            placeholder={`Nhắn gì đó cho ${scenario.partnerName}…`}
-            autoComplete="off"
-            disabled={isPaused}
-            className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
+      {isBlocked ? (
+        <BlockedComposer onSeeResult={showBlockedResult} />
+      ) : (
+        <form onSubmit={handleSubmit} className="relative flex items-end gap-2 bg-surface px-4 pt-2 pb-4">
+          {shownStep && onTutorialDone && <Tutorial step={shownStep} onStep={setTutorialStep} onDone={onTutorialDone} />}
+          <HintPanel
+            scenarioId={scenario.id}
+            gameId={game?.gameId}
+            history={lines.map(({ role, text }) => ({ role, text }))}
+            score={score}
+            disabled={pending || isPaused}
+            isHighlighted={shownStep === 'hint'}
+            onAsk={onTutorialDone}
+            onUse={(suggestion) => {
+              setInput(suggestion.slice(0, GAME.MAX_MESSAGE_LENGTH))
+              inputRef.current?.focus()
+            }}
           />
-          <span className="self-end text-sm text-ink-muted" aria-hidden="true">
-            {input.length}/{GAME.MAX_MESSAGE_LENGTH}
-          </span>
-        </div>
-        <button
-          type="submit"
-          disabled={!canSend}
-          className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
-        >
-          Gửi
-        </button>
-      </form>
+          <div className="flex min-w-0 flex-1 flex-col rounded-input bg-card px-4 py-2 shadow-card focus-within:outline-2 focus-within:outline-primary">
+            <label htmlFor="chat-input" className="sr-only">
+              Tin nhắn của bạn
+            </label>
+            <input
+              id="chat-input"
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              maxLength={GAME.MAX_MESSAGE_LENGTH}
+              placeholder={`Nhắn gì đó cho ${scenario.partnerName}…`}
+              autoComplete="off"
+              disabled={isPaused}
+              className="min-h-8 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
+            />
+            <span className="self-end text-sm text-ink-muted" aria-hidden="true">
+              {input.length}/{GAME.MAX_MESSAGE_LENGTH}
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={!canSend}
+            className="min-h-11 shrink-0 rounded-input bg-primary px-5 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+          >
+            Gửi
+          </button>
+        </form>
+      )}
     </div>
   )
 }

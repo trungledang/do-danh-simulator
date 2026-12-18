@@ -1,4 +1,5 @@
-import type { Scenario } from './contract'
+import type { ChatLang, Scenario } from './contract'
+import { SCENARIOS_EN } from './scenarios.en'
 
 // Phần CÔNG KHAI của kịch bản (gửi qua /api/scenarios). Hồ sơ chi tiết + bí mật: server/personas.ts.
 // Nội dung viết cùng Antigravity (agy) 2026-12-10, đã review.
@@ -55,6 +56,16 @@ export const SCENARIOS: Scenario[] = [
   },
 ]
 
-export function findScenario(id: string): Scenario | undefined {
-  return SCENARIOS.find((s) => s.id === id)
+// Bản tiếng Anh gắn chatLang 'en' để prompt và hồ sơ nhân vật chọn đúng ngôn ngữ mà không cần truyền thêm tham số.
+const BY_LANG: Readonly<Record<ChatLang, readonly Scenario[]>> = {
+  vi: SCENARIOS,
+  en: SCENARIOS_EN.map((s) => ({ ...s, chatLang: 'en' as const })),
+}
+
+export function scenariosFor(lang: ChatLang = 'vi'): readonly Scenario[] {
+  return BY_LANG[lang]
+}
+
+export function findScenario(id: string, lang: ChatLang = 'vi'): Scenario | undefined {
+  return BY_LANG[lang].find((s) => s.id === id)
 }

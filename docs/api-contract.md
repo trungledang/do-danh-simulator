@@ -5,7 +5,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 | Method | Path | Body | 200 | Lỗi |
 |---|---|---|---|---|
 | GET | `/api/health` | – | `{ ok: true }` | – |
-| GET | `/api/scenarios` | – | `Scenario[]` | – |
+| GET | `/api/scenarios` | `?lang=vi\|en` (không bắt buộc) | `Scenario[]` | – |
 | POST | `/api/turn` | `TurnRequest` | `TurnResponse` | 400 `{error}` khi input sai · 404 khi scenario không tồn tại · 502 `{error}` khi AI lỗi hoặc trả JSON hỏng |
 | POST | `/api/hint` | `HintRequest` | `HintResponse` | 400 · 404 · 502 |
 | GET | `/api/me` | – | `MeResponse` | – |
@@ -30,6 +30,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 - `reasonCodes` (thêm 2026-12-18, v3.0 W0, optional): cùng nội dung với `reasons` nhưng là mã bất biến trong `shared/reasonCodes.ts`, ví dụ `["RESPONSIBILITY_HIGH", "RESPECT_HIGH", "REPAIR_PARTIAL"]`. FE đổi ra chữ theo ngôn ngữ giao diện (`src/i18n`). Danh sách mã chỉ thêm vào cuối, không đổi tên hay xoá. Tin của nhân vật trong ván do server giữ (`SavedMessage`) cũng có trường này; ván lưu trước v3.0 thì không có.
 - `Scenario.difficulty?`: `easy | medium | hard` (không có = medium). FE lấy điểm khởi đầu bằng `startScoreFor(difficulty)` và nhãn bằng `DIFFICULTY[d].label` trong `shared/game.ts`.
 - `TurnRequest.difficulty?`: người chơi tự chọn ở màn chọn kịch bản, ghi đè độ khó mặc định của nhân vật. Giá trị sai thì 400.
+- `chatLang` (thêm 2026-12-18, v3.0 W0, optional, `vi | en`): ngôn ngữ của cuộc nhắn, tách khỏi ngôn ngữ giao diện. `GET /api/scenarios?lang=en` trả bản viết bản địa tiếng Anh của 5 kịch bản (cùng `id`, có `chatLang: "en"`); `lang` lạ hoặc không gửi thì trả tiếng Việt như v2. `TurnRequest.chatLang` và `HintRequest.chatLang` chọn prompt và hồ sơ nhân vật cùng ngôn ngữ; không gửi = `vi`, giá trị sai thì 400. Ở tiếng Anh, `respect` chấm giọng điệu lịch sự, không trịch thượng, không đòi "dạ/ạ". Ván do server giữ (`gameId`) hiện chỉ có tiếng Việt.
 - Câu quá đáng: response có `score: 0`, `status: 'lost'`, `delta: -score` (vượt giới hạn ±30).
 - `secretWish` (optional): **chỉ** có khi `status` là `won` hoặc `lost`, để màn kết quả tiết lộ điều thầm mong.
 - "Điều thầm mong" của nhân vật chỉ nằm ở `server/personas.ts`, không bao giờ có trong `/api/scenarios` hay prompt Quân sư (có test).

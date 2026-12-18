@@ -1,3 +1,6 @@
+import type { ChatLang } from '../shared/contract'
+import { PERSONAS_EN } from './personas.en'
+
 // Hồ sơ nhân vật CHỈ ở server: chứa "điều thầm mong" nên không gửi qua /api/scenarios.
 // Viết cùng Antigravity (agy) 2026-12-10, đã review văn hoá & độ tự nhiên.
 export interface PersonaProfile {
@@ -158,6 +161,6 @@ const PERSONAS: Record<string, PersonaProfile> = {
   },
 }
 
-export function getPersona(id: string): PersonaProfile | undefined {
-  return PERSONAS[id]
+export function getPersona(id: string, lang: ChatLang = 'vi'): PersonaProfile | undefined {
+  return (lang === 'en' ? PERSONAS_EN : PERSONAS)[id]
 }

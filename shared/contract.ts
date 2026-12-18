@@ -9,6 +9,9 @@ export type GameStatus = 'playing' | 'won' | 'lost'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
+/** Ngôn ngữ của cuộc nhắn (v3.0 W0, F40). Tách khỏi ngôn ngữ giao diện: người dùng giao diện tiếng Việt vẫn tập nhắn tiếng Anh được. */
+export type ChatLang = 'vi' | 'en'
+
 export interface Scenario {
   id: string
   title: string // "Người yêu giận vì quên kỷ niệm"
@@ -18,6 +21,7 @@ export interface Scenario {
   situation: string // bối cảnh hiển thị cho người chơi
   opening: string // câu mở đầu của nhân vật
   difficulty?: Difficulty // thêm 2026-12-10; không có = 'medium'. Điểm khởi đầu: startScoreFor() trong shared/game.ts
+  chatLang?: ChatLang // thêm v3.0; không có = 'vi'
 }
 
 export interface ChatMessage {
@@ -32,6 +36,7 @@ export interface TurnRequest {
   message: string // tin nhắn người chơi vừa gửi (1..500 ký tự)
   score: number // điểm tha thứ hiện tại 0..100
   difficulty?: Difficulty // người chơi tự chọn; không gửi = độ khó mặc định của nhân vật
+  chatLang?: ChatLang // v3.0: không gửi = 'vi'
 }
 
 // Thứ AI phải trả về (JSON thuần)
@@ -76,6 +81,7 @@ export interface HintRequest {
   scenarioId: string
   history: ChatMessage[]
   score: number
+  chatLang?: ChatLang // v3.0: không gửi = 'vi'
 }
 
 export interface HintResponse {

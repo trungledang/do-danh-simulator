@@ -1,4 +1,4 @@
-import { GAME, type ChatMessage, type Difficulty } from "../shared/contract";
+import { GAME, type ChatLang, type ChatMessage, type Difficulty } from "../shared/contract";
 
 export const MAX_HISTORY = 20;
 const MAX_HISTORY_TEXT = 1000;
@@ -26,6 +26,13 @@ export function parseDifficulty(v: unknown): Result<Difficulty | undefined> {
   return v === "easy" || v === "medium" || v === "hard"
     ? { ok: true, value: v }
     : fail("difficulty phải là easy | medium | hard");
+}
+
+export function parseChatLang(v: unknown): Result<ChatLang> {
+  if (v === undefined) return { ok: true, value: "vi" };
+  return v === "vi" || v === "en"
+    ? { ok: true, value: v }
+    : fail("chatLang phải là vi | en");
 }
 
 export function parseMessage(v: unknown): Result<string> {
@@ -61,6 +68,7 @@ export interface ParsedTurn {
   history: ChatMessage[];
   message: string;
   difficulty?: Difficulty;
+  chatLang: ChatLang;
 }
 
 // Gom các lỗi theo thứ tự trường; lỗi đầu tiên được trả về.
@@ -76,6 +84,8 @@ export function parseTurnRequest(body: unknown): Result<ParsedTurn> {
   if (!message.ok) return message;
   const difficulty = parseDifficulty(b.difficulty);
   if (!difficulty.ok) return difficulty;
+  const chatLang = parseChatLang(b.chatLang);
+  if (!chatLang.ok) return chatLang;
   return {
     ok: true,
     value: {
@@ -84,6 +94,7 @@ export function parseTurnRequest(body: unknown): Result<ParsedTurn> {
       history: history.value,
       message: message.value,
       difficulty: difficulty.value,
+      chatLang: chatLang.value,
     },
   };
 }
@@ -92,6 +103,7 @@ export interface ParsedHint {
   scenarioId: string;
   score: number;
   history: ChatMessage[];
+  chatLang: ChatLang;
 }
 
 export function parseHintRequest(body: unknown): Result<ParsedHint> {
@@ -102,12 +114,15 @@ export function parseHintRequest(body: unknown): Result<ParsedHint> {
   if (!score.ok) return score;
   const history = parseHistory(b.history);
   if (!history.ok) return history;
+  const chatLang = parseChatLang(b.chatLang);
+  if (!chatLang.ok) return chatLang;
   return {
     ok: true,
     value: {
       scenarioId: scenarioId.value,
       score: score.value,
       history: history.value,
+      chatLang: chatLang.value,
     },
   };
 }

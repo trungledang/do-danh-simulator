@@ -14,9 +14,9 @@ import {
 import type { Llm } from '../llm'
 import { getPersona } from '../personas'
 import {
+  buildAdvisorMessage,
   buildHintSystemPrompt,
   buildTurnSystemPrompt,
-  formatTranscript,
   HINT_JSON_SCHEMA,
   toLlmHistory,
   TURN_JSON_SCHEMA,
@@ -44,7 +44,7 @@ export async function playTurn(llm: Llm, state: GameState, message: string): Pro
   try {
     raw = await llm.generateJson({
       system: buildTurnSystemPrompt(scenario, score, GAME.MAX_TURNS - turnsUsed),
-      history: toLlmHistory(history),
+      history: toLlmHistory(history, scenario.chatLang),
       message,
       jsonSchema: TURN_JSON_SCHEMA,
     })
@@ -74,7 +74,7 @@ export async function playTurn(llm: Llm, state: GameState, message: string): Pro
     reasonCodes: [...reasonCodes],
   }
   // Hết ván mới tiết lộ bí mật (để màn kết quả có "à hoá ra là thế", người chơi muốn chơi lại).
-  if (response.status !== 'playing') response.secretWish = getPersona(scenario.id)?.secretWish
+  if (response.status !== 'playing') response.secretWish = getPersona(scenario.id, scenario.chatLang)?.secretWish
   return { response, hasGuessedWish: judged.signals.secretWish }
 }
 
@@ -87,7 +87,7 @@ export async function askAdvisor(llm: Llm, state: Pick<GameState, 'scenario' | '
     raw = await llm.generateJson({
       system: buildHintSystemPrompt(scenario, score),
       history: [],
-      message: `Hội thoại đến giờ:\n${formatTranscript(history, scenario.partnerName)}\n\nGợi ý câu tiếp theo cho người chơi.`,
+      message: buildAdvisorMessage(scenario, history),
       jsonSchema: HINT_JSON_SCHEMA,
     })
   } catch (err) {

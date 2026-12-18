@@ -5,6 +5,8 @@ export interface LlmRequest {
   system: string
   history: { role: 'user' | 'model'; text: string }[]
   message: string
+  /** Kiểm kết quả ngay trong vòng thử model, theo đúng pha gọi. */
+  accepts?: (raw: string) => boolean
   jsonSchema?: unknown // JSON Schema cho output có cấu trúc
   /** v3.0: ProviderRouter đặt theo vai (Judge lạnh, Actor nóng). Không có = DEFAULT_TEMPERATURE như v2 */
   temperature?: number
@@ -163,10 +165,12 @@ export function createFallbackLlm(chain: { name: string; llm: Llm }[]): Llm {
       let lastErr: unknown
       for (const { name, llm } of chain) {
         try {
-          return await llm.generateJson(req)
+          const raw = await llm.generateJson(req)
+          if (req.accepts && !req.accepts(raw)) throw new Error('output hỏng')
+          return raw
         } catch (err) {
           lastErr = err
-          console.warn(`[llm] ${name} lỗi (${(err as { status?: number }).status ?? (err as Error).message}) -> thử model sau`)
+          console.warn(`[llm] ${name} lỗi (${(err as { status?: number })?.status ?? 'output hoặc kết nối'}) -> thử model sau`)
         }
       }
       throw lastErr
@@ -199,8 +203,7 @@ async function callGroq(
     signal: AbortSignal.timeout(20_000),
   })
   if (!res.ok) {
-    const detail = (await res.text()).slice(0, 200)
-    throw Object.assign(new Error(`groq ${res.status}: ${detail}`), { status: res.status })
+    throw Object.assign(new Error(`groq ${res.status}`), { status: res.status })
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
   return data.choices?.[0]?.message?.content ?? ''

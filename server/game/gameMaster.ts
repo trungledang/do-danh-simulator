@@ -79,12 +79,10 @@ export async function askAdvisor(llm: Llm, state: Pick<GameState, 'scenario' | '
       history: [],
       message: buildAdvisorMessage(scenario, history),
       jsonSchema: HINT_JSON_SCHEMA,
+      accepts: (raw) => parseHint(raw) !== null,
     })
-  } catch (err) {
-    console.error('[hint] LLM lỗi:', (err as Error).message)
+  } catch {
     return null
   }
-  const hint = parseHint(raw)
-  if (!hint) console.error('[hint] output hỏng:', raw.slice(0, 200))
-  return hint
+  return parseHint(raw)
 }

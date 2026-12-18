@@ -27,6 +27,7 @@ Types nằm ở `shared/contract.ts`; file này giải thích hành vi. Đổi h
 - `history`: mảng có tối đa 20 phần tử; `role` thuộc `user|partner`.
 - Output của AI: `{ signals, reply }`. Server bỏ qua mọi `delta`/`emotion` AI tự ghi; điểm do `computeDelta(signals)` tính, `emotion` do `emotionFromScore` tính. Signal sai kiểu → 0/false; `reply` rỗng → 502.
 - `reasons` (thêm 2026-12-10, optional): mảng chuỗi ngắn bắt đầu bằng `✓` (cộng), `~` (trung tính), `✗` (trừ) hoặc `💡` (chạm điều thầm mong). FE hiển thị thành chip.
+- `reasonCodes` (thêm 2026-12-18, v3.0 W0, optional): cùng nội dung với `reasons` nhưng là mã bất biến trong `shared/reasonCodes.ts`, ví dụ `["RESPONSIBILITY_HIGH", "RESPECT_HIGH", "REPAIR_PARTIAL"]`. FE đổi ra chữ theo ngôn ngữ giao diện (`src/i18n`). Danh sách mã chỉ thêm vào cuối, không đổi tên hay xoá. Tin của nhân vật trong ván do server giữ (`SavedMessage`) cũng có trường này; ván lưu trước v3.0 thì không có.
 - `Scenario.difficulty?`: `easy | medium | hard` (không có = medium). FE lấy điểm khởi đầu bằng `startScoreFor(difficulty)` và nhãn bằng `DIFFICULTY[d].label` trong `shared/game.ts`.
 - `TurnRequest.difficulty?`: người chơi tự chọn ở màn chọn kịch bản, ghi đè độ khó mặc định của nhân vật. Giá trị sai thì 400.
 - Câu quá đáng: response có `score: 0`, `status: 'lost'`, `delta: -score` (vượt giới hạn ±30).

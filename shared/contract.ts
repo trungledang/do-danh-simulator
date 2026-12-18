@@ -1,4 +1,7 @@
 // Hợp đồng dữ liệu FE <-> BE. CHỈ sửa khi cả 2 người đồng ý (xem docs/api-contract.md).
+import type { ReasonCode } from './reasonCodes'
+
+export type { ReasonCode } from './reasonCodes'
 
 export type Emotion = 'furious' | 'angry' | 'sulky' | 'softening' | 'happy'
 
@@ -43,6 +46,8 @@ export interface TurnResponse extends AiTurn {
   status: GameStatus
   // Vì sao được/mất điểm, vd ["✓ Nhận lỗi cụ thể", "✗ Viện cớ, đổ lỗi"]. Thêm 2026-12-10 (không phá FE cũ).
   reasons?: string[]
+  // Cùng nội dung với reasons nhưng là mã bất biến, FE đổi ra chữ theo ngôn ngữ (src/i18n). Thêm 2026-12-18 (v3.0 W0).
+  reasonCodes?: ReasonCode[]
   // Chỉ có khi status != 'playing': tiết lộ "điều thầm mong" ở màn kết quả. Thêm 2026-12-10.
   secretWish?: string
   // Chỉ có khi hết ván có lưu: huy hiệu vừa đạt. Thêm 2026-12-12 (v2).
@@ -211,6 +216,7 @@ export interface StartGameRequest {
 
 export interface SavedMessage extends ChatMessage {
   reasons?: string[] // chỉ có ở tin của nhân vật
+  reasonCodes?: ReasonCode[] // như reasons, dạng mã. Ván lưu trước v3.0 không có. Thêm 2026-12-18 (v3.0 W0)
 }
 
 export interface SavedGame {

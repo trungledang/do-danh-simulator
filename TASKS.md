@@ -1,6 +1,6 @@
 # TASKS
 
-Mục lục: [Bảng chức năng](#bảng-chức-năng) · [Đề xuất thêm, chờ duyệt](#đề-xuất-thêm-chờ-duyệt) · [Quy trình commit và revert](#quy-trình-commit-và-revert) · [Tác vụ v2](#v2-tài-khoản-hồ-sơ-cài-đặt) · [Lộ trình v1](#v1-lộ-trình-120-phút-đã-xong)
+Mục lục: [Bảng chức năng](#bảng-chức-năng) · [Đề xuất thêm, chờ duyệt](#đề-xuất-thêm-chờ-duyệt) · [Quy trình commit và revert](#quy-trình-commit-và-revert) · [Tác vụ v3.0](#v30-phòng-tập-trước-khi-nhắn-thật) · [Tác vụ v2](#v2-tài-khoản-hồ-sơ-cài-đặt) · [Lộ trình v1](#v1-lộ-trình-120-phút-đã-xong)
 
 ## Bảng chức năng
 Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình trạng của chức năng nào thì sửa dòng đó **trong cùng PR**.
@@ -38,6 +38,13 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 🔨 | V5 |
 | F33 | Đăng nhập bằng Google | 🔨 | V4b |
 | F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 🔨 | V4c |
+
+### v3.0: Phòng tập trước khi nhắn thật (theo `V3-REHEARSAL-BLUEPRINT.md`, 2026-12-18)
+Đặt tên đợt là **W0–W5** để không lẫn với task V1–V7 của v2.
+
+| Mã | Chức năng | Tình trạng | Wave |
+|---|---|---|---|
+| F35 | Lý do được/mất điểm dạng mã bất biến (`ReasonCode[]`) | 🔨 | W0 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -85,6 +92,27 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 
 - Cấu trúc DB chỉ **thêm**, không xoá hay đổi tên cột, nên code cũ vẫn đọc được DB mới. Server tự sao lưu `data/app.db` trước khi nâng cấp cấu trúc.
 - Sau V3 và V6, đề nghị gắn tag `v2.0-beta.N`. Không bao giờ `push --force`, không sửa lịch sử `main`.
+
+---
+
+# v3.0: Phòng tập trước khi nhắn thật
+
+> Đặc tả: `V3-REHEARSAL-BLUEPRINT.md` (Tron gửi 2026-12-18). Backend: Express 5 chia module (mặc định của blueprint).
+> Mỗi wave một nhánh `feat/v3-wN-…`, một PR, mỗi tính năng một commit. Không commit thẳng `main`, không force-push. Tron merge.
+
+| Wave | Nội dung | Nhánh |
+|---|---|---|
+| W0 | Nền dữ liệu V3, song ngữ 4 tầng, công tắc billing | `feat/v3-w0-foundation` |
+| W1 | Lõi tâm lý Dual Rubric, multi-bubble, unlimited, an toàn | `feat/v3-w1-core-engine` |
+| W2 | Hồ sơ người quen, 7A nhập ảnh, 7B rẽ nhánh | `feat/v3-w2-dossier-vision-fork` |
+| W3 | Email X-Ray, kiểm tra trước khi gửi | `feat/v3-w3-email-presend` |
+| W4 | Psychology Lab, sáng/tối, Zalo-feel, Privacy TTL | `feat/v3-w4-lab-ui-privacy` |
+| W5 | 25 ca đối kháng, ảnh Playwright, bàn giao | `feat/v3-w5-redteam-polish` |
+
+### W0 · Nền dữ liệu, song ngữ, billing · `feat/v3-w0-foundation`
+- [x] F35: `shared/reasonCodes.ts` (danh sách mã chỉ thêm vào cuối), `buildReasonCodes()` trả mảng đóng băng; `TurnResponse.reasonCodes` và `SavedMessage.reasonCodes` (chỉ thêm, `reasons` chuỗi giữ nguyên cho FE v2).
+
+**Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2.
 
 ---
 

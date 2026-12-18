@@ -1,5 +1,6 @@
 // Luật game: hàm thuần, nguồn sự thật duy nhất (PRD §5). UI và server chỉ gọi lại.
 import { GAME, type Difficulty, type Emotion, type GameStatus, type HintResponse } from './contract'
+import { REASON_CODE_TONE, type ReasonCode } from './reasonCodes'
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -131,31 +132,64 @@ export function emotionFromScore(score: number): Emotion {
   return 'happy'
 }
 
-const LEVEL_LABEL = {
-  responsibility: ['', '~ Xin lỗi còn chung chung', '✓ Nhận lỗi cụ thể'],
-  empathy: ['', '~ Có quan tâm cảm xúc', '✓ Thấu hiểu cảm xúc'],
-  repair: ['', '~ Hứa hẹn chung chung', '✓ Bù đắp cụ thể'],
+// Thứ tự cố định: chạm điều thầm mong, các mục ✓, các mục ~, rồi các mục ✗ (giữ đúng thứ tự chip của v2).
+const LEVEL_CODE = {
+  responsibility: [null, 'RESPONSIBILITY_PARTIAL', 'RESPONSIBILITY_HIGH'],
+  empathy: [null, 'EMPATHY_PARTIAL', 'EMPATHY_HIGH'],
+  repair: [null, 'REPAIR_PARTIAL', 'REPAIR_HIGH'],
 } as const
+
+/** v3.0 W0: lý do dạng mã bất biến. FE đổi ra chữ theo ngôn ngữ (src/i18n). Mảng trả về đã đóng băng. */
+export function buildReasonCodes(sig: Signals, opts: { isBlocked?: boolean } = {}): readonly ReasonCode[] {
+  const good: ReasonCode[] = []
+  const neutral: ReasonCode[] = []
+  if (sig.secretWish) good.push('SECRET_WISH_HIT')
+  for (const key of ['responsibility', 'empathy', 'repair'] as const) {
+    const code = LEVEL_CODE[key][sig[key]]
+    if (code) (REASON_CODE_TONE[code] === 'neutral' ? neutral : good).push(code)
+  }
+  if (sig.respect === 1) good.push('RESPECT_HIGH')
+  const bad: ReasonCode[] = []
+  if (sig.respect === -1) bad.push('DISRESPECT')
+  if (sig.excuse) bad.push('EXCUSE')
+  if (sig.minimize) bad.push('MINIMIZE')
+  if (sig.contempt) bad.push('CONTEMPT')
+  if (sig.repeat) bad.push('REPEAT')
+  if (sig.trigger) bad.push('TRIGGER')
+  if (opts.isBlocked) bad.push('INSTANT_BLOCK')
+  return Object.freeze([...good, ...neutral, ...bad])
+}
+
+// Chữ tiếng Việt cho `reasons` (chuỗi) mà FE v2 đang hiện. Giữ để không phá API cũ; FE v3 dùng reasonCodes + src/i18n.
+// src/i18n/vi.ts phải trùng với bảng này cho các mã đã phát hành (có test chặn lệch).
+export const LEGACY_REASON_TEXT_VI: Readonly<Partial<Record<ReasonCode, string>>> = Object.freeze({
+  SECRET_WISH_HIT: '💡 Chạm đúng điều người ta thầm mong!',
+  RESPONSIBILITY_HIGH: '✓ Nhận lỗi cụ thể',
+  RESPONSIBILITY_PARTIAL: '~ Xin lỗi còn chung chung',
+  EMPATHY_HIGH: '✓ Thấu hiểu cảm xúc',
+  EMPATHY_PARTIAL: '~ Có quan tâm cảm xúc',
+  REPAIR_HIGH: '✓ Bù đắp cụ thể',
+  REPAIR_PARTIAL: '~ Hứa hẹn chung chung',
+  RESPECT_HIGH: '✓ Xưng hô lễ phép',
+  DISRESPECT: '✗ Xưng hô thiếu tôn trọng',
+  EXCUSE: '✗ Viện cớ, đổ lỗi',
+  MINIMIZE: '✗ Coi nhẹ chuyện',
+  CONTEMPT: '✗ Mỉa mai, cãi lại',
+  REPEAT: '✗ Lặp lại ý cũ',
+  TRIGGER: '✗ Chạm đúng điều người ta ghét',
+  INSTANT_BLOCK: '✗ Quá đáng: bị block ngay 🚫',
+})
+
+export function reasonCodesToLegacyText(codes: readonly ReasonCode[]): string[] {
+  return codes.flatMap((c) => {
+    const text = LEGACY_REASON_TEXT_VI[c]
+    return text ? [text] : []
+  })
+}
 
 // Lý do hiển thị cho người chơi: ✓ cộng, ~ trung tính, ✗ trừ.
 export function buildReasons(sig: Signals): string[] {
-  const out: string[] = []
-  if (sig.secretWish) out.push('💡 Chạm đúng điều người ta thầm mong!')
-  for (const key of ['responsibility', 'empathy', 'repair'] as const) {
-    const label = LEVEL_LABEL[key][sig[key]]
-    if (label) out.push(label)
-  }
-  if (sig.respect === 1) out.push('✓ Xưng hô lễ phép')
-  const neutral = out.filter((r) => r.startsWith('~'))
-  const good = out.filter((r) => !r.startsWith('~'))
-  const bad: string[] = []
-  if (sig.respect === -1) bad.push('✗ Xưng hô thiếu tôn trọng')
-  if (sig.excuse) bad.push('✗ Viện cớ, đổ lỗi')
-  if (sig.minimize) bad.push('✗ Coi nhẹ chuyện')
-  if (sig.contempt) bad.push('✗ Mỉa mai, cãi lại')
-  if (sig.repeat) bad.push('✗ Lặp lại ý cũ')
-  if (sig.trigger) bad.push('✗ Chạm đúng điều người ta ghét')
-  return [...good, ...neutral, ...bad]
+  return reasonCodesToLegacyText(buildReasonCodes(sig))
 }
 
 const level = (v: unknown) => (v === 0 || v === 1 || v === 2 ? v : 0)

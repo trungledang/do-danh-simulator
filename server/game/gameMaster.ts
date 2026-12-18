@@ -2,13 +2,14 @@ import type { ChatMessage, Difficulty, HintResponse, Scenario, TurnResponse } fr
 import { GAME } from '../../shared/contract'
 import {
   applyTurn,
-  buildReasons,
+  buildReasonCodes,
   computeDelta,
   emotionFromScore,
   getStatus,
   isInstantBlock,
   parseHint,
   parseJudgeTurn,
+  reasonCodesToLegacyText,
 } from '../../shared/game'
 import type { Llm } from '../llm'
 import { getPersona } from '../personas'
@@ -62,15 +63,15 @@ export async function playTurn(llm: Llm, state: GameState, message: string): Pro
   const blocked = isInstantBlock(judged.signals)
   const delta = blocked ? -score : computeDelta(judged.signals, score, difficulty ?? scenario.difficulty)
   const newScore = blocked ? 0 : applyTurn(score, delta) // block vượt giới hạn ±30/lượt
-  const reasons = buildReasons(judged.signals)
-  if (blocked) reasons.push('✗ Quá đáng: bị block ngay 🚫')
+  const reasonCodes = buildReasonCodes(judged.signals, { isBlocked: blocked })
   const response: TurnResponse = {
     reply: judged.reply,
     delta,
     emotion: emotionFromScore(newScore),
     score: newScore,
     status: getStatus(newScore, turnsUsed + 1),
-    reasons,
+    reasons: reasonCodesToLegacyText(reasonCodes),
+    reasonCodes: [...reasonCodes],
   }
   // Hết ván mới tiết lộ bí mật (để màn kết quả có "à hoá ra là thế", người chơi muốn chơi lại).
   if (response.status !== 'playing') response.secretWish = getPersona(scenario.id)?.secretWish

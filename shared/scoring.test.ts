@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty } from './contract'
-import { buildReasons, clampReply, computeDelta, emotionFromScore, isInstantBlock, MAX_REPLY_LENGTH, NO_SIGNALS, parseJudgeTurn, startScoreFor, type Signals } from './game'
+import { buildReasonCodes, buildReasons, clampReply, LEGACY_REASON_TEXT_VI, reasonCodesToLegacyText, computeDelta, emotionFromScore, isInstantBlock, MAX_REPLY_LENGTH, NO_SIGNALS, parseJudgeTurn, startScoreFor, type Signals } from './game'
 import { GAME } from './contract'
 
 const s = (over: Partial<Signals>): Signals => ({ ...NO_SIGNALS, ...over })
@@ -167,5 +167,33 @@ describe('isInstantBlock: câu quá đáng = block ngay', () => {
   it('#30: câu có nhận lỗi hoặc bù đắp thật thì KHÔNG block ngay, dù bị chấm mỉa mai/hỗn', () => {
     expect(isInstantBlock(s({ contempt: true, respect: -1, responsibility: 2 }))).toBe(false)
     expect(isInstantBlock(s({ contempt: true, trigger: true, repair: 1 }))).toBe(false)
+  })
+})
+
+describe('buildReasonCodes (v3.0 W0): mã lý do bất biến', () => {
+  it('thứ tự: điều thầm mong, ✓, ~, rồi ✗', () => {
+    expect(buildReasonCodes(s({ secretWish: true, responsibility: 1, empathy: 2, repair: 2, respect: 1, excuse: true, repeat: true }))).toEqual([
+      'SECRET_WISH_HIT', 'EMPATHY_HIGH', 'REPAIR_HIGH', 'RESPECT_HIGH', 'RESPONSIBILITY_PARTIAL', 'EXCUSE', 'REPEAT',
+    ])
+  })
+  it('đủ mọi tín hiệu trừ điểm, block đứng cuối', () => {
+    expect(buildReasonCodes(s({ respect: -1, excuse: true, minimize: true, contempt: true, repeat: true, trigger: true }), { isBlocked: true })).toEqual([
+      'DISRESPECT', 'EXCUSE', 'MINIMIZE', 'CONTEMPT', 'REPEAT', 'TRIGGER', 'INSTANT_BLOCK',
+    ])
+  })
+  it('mảng trả về bị đóng băng: nơi gọi không sửa được', () => {
+    const codes = buildReasonCodes(PERFECT)
+    expect(Object.isFrozen(codes)).toBe(true)
+    expect(() => (codes as string[]).push('EXCUSE')).toThrow()
+  })
+  it('không có tín hiệu thì rỗng', () => expect(buildReasonCodes(NO_SIGNALS)).toEqual([]))
+  it('reasons (chuỗi) dựng từ mã cho ra đúng chữ v2 cũ, không phá FE đang chạy', () => {
+    const sig = s({ responsibility: 2, empathy: 1, repair: 1, respect: 1, minimize: true, trigger: true })
+    expect(buildReasons(sig)).toEqual([
+      '✓ Nhận lỗi cụ thể', '✓ Xưng hô lễ phép', '~ Có quan tâm cảm xúc', '~ Hứa hẹn chung chung', '✗ Coi nhẹ chuyện', '✗ Chạm đúng điều người ta ghét',
+    ])
+  })
+  it('mã chưa có chữ cũ (dành cho W1) thì bỏ qua khi dựng chuỗi, không in "undefined"', () => {
+    expect(reasonCodesToLegacyText(['ROBOTIC_TONE', 'EXCUSE'])).toEqual([LEGACY_REASON_TEXT_VI.EXCUSE])
   })
 })

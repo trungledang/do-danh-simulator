@@ -92,7 +92,7 @@ export function createPlayRoutes({ llm, account, limits }: PlayDeps): Router {
           history: [
             ...game.history,
             { role: 'user', text: message.value },
-            { role: 'partner', text: response.reply, reasons: response.reasons },
+            { role: 'partner', text: response.reply, reasons: response.reasons, reasonCodes: response.reasonCodes },
           ],
         },
         ctx.now(),

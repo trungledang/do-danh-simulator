@@ -49,6 +49,24 @@ export interface TurnUpdate {
   hasGuessedWish: boolean
 }
 
+export type Plan = 'free' | 'pro'
+export type QuotaKind = 'turns' | 'vision'
+
+export interface Entitlement {
+  userId: string
+  plan: Plan
+  dailyTurnsUsed: number
+  dailyVisionUsed: number
+  quotaResetAt: number
+  byokEnabled: boolean
+}
+
+export interface QuotaResult {
+  isAllowed: boolean
+  used: number
+  resetAt: number
+}
+
 export interface Store {
   /** null nếu email đã có tài khoản */
   createUser(u: Omit<User, 'id' | 'createdAt' | 'googleSub'> & { googleSub?: string }, now: number): User | null
@@ -91,6 +109,18 @@ export interface Store {
 
   getSettings(userId: string): unknown
   saveSettings(userId: string, settings: unknown, now: number): void
+
+  /** v3.0: gói và hạn mức trong ngày. null = chưa có dòng nào (coi như gói free, chưa dùng gì) */
+  getEntitlement(userId: string): Entitlement | null
+  setPlan(userId: string, plan: Plan, byokEnabled: boolean, now: number): void
+  /**
+   * Trừ 1 lượt hạn mức trong MỘT câu lệnh (hai request song song không vượt hạn mức).
+   * Qua mốc quotaResetAt thì đếm lại từ đầu và đặt mốc mới là nextResetAt.
+   * limit null = không giới hạn. Không được trừ thì trả used hiện tại và isAllowed false.
+   */
+  consumeQuota(userId: string, kind: QuotaKind, limit: number | null, now: number, nextResetAt: number): QuotaResult
+  /** Trả lại 1 lượt khi AI lỗi (#14 blueprint: lỗi AI không trừ lượt). Không xuống dưới 0 */
+  refundQuota(userId: string, kind: QuotaKind): void
 
   close(): void
 }
@@ -148,6 +178,87 @@ export const MIGRATIONS: string[] = [
    CREATE UNIQUE INDEX games_one_playing ON games(user_id) WHERE status = 'playing';`,
   `ALTER TABLE users ADD COLUMN google_sub TEXT;
    CREATE UNIQUE INDEX users_google_sub ON users(google_sub);`,
+  // v3.0 W0 (blueprint §3.1): chỉ thêm bảng mới, không đụng bảng v2. Xoá tài khoản thì mọi thứ dưới đây đi theo.
+  // turn_nodes là CÂY (parent_node_id) cho 7B rẽ nhánh; turn_index đếm theo LƯỢT, không theo bong bóng.
+  // Phiên is_ephemeral = 1 không bao giờ có dòng turn_nodes (privacy guard ở W4 chặn ghi).
+  `CREATE TABLE dossiers (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     avatar TEXT,
+     age INTEGER,
+     gender TEXT,
+     role_or_job TEXT,
+     likes_json TEXT NOT NULL DEFAULT '[]',
+     dislikes_json TEXT NOT NULL DEFAULT '[]',
+     comm_style TEXT NOT NULL DEFAULT 'mixed' CHECK (comm_style IN ('analyst', 'accommodator', 'assertive', 'mixed')),
+     default_reason TEXT,
+     description TEXT,
+     reason_difficulty TEXT NOT NULL DEFAULT 'medium' CHECK (reason_difficulty IN ('easy', 'medium', 'hard', 'boss')),
+     secret_wish TEXT,
+     hide_secret_wish INTEGER NOT NULL DEFAULT 0 CHECK (hide_secret_wish IN (0, 1)),
+     chat_lang TEXT NOT NULL DEFAULT 'vi' CHECK (chat_lang IN ('vi', 'en', 'mixed')),
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX dossiers_user ON dossiers(user_id, updated_at);
+   CREATE TABLE rehearsal_sessions (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     scenario_id TEXT,
+     dossier_id TEXT REFERENCES dossiers(id) ON DELETE SET NULL,
+     channel TEXT NOT NULL DEFAULT 'chat' CHECK (channel IN ('chat', 'email')),
+     goal_type TEXT NOT NULL DEFAULT 'apology' CHECK (goal_type IN ('apology', 'difficult_talk')),
+     mode TEXT NOT NULL DEFAULT 'ranked' CHECK (mode IN ('ranked', 'unlimited')),
+     difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard', 'boss')),
+     chat_lang TEXT NOT NULL DEFAULT 'vi' CHECK (chat_lang IN ('vi', 'en', 'mixed')),
+     is_ephemeral INTEGER NOT NULL DEFAULT 0 CHECK (is_ephemeral IN (0, 1)),
+     active_node_id TEXT,
+     status TEXT NOT NULL DEFAULT 'playing' CHECK (status IN ('playing', 'won', 'lost', 'halted_safety')),
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX rehearsal_sessions_user ON rehearsal_sessions(user_id, updated_at);
+   CREATE TABLE turn_nodes (
+     id TEXT PRIMARY KEY,
+     session_id TEXT NOT NULL REFERENCES rehearsal_sessions(id) ON DELETE CASCADE,
+     parent_node_id TEXT REFERENCES turn_nodes(id) ON DELETE CASCADE,
+     branch_label TEXT,
+     turn_index INTEGER NOT NULL CHECK (turn_index >= 0),
+     role TEXT NOT NULL CHECK (role IN ('user', 'partner')),
+     channel_payload_json TEXT NOT NULL,
+     signals_json TEXT,
+     evidence_json TEXT,
+     reason_codes_json TEXT NOT NULL DEFAULT '[]',
+     delta INTEGER NOT NULL DEFAULT 0,
+     score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+     patience INTEGER,
+     secret_wish_claimed INTEGER NOT NULL DEFAULT 0 CHECK (secret_wish_claimed IN (0, 1)),
+     rolling_summary TEXT,
+     created_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX turn_nodes_session ON turn_nodes(session_id, turn_index);
+   CREATE INDEX turn_nodes_parent ON turn_nodes(parent_node_id);
+   CREATE TABLE user_notes (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     dossier_id TEXT REFERENCES dossiers(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL CHECK (kind IN ('phrase', 'insight', 'playbook_pin')),
+     title TEXT NOT NULL,
+     content TEXT NOT NULL,
+     tags_json TEXT NOT NULL DEFAULT '[]',
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX user_notes_user ON user_notes(user_id, updated_at);
+   CREATE TABLE entitlements (
+     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
+     daily_turns_used INTEGER NOT NULL DEFAULT 0 CHECK (daily_turns_used >= 0),
+     daily_vision_used INTEGER NOT NULL DEFAULT 0 CHECK (daily_vision_used >= 0),
+     quota_reset_at INTEGER NOT NULL,
+     byok_enabled INTEGER NOT NULL DEFAULT 0 CHECK (byok_enabled IN (0, 1))
+   ) STRICT;`,
 ]
 
 // Hết hạn mã vẫn giữ thêm một ngày, để người chơi quay lại bấm "Gửi lại mã" được.
@@ -230,6 +341,24 @@ const toFinishedGame = (r: Row): FinishedGame => ({
   hasGuessedWish: r.has_guessed_wish === 1,
   endedAt: r.updated_at as number,
 })
+
+const toEntitlement = (r: Row | undefined): Entitlement | null =>
+  r
+    ? {
+        userId: r.user_id as string,
+        plan: r.plan as Plan,
+        dailyTurnsUsed: r.daily_turns_used as number,
+        dailyVisionUsed: r.daily_vision_used as number,
+        quotaResetAt: r.quota_reset_at as number,
+        byokEnabled: r.byok_enabled === 1,
+      }
+    : null
+
+// Tên cột theo loại hạn mức: chỉ lấy từ bảng cố định này, không bao giờ ghép chuỗi từ dữ liệu ngoài vào SQL.
+const QUOTA_COLUMN: Record<QuotaKind, 'daily_turns_used' | 'daily_vision_used'> = {
+  turns: 'daily_turns_used',
+  vision: 'daily_vision_used',
+}
 
 const isUniqueViolation = (err: unknown) => /UNIQUE constraint failed/.test((err as Error)?.message ?? '')
 
@@ -392,6 +521,41 @@ export function createSqliteStore(path: string): Store {
         `INSERT INTO settings (user_id, json, updated_at) VALUES (?, ?, ?)
          ON CONFLICT (user_id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at`,
       ).run(userId, JSON.stringify(settings), now)
+    },
+
+    getEntitlement: (userId) => toEntitlement(db.prepare('SELECT * FROM entitlements WHERE user_id = ?').get(userId)),
+    setPlan(userId, plan, byokEnabled, now) {
+      db.prepare(
+        `INSERT INTO entitlements (user_id, plan, byok_enabled, quota_reset_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET plan = excluded.plan, byok_enabled = excluded.byok_enabled`,
+      ).run(userId, plan, byokEnabled ? 1 : 0, now)
+    },
+    consumeQuota(userId, kind, limit, now, nextResetAt) {
+      const col = QUOTA_COLUMN[kind]
+      const other = QUOTA_COLUMN[kind === 'turns' ? 'vision' : 'turns']
+      if (limit !== null && limit <= 0) {
+        const cur = toEntitlement(db.prepare('SELECT * FROM entitlements WHERE user_id = ?').get(userId))
+        return { isAllowed: false, used: cur ? (kind === 'turns' ? cur.dailyTurnsUsed : cur.dailyVisionUsed) : 0, resetAt: cur?.quotaResetAt ?? nextResetAt }
+      }
+      // Dòng mới: mốc reset = now, nên lần trừ đầu tiên đi nhánh "qua mốc" và đặt mốc thật là nextResetAt.
+      db.prepare('INSERT OR IGNORE INTO entitlements (user_id, quota_reset_at) VALUES (?, ?)').run(userId, now)
+      const row = db
+        .prepare(
+          `UPDATE entitlements SET
+             ${col} = CASE WHEN quota_reset_at <= :now THEN 1 ELSE ${col} + 1 END,
+             ${other} = CASE WHEN quota_reset_at <= :now THEN 0 ELSE ${other} END,
+             quota_reset_at = CASE WHEN quota_reset_at <= :now THEN :next ELSE quota_reset_at END
+           WHERE user_id = :userId AND (quota_reset_at <= :now OR :limit IS NULL OR ${col} < :limit)
+           RETURNING ${col} AS used, quota_reset_at AS reset_at`,
+        )
+        .get({ now, next: nextResetAt, userId, limit: limit ?? null })
+      if (row) return { isAllowed: true, used: row.used as number, resetAt: row.reset_at as number }
+      const cur = toEntitlement(db.prepare('SELECT * FROM entitlements WHERE user_id = ?').get(userId))!
+      return { isAllowed: false, used: kind === 'turns' ? cur.dailyTurnsUsed : cur.dailyVisionUsed, resetAt: cur.quotaResetAt }
+    },
+    refundQuota(userId, kind) {
+      const col = QUOTA_COLUMN[kind]
+      db.prepare(`UPDATE entitlements SET ${col} = max(${col} - 1, 0) WHERE user_id = ?`).run(userId)
     },
 
     close: () => db.close(),

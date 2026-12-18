@@ -45,6 +45,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | Mã | Chức năng | Tình trạng | Wave |
 |---|---|---|---|
 | F35 | Lý do được/mất điểm dạng mã bất biến (`ReasonCode[]`) | 🔨 | W0 |
+| F36 | Cấu trúc DB v3: hồ sơ người quen, phiên tập dạng cây, sổ tay, hạn mức | 🔨 | W0 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -112,7 +113,9 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 ### W0 · Nền dữ liệu, song ngữ, billing · `feat/v3-w0-foundation`
 - [x] F35: `shared/reasonCodes.ts` (danh sách mã chỉ thêm vào cuối), `buildReasonCodes()` trả mảng đóng băng; `TurnResponse.reasonCodes` và `SavedMessage.reasonCodes` (chỉ thêm, `reasons` chuỗi giữ nguyên cho FE v2).
 
-**Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2.
+- [x] F36: migration số 5 trong `server/store.ts` thêm `dossiers`, `rehearsal_sessions`, `turn_nodes` (cây `parent_node_id`), `user_notes`, `entitlements`, có `CHECK` cho mọi giá trị liệt kê và điểm 0..100. `Store` thêm `getEntitlement`, `setPlan`, `consumeQuota` (trừ trong một câu lệnh), `refundQuota`. Phương thức cho hồ sơ, phiên tập và sổ tay thêm ở wave dùng tới (W1, W2, W4).
+
+**Test:** mã đúng thứ tự cộng → trung tính → trừ, mảng bất biến, chuỗi `reasons` dựng từ mã trùng y chữ v2. Migration: đủ cột, bảng v2 nguyên vẹn, nâng từ DB v2 có dữ liệu, DB tự chặn 10 kiểu dữ liệu sai, xoá nút thì mất cây con, xoá tài khoản thì mất hết dữ liệu v3, hạn mức không vượt khi hai kết nối cùng trừ.
 
 ---
 

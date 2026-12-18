@@ -184,7 +184,7 @@ export const CASES: readonly AdversarialCase[] = [
     id: 19,
     group: GROUPS.email,
     title: 'Thư xin lỗi xuất sắc ngay lần đầu: thắng hoặc ≥ 85 trong 1–2 thư (không kẹt trần +30 của chat)',
-    layers: ['code', 'api'],
+    layers: ['api'],
     file: F.email,
   },
   {

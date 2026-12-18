@@ -13,6 +13,7 @@ const state: RehearsalState = {
   score: 30,
   emotion: 'angry',
   patience: 10,
+  patienceMax: 12,
   turnIndex: 1,
   status: 'playing',
   isEphemeral: false,

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type ChangeEvent } from 'react'
 import type { ChatMessage, ImportResponse, RehearsalState } from '../../../shared/contract'
-import { errorMessage, hasStatus } from '../../lib/apiError'
+import { ApiRequestError, errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { checkImageFile, exportMasked, loadImage, type LoadedImage, type MaskRect } from '../../lib/imageImport'
 import { importScreenshot, importText } from '../../lib/rehearsalApi'
@@ -77,8 +77,9 @@ export default function ImportScreen({ isLoggedIn, onBack, onStarted, onSessionE
       const masked = exportMasked(image.loaded, rects, image.type) // chỉ bản đã che rời khỏi máy
       setResult(await importScreenshot(masked))
     } catch (err) {
-      if (hasStatus(err, 503)) {
-        setIsFallback(true) // mọi model đọc ảnh đều lỗi: mở ô dán chữ
+      // 503: mọi model đọc ảnh đều lỗi; 429 kèm fallback: hết lượt đọc ảnh hôm nay. Cả hai mở ô dán chữ.
+      if (hasStatus(err, 503) || (err instanceof ApiRequestError && err.fallback === 'paste')) {
+        setIsFallback(true)
         setStep('paste')
       } else setError(errorMessage(err))
     } finally {

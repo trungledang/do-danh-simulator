@@ -27,6 +27,7 @@ const guest: RehearsalState = {
   score: 30,
   emotion: 'angry',
   patience: 10,
+  patienceMax: 12,
   turnIndex: 0,
   status: 'playing',
   isEphemeral: true,
@@ -78,7 +79,7 @@ describe('RehearsalScreen', () => {
   })
 
   it('chế độ Tự do không có kiên nhẫn, không có giới hạn lượt', () => {
-    setup({ ...guest, mode: 'unlimited', patience: null })
+    setup({ ...guest, mode: 'unlimited', patience: null, patienceMax: null })
     expect(screen.queryByText(/kiên nhẫn/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/^Lượt \d+\/10$/)).not.toBeInTheDocument()
     expect(screen.getByText('Tự do · đã nhắn 0 lượt')).toBeInTheDocument()

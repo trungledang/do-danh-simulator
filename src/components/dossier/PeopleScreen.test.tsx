@@ -44,6 +44,7 @@ const started: RehearsalState = {
   score: 30,
   emotion: 'angry',
   patience: 10,
+  patienceMax: 12,
   turnIndex: 0,
   status: 'playing',
   isEphemeral: false,

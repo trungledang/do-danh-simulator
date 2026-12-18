@@ -29,7 +29,10 @@ test('dỗ tốt: thấy "Đã xem", chip lý do, điểm tăng, thắng sau 4 l
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '49')
   await expect(page.getByRole('list', { name: /vì sao được\/mất điểm/i }).first()).toContainText('Nhận lỗi cụ thể')
 
-  for (const _ of [2, 3, 4]) await send(page, 'Con xin lỗi mẹ, con sẽ sửa ngay')
+  // Mỗi lượt một câu khác: gửi lại y hệt bị code tính là lặp ý (v3.0 W1).
+  for (const text of ['Con xin lỗi mẹ, con sẽ sửa ngay', 'Mẹ ơi con xin lỗi, tối nay con học bù', 'Con thương mẹ, con xin lỗi vì làm mẹ buồn']) {
+    await send(page, text)
+  }
 
   await expect(page.getByRole('heading', { name: /tha thứ/i })).toBeVisible({ timeout: 15_000 })
 })

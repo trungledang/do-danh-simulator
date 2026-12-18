@@ -145,6 +145,6 @@ describe('đọc cấu hình từ môi trường', () => {
     const router = createProviderRouterFromEnv({ LLM_MODE: 'mock' })
     const pro = router.forTier('pro', { byokKey: GROQ_KEY })
     const out = JSON.parse(await pro.actor.generateJson({ ...REQ, message: 'Mình xin lỗi' }))
-    expect(out).toHaveProperty('reply')
+    expect(out).toHaveProperty('bubbles') // mock trả đúng dạng v3
   })
 })

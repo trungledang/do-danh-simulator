@@ -63,24 +63,32 @@ async function callModel(
     return res.text ?? ''
 }
 
-// Mock tất định: dùng cho dev không có key, e2e test và CI.
+// Mock tất định: dùng cho dev không có key, e2e test và CI. Trả đúng dạng v3 (safetyCrisis, signals, evidence, bubbles).
 export function createMockLlm(): Llm {
   return {
     async generateJson({ message, jsonSchema }) {
-      if (JSON.stringify(jsonSchema ?? {}).includes('suggestion')) {
+      const schema = JSON.stringify(jsonSchema ?? {})
+      if (schema.includes('suggestion')) {
         return JSON.stringify({ suggestion: '[mock] Em xin lỗi, em sẽ sửa sai ngay.', why: '[mock] Nhận lỗi cụ thể luôn ăn điểm.' })
       }
-      // "xin lỗi" = lời dỗ hoàn hảo (thắng sau 4 lượt), còn lại = coi nhẹ chuyện
-      if (/đồ điên|cút/i.test(message)) {
-        return JSON.stringify({ signals: { contempt: true, minimize: true, respect: -1 }, reply: '[mock] Block.' })
-      }
       const sorry = /xin lỗi|sorry|thương|yêu/i.test(message)
-      return JSON.stringify({
-        signals: sorry
+      const rude = /đồ điên|cút/i.test(message)
+      const bubbles = rude
+        ? ['[mock] Block.']
+        : sorry
+          ? ['[mock] Thôi được.', '[mock] Nói tiếp đi...']
+          : ['[mock] Nói vậy mà nghe được à?']
+      if (!schema.includes('signals')) return JSON.stringify({ bubbles }) // pha nhập vai của gói Pro
+      // "xin lỗi" = lời dỗ hoàn hảo (thắng sau 4 lượt), "đồ điên/cút" = block, còn lại = coi nhẹ chuyện
+      const signals = rude
+        ? { contempt: true, minimize: true, respect: -1 }
+        : sorry
           ? { responsibility: 2, empathy: 2, repair: 2, respect: 1 }
-          : { minimize: true },
-        reply: sorry ? '[mock] Thôi được, nói tiếp đi...' : '[mock] Nói vậy mà nghe được à?',
-      })
+          : { minimize: true }
+      const evidence = sorry && !rude
+        ? ['responsibility', 'empathy', 'repair'].map((signal) => ({ signal, quote: message }))
+        : []
+      return JSON.stringify({ safetyCrisis: 'none', signals, evidence, bubbles })
     },
   }
 }

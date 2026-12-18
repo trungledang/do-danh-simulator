@@ -1,7 +1,11 @@
 // Hợp đồng dữ liệu FE <-> BE. CHỈ sửa khi cả 2 người đồng ý (xem docs/api-contract.md).
+import type { ReplyBubble } from './bubbles'
 import type { ReasonCode } from './reasonCodes'
+import type { SafetyNotice } from './safety'
 
 export type { ReasonCode } from './reasonCodes'
+export type { BubbleReaction, ReplyBubble } from './bubbles'
+export type { CrisisKind, SafetyNotice } from './safety'
 
 export type Emotion = 'furious' | 'angry' | 'sulky' | 'softening' | 'happy'
 
@@ -57,6 +61,12 @@ export interface TurnResponse extends AiTurn {
   secretWish?: string
   // Chỉ có khi hết ván có lưu: huy hiệu vừa đạt. Thêm 2026-12-12 (v2).
   newBadges?: BadgeId[]
+  // Lời nhân vật tách 1–4 tin, mỗi tin kèm độ trễ gõ. reply = các tin nối bằng xuống dòng (FE cũ vẫn chạy).
+  // Thêm 2026-12-18 (v3.0 W1).
+  bubbles?: ReplyBubble[]
+  // Chỉ có khi người chơi nói tới khủng hoảng thật (tự hại, bị bạo hành): dừng nhập vai, lượt KHÔNG bị tính,
+  // điểm giữ nguyên, delta 0, reasonCodes ['SAFETY_CRISIS'], bubbles rỗng. Thêm 2026-12-18 (v3.0 W1).
+  safety?: SafetyNotice
 }
 
 export interface ApiError {

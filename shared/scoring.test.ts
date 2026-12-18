@@ -193,7 +193,9 @@ describe('buildReasonCodes (v3.0 W0): mã lý do bất biến', () => {
       '✓ Nhận lỗi cụ thể', '✓ Xưng hô lễ phép', '~ Có quan tâm cảm xúc', '~ Hứa hẹn chung chung', '✗ Coi nhẹ chuyện', '✗ Chạm đúng điều người ta ghét',
     ])
   })
-  it('mã chưa có chữ cũ (dành cho W1) thì bỏ qua khi dựng chuỗi, không in "undefined"', () => {
-    expect(reasonCodesToLegacyText(['ROBOTIC_TONE', 'EXCUSE'])).toEqual([LEGACY_REASON_TEXT_VI.EXCUSE])
+  it('mã chưa có chữ cũ (chỉ dùng ở chế độ v3) thì bỏ qua khi dựng chuỗi, không in "undefined"', () => {
+    expect(reasonCodesToLegacyText(['TACTICAL_EMPATHY_HIGH', 'EXCUSE'])).toEqual([LEGACY_REASON_TEXT_VI.EXCUSE])
+    // v3.0 W1: hai mã có thể xuất hiện ở chế độ cổ điển nên có chữ cũ cho ván lưu
+    expect(reasonCodesToLegacyText(['ROBOTIC_TONE', 'PREMATURE_REPAIR'])).toHaveLength(2)
   })
 })

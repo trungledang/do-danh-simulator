@@ -64,10 +64,36 @@ async function callModel(
 }
 
 // Mock tất định: dùng cho dev không có key, e2e test và CI. Trả đúng dạng v3 (safetyCrisis, signals, evidence, bubbles).
+/** AI giả cho Autopsy: mỗi tin một mục 'mixed' / lewicki, giải thích "[mock] Giải thích lượt N" (N = index + 1). */
+function mockAutopsy(message: string) {
+  let turns: { index: number; text: string }[] = []
+  const start = message.indexOf('<<<TRANSCRIPT\n')
+  const end = message.lastIndexOf('\nTRANSCRIPT>>>')
+  try {
+    const data = JSON.parse(message.slice(start + '<<<TRANSCRIPT\n'.length, end)) as { turns?: unknown }
+    if (Array.isArray(data.turns)) turns = data.turns.filter((t): t is { index: number; text: string } => typeof t?.index === 'number' && typeof t?.text === 'string')
+  } catch {
+    /* khung hỏng: trả danh sách rỗng, route coi là AI lỗi */
+  }
+  return {
+    turns: turns.map((t) => ({
+      index: t.index,
+      verdict: 'mixed',
+      principle: 'lewicki',
+      why: `[mock] Giải thích lượt ${t.index + 1}`,
+      rewrite: `[mock] Viết lại: ${[...t.text].slice(0, 200).join('')}`,
+    })),
+    keyLesson: '[mock] Bài học chính',
+  }
+}
+
 export function createMockLlm(): Llm {
   return {
     async generateJson({ message, jsonSchema }) {
       const schema = JSON.stringify(jsonSchema ?? {})
+      // W4 /api/rehearsal/autopsy (schema có "keyLesson"): đọc lại các tin trong khung TRANSCRIPT (autopsyPrompt.ts).
+      // e2e dựa vào đúng các chuỗi này: giữ tất định.
+      if (schema.includes('"keyLesson"')) return JSON.stringify(mockAutopsy(message))
       // W3 /api/presend (schema có "forecast"; phải xét TRƯỚC Quân sư vì schema này cũng có chữ "suggestions").
       // e2e dựa vào đúng các chuỗi này: giữ tất định.
       if (schema.includes('"forecast"')) {

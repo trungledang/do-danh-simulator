@@ -608,7 +608,8 @@ export interface AutopsyTurnInput {
 
 // POST /api/rehearsal/autopsy: phân tích từng tin của người chơi sau trận (tốn 1 lượt AI)
 export interface AutopsyRequest {
-  /** phiên có lưu của chính người này: server tự đọc nhánh đang chọn, bỏ qua turns */
+  /** phiên có lưu của chính người này: server tự đọc nhánh đang chọn (goalType, chatLang, channel, partnerName lấy theo phiên).
+   *  Gửi đúng MỘT trong sessionId và turns: cả hai hoặc không có cái nào là 400 */
   sessionId?: string
   /** phiên không lưu: 1..AUTOPSY_LIMITS.turns tin của người chơi, cũ trước mới sau */
   turns?: AutopsyTurnInput[]
@@ -641,6 +642,9 @@ export interface AutopsyResponse {
   keyLesson: string
   /** true khi AI lỗi: chỉ có phần code tính được (đánh giá, nguyên lý theo mã lý do), không trừ lượt */
   isPartial: boolean
+  /** Có tin mang dấu hiệu khủng hoảng (code bắt): không gọi AI, không trừ lượt, isPartial true, FE hiện bảng hỗ trợ.
+   *  Thêm 2026-12-18 (W4, F61) */
+  safety?: SafetyNotice
 }
 
 // Thẻ chiêu 30 giây: nội dung tĩnh ở shared/playbook.ts (VI/EN), không gọi server

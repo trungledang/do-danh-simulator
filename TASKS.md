@@ -70,6 +70,13 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F58 | Kiểm tra trước khi gửi (`/api/presend`): tác động do code tính, 2 bản sửa giữ giọng | ✅ | W3 (server; giao diện ở F59, F60) |
 | F59 | Màn soạn thư và bôi màu từng câu | ✅ | W3 |
 | F60 | Màn kiểm tra trước khi gửi | ✅ | W3 |
+| F61 | Phòng phân tích sau trận (`/api/rehearsal/autopsy`): verdict do code tính, một nguyên lý tâm lý mỗi tin, viết lại giữ giọng | ✅ | W4 (server; giao diện ở F66) |
+| F62 | Sổ tay cá nhân (`/api/notes`): câu hay, bài học, thẻ chiêu đã ghim | 🔨 | W4 (server; giao diện ở F66) |
+| F63 | Bằng chứng riêng tư và an toàn: phiên không lưu không để lại dòng nào trong DB, khủng hoảng không gọi AI | 🔨 | W4 |
+| F64 | Giao diện sáng/tối, kiểu chat ấm hoặc gọn kiểu Zalo, khối "trong game" (thay F20) | 🔨 giao diện đang làm | W4 |
+| F65 | Kho riêng tư trên máy tự xoá theo giờ (TTL) và nút Xoá khẩn cấp | 🔨 giao diện đang làm | W4 |
+| F66 | Màn phòng thí nghiệm: Sheet phân tích sau trận, thẻ chiêu 30 giây, sổ tay | 🔨 giao diện đang làm | W4 |
+| F67 | Nút đổi ngôn ngữ giao diện VI/EN | 🔨 giao diện đang làm | W4 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -191,6 +198,19 @@ Hợp đồng khoá ở commit `2cb696f` (`shared/contract.ts` mục "v3.0 W3", 
 **Test W3 giao diện:** `XRayText` (vị trí, thứ tự, tiếng Việt có dấu, câu ở đoạn 2, danh sách rỗng, vị trí lệch bị bỏ qua), `EmailCard`, `EmailComposer`, `ChannelPicker`, phòng tập kênh email (gửi thư, điền `replySubject`, tải lại cây có `xray`), `PreSendScreen` (good, dùng bản sửa, partial, safety, 429 giữ tin nháp), `checkPresend`, địa chỉ `/practice/presend`. Tổng `npm run check` sau khi ghép: 76 file, 968 test.
 
 **Test W3 server:** kênh trong phiên (mặc định chat, email 3/3, Tự do không giới hạn, `channel` lạ 400, token trước W3 vẫn chơi, phiên có lưu đọc lại kênh); luật chấm email (ca 19 trên `resolveTurn` và qua route: 75 rồi thắng; hệ số ×2.5/×1.5, trần 45, tiêu đề ±, kiên nhẫn 3 thư, rubric nói chuyện khó, chat không đổi); `classifySubject`, `replySubjectFor`; X-Ray (tách câu và đoạn, vị trí trên bản đã trim, đổ lỗi/chống chế/rỗng/văn mẫu VI và EN, không bắt nhầm, câu trích NFD, câu bịa bị bỏ, gộp theo mức, trần 12, ca 20 trên hàm và qua route: AI khen xanh vẫn đỏ); lượt email (chuỗi AI đọc, bằng chứng trích từ tiêu đề, trí nhớ chỉ giữ thân thư, giới hạn theo kênh, 11 thư dài không 413, một thư ≤ 900, bỏ dòng tiêu đề lỡ viết, thua sau 3 thư, khủng hoảng ở tiêu đề, Pro tách Judge/Actor, prompt và schema chat giữ y W1); cây có lưu giữ `subject`/`xray`, rẽ nhánh email; `/api/presend` (400, khủng hoảng không trừ lượt, AI báo khủng hoảng, 429, good/mixed/risky do code, AI khen vẫn risky, không cộng điều thầm mong, AI lỗi/JSON hỏng → partial và trả lượt, bộ lọc bản sửa, khung dữ liệu của mô tả người nhận). Kết quả mock e2e dựa vào: thư ca 20 ở mức vừa → đỏ `blame` đoạn 1, điểm 75, "Re: Em xin lỗi chuyện tối qua", thân thư bắt đầu "[mock]", thư xin lỗi thứ hai thắng; presend "thôi mà có gì đâu" → risky, "Em xin lỗi vì về muộn, mai em đón anh lúc 6 giờ nhé" → good kèm 2 bản sửa, xin lỗi kèm "anh cũng có lỗi" → mixed. Chỉ AI giả (mock): chưa đo prompt email, highlights và presend bằng AI thật.
+
+### W4 · Psychology Lab, sáng/tối, Zalo-feel, Privacy TTL · `feat/v3-w4-lab-ui-privacy`
+Hợp đồng khoá ở commit `31be383` (`shared/contract.ts` mục "v3.0 W4", `docs/api-contract.md` mục W4). Backend và giao diện làm song song.
+- [x] F61: `POST /api/rehearsal/autopsy` (`server/rehearsal/autopsyRoutes.ts`, `autopsyPrompt.ts`): nguồn là `sessionId` (phiên có lưu của mình, đọc nhánh đang chọn, mã lý do và delta lấy từ tin nhân vật ngay sau) hoặc `turns` FE gửi (1..30 tin, mỗi tin ≤ 3000 ký tự), đúng một trong hai; khủng hoảng ở bất kỳ tin nào thì không gọi AI, không trừ lượt, trả phần code kèm `safety` (thêm vào `AutopsyResponse`); `admit` (429 + Retry-After); một lần gọi AI (schema strict `{ turns: [{ index, verdict, principle, why, rewrite }], keyLesson }`, lời thoại là JSON trong khung `<<<TRANSCRIPT … TRANSCRIPT>>>`, mỗi tin cắt 200..600 ký tự theo ngân sách cả trận). Code quyết định: `verdict` từ delta (≥ 8 tốt, ≤ −5 tệ), nguyên lý lạ thì suy từ mã lý do (`shared/autopsy.ts`: `principleForCodes`, câu "vì sao" và bài học dự phòng VI/EN), mỗi tin đúng một lần theo thứ tự, `rewrite` qua bộ lọc "nghe như mình" dùng chung với `/api/presend` (`server/ai/soundLikeMe.ts`) và bỏ khi tin đã tốt. AI lỗi hay trả rác: 200 `isPartial`, trả lại lượt, không bao giờ 502. Không ghi DB. AI giả (mock): mỗi tin `why` "[mock] Giải thích lượt N" (N = index + 1), `rewrite` "[mock] Viết lại: " + 200 ký tự đầu của tin, `keyLesson` "[mock] Bài học chính".
+- [ ] F62: sổ tay `/api/notes`.
+- [ ] F63: bằng chứng riêng tư (ca 22) và an toàn (ca 21).
+- [ ] F64: theme sáng/tối/theo máy, `chatStyle` ấm hoặc Zalo, khối "trong game". 🔨 giao diện đang làm
+- [ ] F65: kho riêng tư trên máy (IndexedDB) tự xoá sau `localTtlHours`, nút Xoá khẩn cấp (Panic Clear). 🔨 giao diện đang làm
+- [ ] F66: màn phòng thí nghiệm: Sheet phân tích sau trận, thẻ chiêu 30 giây (`shared/playbook.ts`), sổ tay. 🔨 giao diện đang làm
+- [ ] F67: nút đổi ngôn ngữ giao diện VI/EN (`uiLang`). 🔨 giao diện đang làm
+- [ ] E2E W4. 🔨 giao diện đang làm
+
+**Test W4 server:** `shared/autopsy.ts` (ngưỡng verdict, mỗi họ mã về đúng nguyên lý, mã trừ điểm giải thích trước, face_vi chỉ khi nhắn tiếng Việt, mặc định theo mục tiêu, câu dự phòng VI/EN trong giới hạn); bộ lọc "nghe như mình" dùng chung; `/api/rehearsal/autopsy` (400 cho 18 kiểu đầu vào sai và không gọi AI, 30 tin × 3000 ký tự không 413, verdict theo delta dù AI nói khác, không có delta thì theo AI, nguyên lý lạ suy từ mã, why/keyLesson kẹp và dự phòng, rewrite bỏ khi tốt, trùng, quá dài, văn mẫu, khủng hoảng, mục AI sai/trùng index bị bỏ, AI lỗi/không phải JSON/sai dạng → partial và trả lượt, ca 21 không gọi AI và có `safety` VI/EN, 429, khung TRANSCRIPT và bỏ dấu khung, ngân sách mỗi tin, schema strict, AI giả cho e2e, `sessionId` 401/404/400, đọc mã lý do và delta từ cây, mục tiêu theo phiên, chỉ nhánh đang chọn sau rẽ nhánh). Chỉ AI giả (mock): chưa đo prompt phân tích bằng AI thật.
 
 ---
 

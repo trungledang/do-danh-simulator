@@ -65,8 +65,12 @@ export function createImportRoutes(deps: ImportDeps): Router {
     let result: ImportResponse | null = null
     try {
       const { system, prompt } = importPrompt(lang.value, 'vision')
-      const raw = await vision.readImage({ system, prompt, image: { base64: b64, mimeType }, jsonSchema: VISION_SCHEMA })
-      result = toImportResponse(raw, vision.isMock ? 'mock' : 'vision', lang.value, (r) => speakersFromBubbles(r.bubbles))
+      const parse = (raw: string) => toImportResponse(raw, vision.isMock ? 'mock' : 'vision', lang.value, (r) => speakersFromBubbles(r.bubbles))
+      const raw = await vision.readImage({
+        system, prompt, image: { base64: b64, mimeType }, jsonSchema: VISION_SCHEMA,
+        accepts: (output) => parse(output) !== null,
+      })
+      result = parse(raw)
     } catch {
       /* đã log mã lỗi trong chuỗi dự phòng; không log gì thêm về ảnh */
     }

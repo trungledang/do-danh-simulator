@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai'
-import { DEFAULT_MODEL } from '../llm'
+import { DEFAULT_MODEL, FALLBACK_MODEL, type ModelSuccess } from '../llm'
 
 // Đọc ảnh chụp đoạn chat (v3.0 W2, 7A). Chuỗi dự phòng: Gemini → model đọc ảnh của Groq → 503 để FE mở ô dán chữ.
 // Ảnh chỉ đi qua đây trong bộ nhớ: không ghi file, không ghi log (kể cả khi lỗi chỉ in mã lỗi).
@@ -9,6 +9,7 @@ export interface VisionRequest {
   prompt: string
   image: { base64: string; mimeType: string }
   jsonSchema: unknown
+  accepts?: (raw: string) => boolean
 }
 
 export interface VisionLlm {
@@ -21,13 +22,12 @@ export interface VisionLlm {
 export const VISION_TIMEOUT_MS = 12_000
 /** Groq nhận ảnh base64 tối đa 4MB (tài liệu Groq Vision); ảnh to hơn bỏ qua Groq, đi thẳng tới ô dán chữ. */
 const GROQ_MAX_IMAGE_BYTES = 4 * 1024 * 1024
-export const DEFAULT_GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct'
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 const tooBig = () => Object.assign(new Error('ảnh quá lớn cho model này'), { status: 413 })
 
 export function createGeminiVision(apiKey: string, model: string): VisionLlm {
-  const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' })
+  const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { retryOptions: { attempts: 1 } } })
   return {
     async readImage({ system, prompt, image, jsonSchema }) {
       const res = await ai.models.generateContent({
@@ -79,14 +79,18 @@ export function createGroqVision(apiKey: string, model: string, fetchImpl: typeo
 }
 
 /** Thử lần lượt; lỗi bất kỳ (429, 503, quá giờ, ảnh quá to) → model sau. Hết chuỗi thì ném lỗi cuối. */
-export function createFallbackVision(chain: { name: string; vision: VisionLlm }[]): VisionLlm {
+export function createFallbackVision(chain: { name: string; vision: VisionLlm }[], onSuccess?: ModelSuccess): VisionLlm {
   return {
     isMock: chain.length > 0 && chain.every((c) => c.vision.isMock),
     async readImage(req) {
       let lastErr: unknown = new Error('không có model đọc ảnh')
       for (const { name, vision } of chain) {
         try {
-          return await vision.readImage(req)
+          const start = performance.now()
+          const raw = await vision.readImage(req)
+          if (req.accepts && !req.accepts(raw)) throw new Error('không có tin nhắn')
+          onSuccess?.(name, Math.round(performance.now() - start))
+          return raw
         } catch (err) {
           lastErr = err
           // Chỉ in mã lỗi: thông báo lỗi của nhà cung cấp có thể chép lại một phần yêu cầu.
@@ -130,16 +134,17 @@ export function createMockVision(): VisionLlm {
  * LLM_MODE=mock → đọc giả. Có key thì Gemini trước (blueprint 7A: Gemini Vision → model dự phòng), rồi Groq.
  * Không có key nào → null: route trả 503 ngay để FE mở ô dán chữ.
  */
-export function createVisionFromEnv(env: Record<string, string | undefined> = process.env): VisionLlm | null {
+export function createVisionFromEnv(env: Record<string, string | undefined> = process.env, onSuccess?: ModelSuccess): VisionLlm | null {
   if (env.LLM_MODE === 'mock') return createMockVision()
   const chain: { name: string; vision: VisionLlm }[] = []
   if (env.GEMINI_API_KEY && env.LLM_PROVIDER !== 'groq') {
-    const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || DEFAULT_MODEL
-    chain.push({ name: model, vision: createGeminiVision(env.GEMINI_API_KEY, model) })
+    for (const model of new Set([env.GEMINI_VISION_MODEL || DEFAULT_MODEL, FALLBACK_MODEL])) {
+      chain.push({ name: model, vision: createGeminiVision(env.GEMINI_API_KEY, model) })
+    }
   }
-  if (env.GROQ_API_KEY && env.LLM_PROVIDER !== 'gemini') {
-    const model = env.GROQ_VISION_MODEL || DEFAULT_GROQ_VISION_MODEL
+  if (env.GROQ_API_KEY && env.GROQ_VISION_MODEL && env.LLM_PROVIDER !== 'gemini') {
+    const model = env.GROQ_VISION_MODEL
     chain.push({ name: model, vision: createGroqVision(env.GROQ_API_KEY, model) })
   }
-  return chain.length > 0 ? createFallbackVision(chain) : null
+  return chain.length > 0 ? createFallbackVision(chain, onSuccess) : null
 }

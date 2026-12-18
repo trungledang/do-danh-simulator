@@ -86,6 +86,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F45 Chuyển Gemini sang hai model đã trả lời đúng schema.
 
+- [x] F50/F69 Thêm phép đo Vision thật ca 15, giữ ca 16 đo lỗi.
+
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
 |---|---|---|---|

@@ -87,3 +87,6 @@ AI có thể bỏ sót mỉa mai. Thêm ví dụ vào prompt và xoá điểm nh
 
 ## Gemini 2.5 Flash Lite có trong danh mục nhưng trả 404
 Phải thử generateContent bằng prompt thật trước khi đưa vào chuỗi. Dùng abortSignal ở client, đặt httpOptions.timeout 8 giây bị v1beta trả 400 về deadline.
+
+## Ảnh trả 400/401 chỉ ở ca 16
+Ca 16 cố ý dùng khóa sai. Với khóa thật, Scout trả 404 và không có trong danh sách. Dùng ca 15 để kiểm tra OCR và vai, chỉ bật Groq Vision khi có GROQ_VISION_MODEL.

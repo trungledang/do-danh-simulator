@@ -2,7 +2,7 @@ import { inflateSync } from 'node:zlib'
 import { describe, expect, it, vi } from 'vitest'
 import { CASES } from '../adversarial/cases'
 import type { Llm } from '../server/llm'
-import { hasLiveKey, LIVE_CHECKS, main, redact, tinyPng, USAGE } from './evalLive'
+import { hasLiveKey, LIVE_CHECKS, main, matchesChat, redact, tinyPng, USAGE } from './evalLive'
 
 // F69: phần không cần AI thật của `npm run eval:live`: từ chối khi thiếu key, không bao giờ in key.
 
@@ -37,7 +37,7 @@ describe('eval:live', () => {
     expect(code).toBe(1)
     expect(out).not.toContain(key)
     expect(out).toContain('Groq')
-    expect(out).toMatch(/Đánh giá thật: 0\/4 ca đạt/)
+    expect(out).toMatch(/Đánh giá thật: 0\/5 ca đạt/)
     vi.restoreAllMocks()
   })
 
@@ -59,4 +59,21 @@ describe('eval:live', () => {
     const idatAt = png.indexOf('IDAT', 0, 'latin1')
     expect(inflateSync(png.subarray(idatAt + 4, idatAt + 4 + png.readUInt32BE(idatAt - 4)))).toEqual(Buffer.from([0, 255, 255, 255]))
   })
+})
+
+it('ca 15 đòi đúng tên, vai, nội dung, lý do, ẩn ý từ ảnh thật', () => {
+  const result = {
+    source: 'vision', chatLang: 'vi', partnerName: 'Minh Anh', reason: 'Quên hẹn', subtext: 'Muốn được coi trọng',
+    messages: [
+      { speaker: 'partner', text: 'Hôm qua cậu lại quên hẹn rồi.' },
+      { speaker: 'user', text: 'Tớ xin lỗi, tớ quên mất.' },
+      { speaker: 'partner', text: 'Tớ đã đợi cậu cả tiếng.' },
+    ],
+  } as Parameters<typeof matchesChat>[0]
+  expect(matchesChat(result)).toBe(true)
+  expect(matchesChat({ ...result, source: 'mock' })).toBe(false)
+  expect(matchesChat({ ...result, subtext: '' })).toBe(false)
+  expect(matchesChat({ ...result, reason: 'chuyện trong đoạn chat này' })).toBe(false)
+  result.messages[1].speaker = 'partner'
+  expect(matchesChat(result)).toBe(false)
 })

@@ -62,3 +62,13 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## AI trả JSON hợp lệ nhưng sai dạng vẫn lọt thành kết quả "của AI"
 - Triệu chứng: tạo nhanh ở chế độ thử trả hồ sơ toàn giá trị mặc định thay vì tách câu, vì mock trả `{ "bubbles": [...] }` của phiên chơi và hàm chuẩn hoá tự điền giá trị dự phòng cho mọi trường.
 - Cách sửa: trước khi chuẩn hoá phải có trường bắt buộc đúng kiểu (tạo nhanh: `name` là chuỗi; nhập ảnh/dán: có ít nhất một tin đọc được). Không có thì coi là AI lỗi, đi đường dự phòng và trả lại lượt.
+
+## Phiên email Tự do: tới thư thứ 9 thì 413 ("Yêu cầu không hợp lệ")
+- Triệu chứng: phiên không lưu (khách) ở kênh email, mỗi thư dài vài nghìn ký tự, chơi tới khoảng thư 9 thì lượt nào cũng 400 "Yêu cầu không hợp lệ".
+- Nguyên nhân: phiên không lưu gửi lại cả cửa sổ trí nhớ (tới 25 tin). W3 nâng mỗi tin lên 3000 ký tự, nên body vượt giới hạn JSON 50KB chung; `express.json` trả 413 và `handleError` đổi thành 400.
+- Cách sửa: `/api/rehearsal/turn` có bộ đọc JSON riêng 300KB (`server/app.ts`). Nâng giới hạn độ dài tin nào thì tính lại body lớn nhất của route gửi lại lịch sử.
+
+## AI giả (mock) trả nhầm dạng cho schema mới
+- Triệu chứng: `/api/presend` với `LLM_MODE=mock` nhận `{ suggestion, why }` của Quân sư thay cho kết quả kiểm tra.
+- Nguyên nhân: `createMockLlm` chọn câu trả lời bằng cách tìm chữ trong schema (`'suggestion'`), mà schema presend có `"suggestions"`.
+- Cách sửa: xét nhánh mới bằng một key riêng có cả dấu nháy (`'"forecast"'`) và đặt TRƯỚC các nhánh cũ; thêm test Quân sư mock vẫn nhận đúng dạng.

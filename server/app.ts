@@ -31,6 +31,10 @@ export interface AiLimits {
 
 export const DEFAULT_AI_LIMITS: AiLimits = { user: 10, guestIp: 30 }
 
+const REHEARSAL_TURN_PATH = '/api/rehearsal/turn'
+/** 25 tin × 3000 ký tự × tối đa 3 byte UTF-8 ≈ 225KB, cộng token (≤ 16.000 ký tự) */
+const REHEARSAL_TURN_BODY_LIMIT = '300kb'
+
 export interface AppDeps {
   llm: Llm
   /** thiếu store hoặc mailer = tắt phần tài khoản, chỉ chơi khách */
@@ -65,9 +69,14 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
 export function createApp(deps: AppDeps) {
   const app = express()
   if (deps.trustProxy) app.set('trust proxy', deps.trustProxy)
-  // Route nhập ảnh có bộ đọc body riêng tới 7MB (importRoutes.ts); mọi route khác giữ 50KB.
+  // Route nhập ảnh có bộ đọc body riêng tới 7MB (importRoutes.ts). Lượt phiên tập 300KB: phiên không lưu gửi lại
+  // cửa sổ trí nhớ tới 25 tin, ở kênh email mỗi tin tới 3000 ký tự (W3). Mọi route khác giữ 50KB.
   const json = express.json({ limit: '50kb' })
-  app.use((req, res, next) => (req.path === SCREENSHOT_PATH ? next() : json(req, res, next)))
+  const rehearsalTurnJson = express.json({ limit: REHEARSAL_TURN_BODY_LIMIT })
+  app.use((req, res, next) => {
+    if (req.path === SCREENSHOT_PATH) return next()
+    return req.path === REHEARSAL_TURN_PATH ? rehearsalTurnJson(req, res, next) : json(req, res, next)
+  })
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true })

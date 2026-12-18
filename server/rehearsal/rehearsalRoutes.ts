@@ -3,35 +3,46 @@ import type {
   ApiError,
   ChatLang,
   ChatMessage,
+  DossierInput,
+  ReasonCode,
   RehearsalDifficulty,
+  RehearsalForkRequest,
   RehearsalGoal,
   RehearsalMode,
+  RehearsalNode,
   RehearsalState,
   RehearsalStatus,
+  RehearsalTreeResponse,
   RehearsalTurnResponse,
+  ReplyBubble,
   Scenario,
 } from '../../shared/contract'
 import { emotionFromScore } from '../../shared/game'
 import { PATIENCE, startScoreForReason } from '../../shared/rules'
 import { findScenario } from '../../shared/scenarios'
 import type { AccountContext } from '../account/context'
-import type { EntitlementService, Subject } from '../billing/entitlements'
+import { createAdmit } from '../billing/admit'
+import type { EntitlementService } from '../billing/entitlements'
 import type { TurnLlms } from '../game/turnEngine'
 import { runTurn } from '../game/turnEngine'
 import type { Llm } from '../llm'
-import { getPersona } from '../personas'
+import { getPersona, type PersonaProfile } from '../personas'
 import type { RateLimiter } from '../rateLimiter'
-import type { NewTurnNode, TurnNode } from '../store'
+import type { NewTurnNode, StoredDossier, TurnNode } from '../store'
 import { parseChatLang, parseMessage, parseScenarioId } from '../validate'
+import { buildCharacter, checkDossierInput, checkOpening, checkSeed, seedSummary } from './character'
 import { appendTurn, summarizedTurns, type Memory } from './memory'
 import { hashWindow, signToken, TOKEN_TTL_MS, verifyToken, type RehearsalTokenState } from './token'
 
-// /api/rehearsal: phiên tập v3 (F46). Hai chế độ: ranked (kiên nhẫn) và unlimited (trí nhớ cuộn).
-// Đã đăng nhập: server giữ cây hội thoại trong DB. Khách hoặc "không lưu": token ký HMAC, không ghi DB.
+// /api/rehearsal: phiên tập v3 (F46; W2: F51 nhân vật từ hồ sơ, F52 cây và rẽ nhánh). Hai chế độ: ranked (kiên nhẫn) và unlimited (trí nhớ cuộn).
+// Đã đăng nhập: server giữ cây hội thoại trong DB (rẽ nhánh được). Khách, "không lưu" hoặc nhân vật gửi kèm:
+// token mã hoá, không ghi DB.
+// Nhân vật đến từ một trong ba nguồn: kịch bản có sẵn, hồ sơ đã lưu, hoặc hồ sơ gửi kèm (tạo nhanh, nhập ảnh).
 
 const AI_BUSY = 'Nhân vật đang bận suy nghĩ, thử lại nhé'
 const SESSION_GONE = 'Phiên tập này không còn nữa, bắt đầu phiên mới nhé'
 const STALE = 'Phiên đã có lượt mới ở nơi khác, tải lại để xem nhé'
+const BUSY = 'Tin trước đang được trả lời, chờ chút nhé'
 /** Cửa sổ dài nhất có thể: câu mở đầu + 11 lượt trước lần gộp đầu (xem memory.ts), chừa dư. */
 const MAX_MEMORY_MESSAGES = 25
 const MAX_MEMORY_TEXT = 1000
@@ -69,9 +80,38 @@ function parseMemory(v: unknown): ChatMessage[] | null {
   return out
 }
 
+/** Nhân vật đang đóng: kịch bản để dựng prompt, hồ sơ (nếu có) và điều thầm mong để lộ ra khi hết phiên. */
+interface Cast {
+  scenario: Scenario
+  profile?: PersonaProfile
+  /** null = không có gì để lộ khi hết phiên */
+  secretWish: string | null
+  avatar?: string
+  dossierId?: string
+  /** hồ sơ mang theo trong token (phiên không lưu dựng từ hồ sơ) */
+  character?: DossierInput
+}
+
+function castFromScenario(scenarioId: string, lang: ChatLang): Cast | null {
+  const scenario = findScenario(scenarioId, lang)
+  if (!scenario) return null
+  return { scenario, secretWish: getPersona(scenario.id, lang)?.secretWish ?? null }
+}
+
+/** Hồ sơ đã lưu: bản đầy đủ (kể cả điều thầm mong đang ẩn) chỉ nằm trong prompt và token mã hoá. */
+function dossierAsInput(d: StoredDossier): DossierInput {
+  const { id: _id, userId: _u, createdAt: _c, updatedAt: _up, ...input } = d
+  return input
+}
+
+function castFromDossier(d: DossierInput, opts: { id: 'dossier' | 'custom'; opening?: string | null; dossierId?: string }): Cast {
+  const c = buildCharacter(d, opts)
+  return { scenario: c.scenario, profile: c.profile, secretWish: c.secretWish, avatar: c.avatar, dossierId: opts.dossierId, character: d }
+}
+
 /** Trạng thái chung của một phiên, dù nằm trong DB hay trong token. */
 interface LoadedSession {
-  scenario: Scenario
+  cast: Cast
   chatLang: ChatLang
   goalType: RehearsalGoal
   mode: RehearsalMode
@@ -87,39 +127,36 @@ interface LoadedSession {
   sessionId?: string
 }
 
+const toMessage = (n: TurnNode): ChatMessage => ({ role: n.role, text: n.payload.text })
+
+const toNode = (n: TurnNode): RehearsalNode => {
+  const node: RehearsalNode = {
+    id: n.id,
+    parentId: n.parentNodeId,
+    role: n.role,
+    turnIndex: n.turnIndex,
+    text: n.payload.text,
+    delta: n.delta,
+    score: n.score,
+    patience: n.patience,
+    reasonCodes: n.reasonCodes as ReasonCode[],
+  }
+  if (n.payload.bubbles) node.bubbles = n.payload.bubbles as ReplyBubble[]
+  return node
+}
+
 export function createRehearsalRoutes(deps: RehearsalDeps): Router {
   const { llm, account, entitlements, limits, secret, now } = deps
   const router = Router()
+  /** Khoá theo phiên: một lượt hoặc một lần rẽ nhánh tại một thời điểm. */
   const busy = new Set<string>()
 
-  const userOf = (req: Request) => account?.sessions.findUser(req) ?? null
-  const subjectOf = (req: Request): Subject => {
-    const user = userOf(req)
-    return user ? { userId: user.id } : { guestIp: req.ip ?? '' }
-  }
-
-  /** Chống spam theo phút (như /api/turn) rồi hạn mức theo ngày. false = đã tự trả 429. */
-  function admit(req: Request, res: Response): boolean {
-    const user = userOf(req)
-    const minute = user ? limits.aiByUser.hit(user.id) : limits.aiByGuestIp.hit(req.ip ?? '')
-    if (!minute.isAllowed) {
-      res.set('Retry-After', String(minute.retryAfterSeconds))
-      sendError(res, 429, `Bạn nhắn nhanh quá, chờ ${minute.retryAfterSeconds} giây nhé`, { retryAfterSeconds: minute.retryAfterSeconds })
-      return false
-    }
-    const day = entitlements.consume(subjectOf(req), 'turns')
-    if (!day.isAllowed) {
-      res.set('Retry-After', String(day.retryAfterSeconds))
-      sendError(res, 429, 'Hôm nay bạn đã tập hết lượt, mai quay lại nhé', { retryAfterSeconds: day.retryAfterSeconds })
-      return false
-    }
-    return true
-  }
+  const { userOf, subjectOf, admit } = createAdmit({ account, entitlements, limits })
 
   function stateOf(s: LoadedSession, extra: Partial<RehearsalState> = {}): RehearsalState {
-    return {
-      scenarioId: s.scenario.id,
-      partnerName: s.scenario.partnerName,
+    const state: RehearsalState = {
+      scenarioId: s.cast.scenario.id,
+      partnerName: s.cast.scenario.partnerName,
       chatLang: s.chatLang,
       mode: s.mode,
       goalType: s.goalType,
@@ -127,17 +164,21 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       score: s.score,
       emotion: emotionFromScore(s.score),
       patience: s.patience,
+      patienceMax: s.mode === 'ranked' ? PATIENCE.max : null,
       turnIndex: s.turnIndex,
       status: s.status,
       isEphemeral: s.sessionId === undefined,
       ...extra,
     }
+    if (s.cast.avatar) state.avatar = s.cast.avatar
+    if (s.cast.dossierId) state.dossierId = s.cast.dossierId
+    return state
   }
 
   function issueToken(s: LoadedSession): { token: string; memory: ChatMessage[] } {
     const state: RehearsalTokenState = {
       v: 1,
-      scenarioId: s.scenario.id,
+      scenarioId: s.cast.scenario.id,
       chatLang: s.chatLang,
       goalType: s.goalType,
       mode: s.mode,
@@ -151,31 +192,63 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       windowHash: hashWindow(s.memory.window),
       exp: now() + TOKEN_TTL_MS,
     }
+    if (s.cast.character) state.character = s.cast.character
+    if (s.cast.dossierId) state.dossierId = s.cast.dossierId
     return { token: signToken(state, secret), memory: s.memory.window }
   }
 
   router.post('/sessions', (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>
-    const id = parseScenarioId(body.scenarioId)
-    if (!id.ok) return sendError(res, 400, id.error)
-    const lang = parseChatLang(body.chatLang)
-    if (!lang.ok) return sendError(res, 400, lang.error)
+    const sources = [body.scenarioId, body.dossierId, body.character].filter((v) => v !== undefined && v !== null)
+    if (sources.length !== 1) return sendError(res, 400, 'Chọn đúng một nhân vật: kịch bản, hồ sơ hoặc nhân vật gửi kèm')
     const mode = oneOf(body.mode, MODES, 'ranked')
     const goalType = oneOf(body.goalType, GOALS, 'apology')
     if (!mode || !goalType) return sendError(res, 400, 'mode hoặc goalType không hợp lệ')
-    const scenario = findScenario(id.value, lang.value)
-    if (!scenario) return sendError(res, 404, 'Không tìm thấy kịch bản')
-    const difficulty = oneOf(body.difficulty, DIFFICULTIES, scenario.difficulty ?? 'medium')
-    if (!difficulty) return sendError(res, 400, 'difficulty không hợp lệ')
+    const opening = checkOpening(body.opening)
+    if (!opening.ok) return sendError(res, 400, opening.error)
+    const seed = checkSeed(body.seed)
+    if (!seed.ok) return sendError(res, 400, seed.error)
 
     const user = userOf(req)
+    let cast: Cast
+    let chatLang: ChatLang
+    let defaultDifficulty: RehearsalDifficulty
+    if (body.scenarioId !== undefined && body.scenarioId !== null) {
+      const id = parseScenarioId(body.scenarioId)
+      if (!id.ok) return sendError(res, 400, id.error)
+      const lang = parseChatLang(body.chatLang)
+      if (!lang.ok) return sendError(res, 400, lang.error)
+      const found = castFromScenario(id.value, lang.value)
+      if (!found) return sendError(res, 404, 'Không tìm thấy kịch bản')
+      cast = opening.value ? { ...found, scenario: { ...found.scenario, opening: opening.value } } : found
+      chatLang = lang.value
+      defaultDifficulty = found.scenario.difficulty ?? 'medium'
+    } else if (body.dossierId !== undefined && body.dossierId !== null) {
+      if (!user || !account) return sendError(res, 401, 'Bạn cần đăng nhập để tập với hồ sơ đã lưu')
+      const dossier = typeof body.dossierId === 'string' ? account.store.findDossier(body.dossierId, user.id) : null
+      if (!dossier) return sendError(res, 404, 'Không tìm thấy hồ sơ này')
+      cast = castFromDossier(dossierAsInput(dossier), { id: 'dossier', opening: opening.value, dossierId: dossier.id })
+      chatLang = cast.scenario.chatLang ?? 'vi'
+      defaultDifficulty = dossier.reasonDifficulty
+    } else {
+      const checked = checkDossierInput(body.character)
+      if (!checked.ok) return sendError(res, 400, checked.error)
+      cast = castFromDossier(checked.value, { id: 'custom', opening: opening.value })
+      chatLang = cast.scenario.chatLang ?? 'vi'
+      defaultDifficulty = checked.value.reasonDifficulty
+    }
+    const difficulty = oneOf(body.difficulty, DIFFICULTIES, defaultDifficulty)
+    if (!difficulty) return sendError(res, 400, 'difficulty không hợp lệ')
+
     if (mode === 'unlimited' && !entitlements.can(entitlements.resolve(user?.id ?? null), 'unlimitedMode')) {
       return sendError(res, 403, 'Chế độ Tự do chưa mở cho tài khoản này')
     }
 
+    const firstLine = cast.scenario.opening
+    const summary = seedSummary(seed.value, chatLang, cast.scenario.partnerName)
     const loaded: LoadedSession = {
-      scenario,
-      chatLang: lang.value,
+      cast,
+      chatLang,
       goalType,
       mode,
       difficulty,
@@ -184,80 +257,111 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       turnIndex: 0,
       secretWishClaimed: false,
       status: 'playing',
-      memory: { window: [{ role: 'partner', text: scenario.opening }], summary: null },
+      memory: { window: [{ role: 'partner', text: firstLine }], summary },
     }
 
-    if (user && account && body.isEphemeral !== true) {
-      const opening: NewTurnNode = {
+    // Nhân vật gửi kèm luôn chạy kiểu không lưu: chưa có hồ sơ nào trong DB để phiên trỏ tới.
+    const isSaved = user && account && body.isEphemeral !== true && body.character === undefined
+    if (isSaved) {
+      const openingNode: NewTurnNode = {
         turnIndex: 0,
         role: 'partner',
-        payload: { text: scenario.opening },
+        payload: { text: firstLine },
         reasonCodes: [],
         delta: 0,
         score: loaded.score,
         patience: loaded.patience,
         secretWishClaimed: false,
-        rollingSummary: null,
+        // Đoạn chat nhập vào sống như phần tóm tắt đầu tiên của trí nhớ cuộn.
+        rollingSummary: summary,
       }
       const row = account.store.createRehearsal(
-        { userId: user.id, scenarioId: scenario.id, goalType, mode, difficulty, chatLang: lang.value },
-        opening,
+        {
+          userId: user.id,
+          scenarioId: cast.dossierId ? null : cast.scenario.id,
+          dossierId: cast.dossierId ?? null,
+          goalType,
+          mode,
+          difficulty,
+          chatLang,
+        },
+        openingNode,
         now(),
       )
-      return void res.status(201).json(stateOf({ ...loaded, sessionId: row.id }, { sessionId: row.id, opening: scenario.opening }))
+      return void res.status(201).json(stateOf({ ...loaded, sessionId: row.id }, { sessionId: row.id, opening: firstLine }))
     }
-    res.status(201).json(stateOf(loaded, { ...issueToken(loaded), opening: scenario.opening }))
+    res.status(201).json(stateOf(loaded, { ...issueToken(loaded), opening: firstLine }))
   })
+
+  /** Đọc phiên có lưu của người đang đăng nhập; tự trả lỗi và null nếu không được. */
+  function loadSaved(req: Request, res: Response, sessionId: unknown): LoadedSession | null {
+    const user = userOf(req)
+    if (!user || !account) {
+      sendError(res, 401, 'Bạn cần đăng nhập để tập tiếp phiên này')
+      return null
+    }
+    const row = typeof sessionId === 'string' ? account.store.findRehearsal(sessionId, user.id) : null
+    if (!row || !row.activeNodeId) {
+      sendError(res, 404, SESSION_GONE)
+      return null
+    }
+    const path = account.store.listActivePath(row.id)
+    let cast: Cast | null = null
+    if (row.dossierId) {
+      const dossier = account.store.findDossier(row.dossierId, user.id)
+      if (dossier) cast = castFromDossier(dossierAsInput(dossier), { id: 'dossier', opening: path[0]?.payload.text, dossierId: dossier.id })
+    } else if (row.scenarioId) {
+      cast = castFromScenario(row.scenarioId, row.chatLang)
+    }
+    const last = path.at(-1)
+    if (!cast || !last) {
+      sendError(res, 404, SESSION_GONE)
+      return null
+    }
+    const turnIndex = last.turnIndex
+    const from = summarizedTurns(turnIndex)
+    const summary = path.findLast((n) => n.rollingSummary !== null)?.rollingSummary ?? null
+    const window = path.filter((n) => n.turnIndex > from || (from === 0 && n.turnIndex === 0)).map(toMessage)
+    return {
+      cast,
+      chatLang: row.chatLang,
+      goalType: row.goalType,
+      mode: row.mode,
+      difficulty: row.difficulty,
+      score: last.score,
+      patience: last.patience,
+      turnIndex,
+      secretWishClaimed: last.secretWishClaimed,
+      status: row.status,
+      memory: { window, summary },
+      activeNodeId: row.activeNodeId,
+      sessionId: row.id,
+    }
+  }
 
   /** Đọc phiên từ DB hoặc token; tự trả lỗi và null nếu không được. */
   function load(req: Request, res: Response): LoadedSession | null {
     const body = (req.body ?? {}) as Record<string, unknown>
-    if (typeof body.sessionId === 'string') {
-      const user = userOf(req)
-      if (!user || !account) {
-        sendError(res, 401, 'Bạn cần đăng nhập để tập tiếp phiên này')
-        return null
-      }
-      const row = account.store.findRehearsal(body.sessionId, user.id)
-      const scenario = row && findScenario(row.scenarioId, row.chatLang)
-      if (!row || !scenario || !row.activeNodeId) {
-        sendError(res, 404, SESSION_GONE)
-        return null
-      }
-      const path = account.store.listActivePath(row.id)
-      const last = path.at(-1)!
-      const turnIndex = last.turnIndex
-      const from = summarizedTurns(turnIndex)
-      const summary = path.findLast((n) => n.rollingSummary !== null)?.rollingSummary ?? null
-      const window = path.filter((n) => n.turnIndex > from || (from === 0 && n.turnIndex === 0)).map(toMessage)
-      return {
-        scenario,
-        chatLang: row.chatLang,
-        goalType: row.goalType,
-        mode: row.mode,
-        difficulty: row.difficulty,
-        score: last.score,
-        patience: last.patience,
-        turnIndex,
-        secretWishClaimed: last.secretWishClaimed,
-        status: row.status,
-        memory: { window, summary },
-        activeNodeId: row.activeNodeId,
-        sessionId: row.id,
-      }
-    }
+    if (typeof body.sessionId === 'string') return loadSaved(req, res, body.sessionId)
     const state = verifyToken(body.token, secret, now())
     const memory = parseMemory(body.memory)
     if (!state || !memory || hashWindow(memory) !== state.windowHash) {
       sendError(res, 400, SESSION_GONE)
       return null
     }
-    const scenario = findScenario(state.scenarioId, state.chatLang)
-    if (!scenario) {
+    let cast: Cast | null
+    if (state.character) {
+      const id = state.scenarioId === 'dossier' ? 'dossier' : 'custom'
+      cast = castFromDossier(state.character, { id, dossierId: state.dossierId })
+    } else {
+      cast = castFromScenario(state.scenarioId, state.chatLang)
+    }
+    if (!cast) {
       sendError(res, 404, SESSION_GONE)
       return null
     }
-    return { ...state, scenario, memory: { window: memory, summary: state.summary } }
+    const { character: _c, dossierId: _d, summary, ...rest } = state
+    return { ...rest, cast, memory: { window: memory, summary } }
   }
 
   router.post('/turn', async (req, res) => {
@@ -269,16 +373,18 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
     if (session.status !== 'playing') return sendError(res, 409, SESSION_GONE)
     if (body.turnIndex !== session.turnIndex) return sendError(res, 409, STALE)
     const lockKey = session.sessionId ?? `token:${hashWindow(session.memory.window)}:${session.turnIndex}`
-    if (busy.has(lockKey)) return sendError(res, 409, 'Tin trước đang được trả lời, chờ chút nhé')
+    if (busy.has(lockKey)) return sendError(res, 409, BUSY)
     if (!admit(req, res)) return
 
     const subject = subjectOf(req)
+    const { scenario } = session.cast
     busy.add(lockKey)
     try {
       const result = await runTurn(
         llm,
         {
-          scenario: session.scenario,
+          scenario,
+          profile: session.cast.profile,
           score: session.score,
           turnsUsed: session.turnIndex,
           history: session.memory.window,
@@ -315,7 +421,7 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
       const memory = appendTurn(
         session.memory,
         { user: message.value, partner: result.reply, turnIndex },
-        { lang: session.chatLang, partnerName: session.scenario.partnerName },
+        { lang: session.chatLang, partnerName: scenario.partnerName },
       )
       const next: LoadedSession = {
         ...session,
@@ -327,10 +433,10 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
         memory,
       }
 
-      let extra: Partial<RehearsalState>
+      let extra: Partial<RehearsalTurnResponse>
       if (session.sessionId && session.activeNodeId && account) {
         const common = { turnIndex, score: outcome.score, patience: outcome.patience, secretWishClaimed: outcome.secretWishClaimed }
-        const isSaved = account.store.appendRehearsalTurn(
+        const saved = account.store.appendRehearsalTurn(
           session.sessionId,
           session.activeNodeId,
           { ...common, role: 'user', payload: { text: message.value }, reasonCodes: [], delta: 0, rollingSummary: null },
@@ -345,30 +451,58 @@ export function createRehearsalRoutes(deps: RehearsalDeps): Router {
           outcome.status,
           now(),
         )
-        if (!isSaved) {
+        if (!saved) {
           entitlements.refund(subject, 'turns')
           return sendError(res, 409, STALE)
         }
-        extra = { sessionId: session.sessionId }
+        extra = { sessionId: session.sessionId, userNodeId: saved.userNodeId, partnerNodeId: saved.partnerNodeId }
       } else {
         extra = issueToken(next)
       }
 
       const response: RehearsalTurnResponse = {
-        ...stateOf(next, extra),
+        ...stateOf(next),
         reply: result.reply,
         bubbles: result.bubbles,
         delta: outcome.delta,
         reasonCodes: [...outcome.reasonCodes],
+        ...extra,
       }
-      if (outcome.status !== 'playing') response.secretWish = getPersona(session.scenario.id, session.chatLang)?.secretWish
+      if (outcome.status !== 'playing' && session.cast.secretWish) response.secretWish = session.cast.secretWish
       res.json(response)
     } finally {
       busy.delete(lockKey)
     }
   })
 
+  function treeOf(s: LoadedSession): RehearsalTreeResponse {
+    const nodes = account!.store.listRehearsalNodes(s.sessionId!).map(toNode)
+    return { state: stateOf(s, { sessionId: s.sessionId }), nodes, activeNodeId: s.activeNodeId! }
+  }
+
+  // Cây hội thoại của một phiên có lưu: mọi nhánh, để FE vẽ lại sau khi tải trang và so hai nhánh.
+  router.get('/sessions/:id', (req, res) => {
+    const session = loadSaved(req, res, req.params.id)
+    if (session) res.json(treeOf(session))
+  })
+
+  // Rẽ nhánh (blueprint ca 17): lùi nhánh đang chọn về ngay trước một tin của người chơi.
+  // Nhánh cũ giữ nguyên trong cây; điểm, kiên nhẫn và trí nhớ lấy theo nút cha, không cộng dồn từ nhánh cũ.
+  router.post('/sessions/:id/fork', (req, res) => {
+    const { nodeId } = (req.body ?? {}) as Partial<RehearsalForkRequest>
+    if (typeof nodeId !== 'string' || nodeId === '') return sendError(res, 400, 'Thiếu tin để rẽ nhánh')
+    const session = loadSaved(req, res, req.params.id)
+    if (!session) return
+    const sessionId = session.sessionId!
+    if (busy.has(sessionId)) return sendError(res, 409, BUSY)
+    const node = account!.store.listRehearsalNodes(sessionId).find((n) => n.id === nodeId)
+    if (!node || node.role !== 'user' || !node.parentNodeId) return sendError(res, 400, 'Chỉ rẽ nhánh được từ một tin bạn đã gửi')
+    if (!account!.store.setRehearsalActiveNode(sessionId, session.activeNodeId!, node.parentNodeId, now())) {
+      return sendError(res, 409, STALE)
+    }
+    const rewound = loadSaved(req, res, sessionId)
+    if (rewound) res.json(treeOf(rewound))
+  })
+
   return router
 }
-
-const toMessage = (n: TurnNode): ChatMessage => ({ role: n.role, text: n.payload.text })

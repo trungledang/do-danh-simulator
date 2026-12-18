@@ -338,6 +338,8 @@ export interface RehearsalState {
   emotion: Emotion
   /** ranked: kiên nhẫn còn lại; unlimited: null */
   patience: number | null
+  /** W2: kiên nhẫn tối đa (ranked), để FE vẽ thanh mà không phải biết luật game; unlimited: null */
+  patienceMax: number | null
   /** số lượt đã chơi */
   turnIndex: number
   status: RehearsalStatus

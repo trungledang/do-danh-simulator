@@ -5,7 +5,8 @@ import { PERSONAS_EN } from './personas.en'
 // Viết cùng Antigravity (agy) 2026-12-10, đã review văn hoá & độ tự nhiên.
 export interface PersonaProfile {
   voice: string[]
-  sampleLines: { furious: string; angry: string; sulky: string; softening: string }
+  /** W2: hồ sơ người chơi tự viết không có câu mẫu */
+  sampleLines?: { furious: string; angry: string; sulky: string; softening: string }
   softensWhen: string[]
   angersWhen: string[]
   secretWish: string

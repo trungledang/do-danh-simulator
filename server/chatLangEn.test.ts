@@ -62,7 +62,7 @@ describe('hồ sơ nhân vật tiếng Anh', () => {
     expect(p!.voice.length).toBeGreaterThanOrEqual(4)
     expect(p!.softensWhen.length).toBeGreaterThanOrEqual(4)
     expect(p!.angersWhen.length).toBeGreaterThanOrEqual(4)
-    const all = [...p!.voice, ...p!.softensWhen, ...p!.angersWhen, ...Object.values(p!.sampleLines), p!.secretWish]
+    const all = [...p!.voice, ...p!.softensWhen, ...p!.angersWhen, ...Object.values(p!.sampleLines!), p!.secretWish]
     for (const line of all) expect(line).not.toMatch(VIETNAMESE)
     expect(withoutParticleNote(p!.playerAddress)).not.toMatch(VIETNAMESE)
     // Chuẩn lịch sự tiếng Anh: nói rõ không đòi tiểu từ tiếng Việt.

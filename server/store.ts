@@ -4,7 +4,10 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type {
   Avatar,
+  CommStyle,
   Difficulty,
+  DossierInput,
+  DossierLang,
   FinishedGame,
   GameStatus,
   RehearsalDifficulty,
@@ -141,9 +144,32 @@ export interface Store {
   listActivePath(sessionId: string): TurnNode[]
   /**
    * Ghi một lượt (tin người chơi + tin nhân vật) nối vào nhánh đang chọn, trong một transaction.
-   * Khoá lạc quan: chỉ ghi khi active_node_id vẫn là expectedActiveNodeId và phiên còn đang chơi. false = không ghi gì.
+   * Khoá lạc quan: chỉ ghi khi active_node_id vẫn là expectedActiveNodeId và phiên còn đang chơi. null = không ghi gì.
+   * W2: trả id hai nút vừa ghi để FE gắn nút rẽ nhánh.
    */
-  appendRehearsalTurn(sessionId: string, expectedActiveNodeId: string, user: NewTurnNode, partner: NewTurnNode, status: RehearsalStatus, now: number): boolean
+  appendRehearsalTurn(
+    sessionId: string,
+    expectedActiveNodeId: string,
+    user: NewTurnNode,
+    partner: NewTurnNode,
+    status: RehearsalStatus,
+    now: number,
+  ): { userNodeId: string; partnerNodeId: string } | null
+  /** W2: mọi nút của mọi nhánh, theo thứ tự tạo */
+  listRehearsalNodes(sessionId: string): TurnNode[]
+  /**
+   * W2 rẽ nhánh: đặt active_node_id về toNodeId và phiên quay lại 'playing'.
+   * Khoá lạc quan như appendRehearsalTurn; toNodeId phải thuộc phiên này. false = không đổi gì.
+   */
+  setRehearsalActiveNode(sessionId: string, expectedActiveNodeId: string, toNodeId: string, now: number): boolean
+
+  /** W2: hồ sơ người quen của chính người này, mới sửa trước */
+  listDossiers(userId: string): StoredDossier[]
+  findDossier(id: string, userId: string): StoredDossier | null
+  createDossier(userId: string, input: DossierRecord, now: number): StoredDossier
+  /** null = không có hồ sơ này của người này */
+  updateDossier(id: string, userId: string, input: DossierRecord, now: number): StoredDossier | null
+  deleteDossier(id: string, userId: string): boolean
 
   close(): void
 }
@@ -154,7 +180,10 @@ export type { RehearsalDifficulty, RehearsalGoal, RehearsalMode, RehearsalStatus
 export interface RehearsalSession {
   id: string
   userId: string
-  scenarioId: string
+  /** null khi phiên dựng từ hồ sơ (W2) */
+  scenarioId: string | null
+  /** W2: hồ sơ gốc; xoá hồ sơ thì thành null (phiên coi như không còn) */
+  dossierId: string | null
   goalType: RehearsalGoal
   mode: RehearsalMode
   difficulty: RehearsalDifficulty
@@ -182,7 +211,19 @@ export interface TurnNode {
   createdAt: number
 }
 
+/** Dữ liệu ghi vào DB (đã kiểm và chuẩn hoá ở route) */
+export type DossierRecord = Omit<StoredDossier, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+
 export type NewTurnNode = Omit<TurnNode, 'id' | 'sessionId' | 'parentNodeId' | 'createdAt'>
+
+// v3.0 W2: hồ sơ người quen. Store giữ cả điều thầm mong đang ẩn; route quyết định có trả ra hay không.
+export interface StoredDossier extends Omit<DossierInput, 'secretWish'> {
+  id: string
+  userId: string
+  secretWish: string | null
+  createdAt: number
+  updatedAt: number
+}
 
 // Mỗi phần tử là một phiên bản cấu trúc. CHỈ THÊM vào cuối, không sửa cái đã phát hành,
 // không xoá hay đổi tên cột: code cũ vẫn phải đọc được DB mới khi cần revert.
@@ -381,13 +422,38 @@ const toRehearsal = (r: Row | undefined): RehearsalSession | null =>
     ? {
         id: r.id as string,
         userId: r.user_id as string,
-        scenarioId: r.scenario_id as string,
+        scenarioId: r.scenario_id as string | null,
+        dossierId: r.dossier_id as string | null,
         goalType: r.goal_type as RehearsalGoal,
         mode: r.mode as RehearsalMode,
         difficulty: r.difficulty as RehearsalDifficulty,
         chatLang: r.chat_lang === 'en' ? 'en' : 'vi',
         status: r.status as RehearsalStatus,
         activeNodeId: r.active_node_id as string | null,
+        createdAt: r.created_at as number,
+        updatedAt: r.updated_at as number,
+      }
+    : null
+
+const toDossier = (r: Row | undefined): StoredDossier | null =>
+  r
+    ? {
+        id: r.id as string,
+        userId: r.user_id as string,
+        name: r.name as string,
+        avatar: r.avatar as string | null,
+        age: r.age as number | null,
+        gender: r.gender as string | null,
+        roleOrJob: r.role_or_job as string | null,
+        likes: JSON.parse(r.likes_json as string) as string[],
+        dislikes: JSON.parse(r.dislikes_json as string) as string[],
+        commStyle: r.comm_style as CommStyle,
+        defaultReason: r.default_reason as string | null,
+        description: r.description as string | null,
+        reasonDifficulty: r.reason_difficulty as RehearsalDifficulty,
+        secretWish: r.secret_wish as string | null,
+        hideSecretWish: r.hide_secret_wish === 1,
+        chatLang: r.chat_lang as DossierLang,
         createdAt: r.created_at as number,
         updatedAt: r.updated_at as number,
       }
@@ -477,6 +543,24 @@ export function createSqliteStore(path: string): Store {
       throw err
     }
   }
+
+  const dossierValues = (d: DossierRecord) =>
+    [
+      d.name,
+      d.avatar ?? null,
+      d.age ?? null,
+      d.gender ?? null,
+      d.roleOrJob ?? null,
+      JSON.stringify(d.likes),
+      JSON.stringify(d.dislikes),
+      d.commStyle,
+      d.defaultReason ?? null,
+      d.description ?? null,
+      d.reasonDifficulty,
+      d.secretWish,
+      d.hideSecretWish ? 1 : 0,
+      d.chatLang,
+    ] as const
 
   function insertNode(id: string, sessionId: string, parentId: string | null, n: NewTurnNode, now: number) {
     db.prepare(
@@ -690,9 +774,9 @@ export function createSqliteStore(path: string): Store {
       const nodeId = randomUUID()
       inTransaction(() => {
         db.prepare(
-          `INSERT INTO rehearsal_sessions (id, user_id, scenario_id, goal_type, mode, difficulty, chat_lang, is_ephemeral, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-        ).run(id, r.userId, r.scenarioId, r.goalType, r.mode, r.difficulty, r.chatLang, now, now)
+          `INSERT INTO rehearsal_sessions (id, user_id, scenario_id, dossier_id, goal_type, mode, difficulty, chat_lang, is_ephemeral, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        ).run(id, r.userId, r.scenarioId, r.dossierId, r.goalType, r.mode, r.difficulty, r.chatLang, now, now)
         insertNode(nodeId, id, null, opening, now)
         db.prepare('UPDATE rehearsal_sessions SET active_node_id = ? WHERE id = ?').run(nodeId, id)
       })
@@ -723,12 +807,49 @@ export function createSqliteStore(path: string): Store {
              WHERE id = ? AND active_node_id = ? AND status = 'playing' AND is_ephemeral = 0`,
           )
           .run(partnerId, status, now, sessionId, expectedActiveNodeId)
-        if (changes !== 1) return false
+        if (changes !== 1) return null
         insertNode(userId, sessionId, expectedActiveNodeId, user, now)
         insertNode(partnerId, sessionId, userId, partner, now)
-        return true
+        return { userNodeId: userId, partnerNodeId: partnerId }
       })
     },
+    listRehearsalNodes: (sessionId) =>
+      db.prepare('SELECT * FROM turn_nodes WHERE session_id = ? ORDER BY created_at, turn_index, role = \'partner\'').all(sessionId).map(toTurnNode),
+    setRehearsalActiveNode(sessionId, expectedActiveNodeId, toNodeId, now) {
+      const { changes } = db
+        .prepare(
+          `UPDATE rehearsal_sessions SET active_node_id = :to, status = 'playing', updated_at = :now
+           WHERE id = :sid AND active_node_id = :expected AND is_ephemeral = 0
+             AND EXISTS (SELECT 1 FROM turn_nodes WHERE id = :to AND session_id = :sid)`,
+        )
+        .run({ to: toNodeId, now, sid: sessionId, expected: expectedActiveNodeId })
+      return changes === 1
+    },
+
+    listDossiers: (userId) =>
+      db.prepare('SELECT * FROM dossiers WHERE user_id = ? ORDER BY updated_at DESC, id').all(userId).map((r) => toDossier(r)!),
+    findDossier: (id, userId) => toDossier(db.prepare('SELECT * FROM dossiers WHERE id = ? AND user_id = ?').get(id, userId)),
+    createDossier(userId, d, now) {
+      const id = randomUUID()
+      db.prepare(
+        `INSERT INTO dossiers (id, user_id, name, avatar, age, gender, role_or_job, likes_json, dislikes_json, comm_style,
+           default_reason, description, reason_difficulty, secret_wish, hide_secret_wish, chat_lang, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(id, userId, ...dossierValues(d), now, now)
+      return { ...d, id, userId, createdAt: now, updatedAt: now }
+    },
+    updateDossier(id, userId, d, now) {
+      const { changes } = db
+        .prepare(
+          `UPDATE dossiers SET name = ?, avatar = ?, age = ?, gender = ?, role_or_job = ?, likes_json = ?, dislikes_json = ?,
+             comm_style = ?, default_reason = ?, description = ?, reason_difficulty = ?, secret_wish = ?, hide_secret_wish = ?,
+             chat_lang = ?, updated_at = ?
+           WHERE id = ? AND user_id = ?`,
+        )
+        .run(...dossierValues(d), now, id, userId)
+      return changes === 1 ? toDossier(db.prepare('SELECT * FROM dossiers WHERE id = ?').get(id)) : null
+    },
+    deleteDossier: (id, userId) => db.prepare('DELETE FROM dossiers WHERE id = ? AND user_id = ?').run(id, userId).changes === 1,
 
     close: () => db.close(),
   }

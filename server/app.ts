@@ -19,6 +19,7 @@ import { createPlayRoutes } from './game/playRoutes'
 import type { Llm } from './llm'
 import { createPresendRoutes } from './presend/presendRoutes'
 import { createRateLimiter } from './rateLimiter'
+import { AUTOPSY_PATH, createAutopsyRoutes } from './rehearsal/autopsyRoutes'
 import { createRehearsalRoutes } from './rehearsal/rehearsalRoutes'
 import { rehearsalSecretFromEnv } from './rehearsal/token'
 import type { Store } from './store'
@@ -34,6 +35,8 @@ export const DEFAULT_AI_LIMITS: AiLimits = { user: 10, guestIp: 30 }
 const REHEARSAL_TURN_PATH = '/api/rehearsal/turn'
 /** 25 tin × 3000 ký tự × tối đa 3 byte UTF-8 ≈ 225KB, cộng token (≤ 16.000 ký tự) */
 const REHEARSAL_TURN_BODY_LIMIT = '300kb'
+/** Autopsy (W4): tới 30 tin × 3000 ký tự × tối đa 3 byte UTF-8 ≈ 270KB, cộng mã lý do */
+const AUTOPSY_BODY_LIMIT = '400kb'
 
 export interface AppDeps {
   llm: Llm
@@ -73,8 +76,10 @@ export function createApp(deps: AppDeps) {
   // cửa sổ trí nhớ tới 25 tin, ở kênh email mỗi tin tới 3000 ký tự (W3). Mọi route khác giữ 50KB.
   const json = express.json({ limit: '50kb' })
   const rehearsalTurnJson = express.json({ limit: REHEARSAL_TURN_BODY_LIMIT })
+  const autopsyJson = express.json({ limit: AUTOPSY_BODY_LIMIT })
   app.use((req, res, next) => {
     if (req.path === SCREENSHOT_PATH) return next()
+    if (req.path === AUTOPSY_PATH) return autopsyJson(req, res, next)
     return req.path === REHEARSAL_TURN_PATH ? rehearsalTurnJson(req, res, next) : json(req, res, next)
   })
 
@@ -119,6 +124,8 @@ export function createApp(deps: AppDeps) {
   const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
   const entitlements = deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now)
   // /api/rehearsal, /api/dossiers, /api/import, /api/presend phải đứng trước bộ route /api chung để không bị nuốt.
+  // Phân tích sau trận (v3.0 W4, F61): /api/rehearsal/autopsy, cùng cổng chống spam và hạn mức ngày.
+  app.use('/api/rehearsal', createAutopsyRoutes({ llm: deps.llm, account, entitlements, limits }))
   app.use(
     '/api/rehearsal',
     createRehearsalRoutes({

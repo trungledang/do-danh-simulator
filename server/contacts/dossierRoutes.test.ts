@@ -1,9 +1,13 @@
+import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Dossier, DossierInput } from '../../shared/contract'
+import type { Dossier, DossierDraftResponse, DossierInput } from '../../shared/contract'
 import { createTestApp, PHO_BO } from '../account/testHelpers'
+import { createApp } from '../app'
+import { createEntitlementService, DEFAULT_POLICY } from '../billing/entitlements'
+import { createMockLlm, type Llm, type LlmRequest } from '../llm'
 import { MAX_DOSSIERS } from './dossierRoutes'
 
-// Hồ sơ người quen (v3.0 W2, F48–F49): CRUD cần đăng nhập, điều thầm mong ẩn không lộ.
+// Hồ sơ người quen (v3.0 W2, F48–F49): CRUD cần đăng nhập, điều thầm mong ẩn không lộ, tạo nhanh từ một câu.
 
 const ME: DossierInput = {
   name: 'Mẹ',
@@ -103,3 +107,71 @@ describe('/api/dossiers (đã đăng nhập)', () => {
 
 /** id người vừa đăng ký bằng email mặc định của createTestApp */
 const meId = async (): Promise<string> => t.store.findUserByEmail(PHO_BO.email)!.id
+
+describe('POST /api/dossiers/draft (tạo nhanh từ một câu)', () => {
+  function guestApp(llm: Llm, guestTurns = 60) {
+    const policy = { ...DEFAULT_POLICY, guest: { ...DEFAULT_POLICY.guest, dailyTurns: guestTurns } }
+    const entitlements = createEntitlementService({ store: null, now: () => 1_800_000_000_000, policy })
+    return request(createApp({ llm, entitlements, vision: null, aiLimitsPerMinute: { user: 1000, guestIp: 1000 } }))
+  }
+
+  it('khách dùng được; AI trả hồ sơ đúng dạng thì dùng bản của AI, điều thầm mong mặc định ẩn', async () => {
+    const calls: LlmRequest[] = []
+    const llm: Llm = {
+      async generateJson(req) {
+        calls.push(req)
+        return JSON.stringify({
+          name: 'Mẹ',
+          avatar: '👩',
+          age: 50,
+          gender: null,
+          roleOrJob: 'mẹ',
+          likes: ['con về đúng giờ'],
+          dislikes: ['bị bỏ mặc chờ cơm'],
+          commStyle: 'accommodator',
+          defaultReason: 'bạn về muộn mà không báo',
+          description: 'Lo cho con, hay thức chờ.',
+          secretWish: 'muốn con nhắn một câu trước khi về muộn',
+          reasonDifficulty: 'medium',
+          chatLang: 'vi',
+          opening: 'Giờ này mới về à?',
+        })
+      },
+    }
+    const res = await guestApp(llm).post('/api/dossiers/draft').send({ text: 'mẹ mình, 50 tuổi, giận vì mình về muộn' })
+    expect(res.status).toBe(200)
+    const body = res.body as DossierDraftResponse
+    expect(body.draft).toMatchObject({ name: 'Mẹ', age: 50, commStyle: 'accommodator', hideSecretWish: true })
+    expect(body.opening).toBe('Giờ này mới về à?')
+    // Câu người chơi vào prompt như dữ liệu trong khung, không như lệnh
+    expect(calls[0].message).toContain('<<<MÔ TẢ')
+    expect(calls[0].system).toContain('DỮ LIỆU')
+  })
+
+  it('AI trả sai dạng (chế độ thử) thì tách câu bằng luật và không trừ lượt', async () => {
+    const app = guestApp(createMockLlm(), 1)
+    for (let i = 0; i < 3; i++) {
+      const res = await app.post('/api/dossiers/draft').send({ text: 'mẹ mình, 50 tuổi, giận vì mình về muộn' })
+      expect(res.status).toBe(200)
+      expect(res.body.draft).toMatchObject({ name: 'mẹ mình', age: 50, defaultReason: 'mình về muộn' })
+      expect(res.body.opening).toBe('Có gì thì nói đi.')
+    }
+  })
+
+  it('AI lỗi hẳn cũng không chặn người chơi; câu quá ngắn hoặc quá dài thì 400', async () => {
+    const broken: Llm = { generateJson: async () => Promise.reject(new Error('503')) }
+    const app = guestApp(broken)
+    const ok = await app.post('/api/dossiers/draft').send({ text: 'Maya, my flatmate, upset because I ate her food', chatLang: 'en' })
+    expect(ok.body.draft).toMatchObject({ name: 'Maya', defaultReason: 'I ate her food', chatLang: 'en' })
+    expect(ok.body.opening).toBe('What is it?')
+    expect((await app.post('/api/dossiers/draft').send({ text: 'mẹ' })).status).toBe(400)
+    expect((await app.post('/api/dossiers/draft').send({ text: 'a'.repeat(301) })).status).toBe(400)
+  })
+
+  it('hết lượt AI trong ngày thì 429', async () => {
+    const llm: Llm = { generateJson: async () => JSON.stringify({ name: 'Lan', age: null, avatar: null, gender: null, roleOrJob: null, likes: [], dislikes: [], commStyle: 'mixed', defaultReason: null, description: null, secretWish: null, reasonDifficulty: 'easy', chatLang: 'vi', opening: null }) }
+    const app = guestApp(llm, 1)
+    expect((await app.post('/api/dossiers/draft').send({ text: 'Lan, bạn thân' })).status).toBe(200)
+    expect((await app.post('/api/dossiers/draft').send({ text: 'Lan, bạn thân' })).status).toBe(429)
+  })
+})

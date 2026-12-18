@@ -100,4 +100,16 @@ export const en = {
       options: { 1: '1 hour', 24: '24 hours', 168: '7 days' },
     },
   },
+  privacy: {
+    historyTitle: 'Practice history on this device',
+    historyHint: '{count} sessions not saved to an account · auto-delete after {ttl}',
+    historyNote: 'Read-only: unsaved sessions cannot be continued after you leave, start a new one to practice again. This history lives in your browser and deletes itself after {ttl} (change it in Settings).',
+    historyLoading: 'Reading history on this device…',
+    historyEmpty: 'No sessions on this device yet, or they expired and were deleted.',
+    historyError: 'This browser does not allow reading local storage (private mode, maybe).',
+    historyBack: '← All sessions',
+    historyTurns: '{turns} turns',
+    historyStatuses: { playing: 'Unfinished', won: 'Forgiven', lost: 'Not yet', halted_safety: 'Paused' },
+    transcriptLabel: 'Conversation saved on this device',
+  },
 } as const satisfies Dictionary

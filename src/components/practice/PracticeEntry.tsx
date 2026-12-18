@@ -1,3 +1,7 @@
+import type { GameSettings } from '../../../shared/contract'
+import { fill, uiText } from '../../i18n'
+import { useUiLang } from '../../lib/uiLang'
+
 interface Props {
   /** "Người quen của bạn" chỉ có khi đã đăng nhập */
   isLoggedIn: boolean
@@ -6,18 +10,31 @@ interface Props {
   onPeople: () => void
   /** v3.0 W3: kiểm tra tin nháp trước khi gửi thật */
   onPresend: () => void
+  /** W4 (F65): có phiên tập lưu trên máy này thì thêm hàng "Lịch sử luyện tập trên máy này" */
+  localHistory?: { count: number; ttlHours: GameSettings['localTtlHours']; onOpen: () => void }
 }
 
 const ROW =
   'flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left ring-primary transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-primary'
 
 /** Lối vào phòng tập v3 ở màn chọn kịch bản: một khối nhẹ, không tranh điểm nhấn với thẻ kịch bản. */
-export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend }: Props) {
+export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onPeople, onPresend, localHistory }: Props) {
+  const dict = uiText(useUiLang())
   const rows = [
     { emoji: '✍️', title: 'Tạo nhanh bằng một câu', hint: 'Tả người đó là ai, đang giận vì gì', onClick: onQuickCreate },
     { emoji: '📸', title: 'Nhập ảnh chụp đoạn chat', hint: 'Tập tiếp đúng cuộc nói chuyện đang dở', onClick: onImport },
     ...(isLoggedIn ? [{ emoji: '👥', title: 'Người quen của bạn', hint: 'Hồ sơ đã lưu để tập nhiều lần', onClick: onPeople }] : []),
     { emoji: '🔍', title: 'Kiểm tra tin trước khi gửi', hint: 'Dán tin nháp, xem người nhận sẽ thấy sao', onClick: onPresend },
+    ...(localHistory && localHistory.count > 0
+      ? [
+          {
+            emoji: '🕘',
+            title: dict.privacy.historyTitle,
+            hint: fill(dict.privacy.historyHint, { count: localHistory.count, ttl: dict.settings.localTtl.options[localHistory.ttlHours] }),
+            onClick: localHistory.onOpen,
+          },
+        ]
+      : []),
   ]
   return (
     <section aria-labelledby="practice-title" className="flex flex-col gap-3 rounded-card bg-surface-low p-4">

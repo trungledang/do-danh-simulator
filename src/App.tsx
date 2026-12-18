@@ -8,6 +8,7 @@ import ConfirmDialog from './components/ConfirmDialog'
 import PeopleScreen from './components/dossier/PeopleScreen'
 import PlayerBadge from './components/PlayerBadge'
 import ImportScreen from './components/practice/ImportScreen'
+import LocalHistorySheet from './components/practice/LocalHistorySheet'
 import PracticeEntry from './components/practice/PracticeEntry'
 import PreSendScreen from './components/practice/PreSendScreen'
 import QuickCreateScreen from './components/practice/QuickCreateScreen'
@@ -24,6 +25,7 @@ import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
 import { readLocal, removeLocal, writeLocal } from './lib/localStore'
+import { privacyVault } from './lib/privacyVault'
 import { UiLangContext } from './lib/uiLang'
 import { useSettings } from './lib/useSettings'
 import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
@@ -69,6 +71,9 @@ function App() {
   const { settings, changeSettings, hasSaveError } = useSettings(user)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [needsTutorial, setNeedsTutorial] = useState(() => readLocal(TUTORIAL_SEEN_KEY) === null)
+  /** W4 (F65): số phiên tập lưu trên máy (kho riêng tư) và tấm đọc lại */
+  const [localHistoryCount, setLocalHistoryCount] = useState(0)
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   const [isLeavingGame, setIsLeavingGame] = useState(false)
   const hasUnsavedGame = useRef(false) // khách đã nhắn ít nhất một tin
@@ -82,6 +87,7 @@ function App() {
     setAlert('')
     setScenarioToConfirm(null)
     setIsSettingsOpen(false)
+    setIsHistoryOpen(false)
     setScreen(next)
     const route = toRoute(next)
     if (route) setAddress(route, isReplacing)
@@ -171,6 +177,25 @@ function App() {
       isStale = true
     }
   }, [isPicking, user])
+
+  // W4 (F65): kho riêng tư tự xoá phiên quá hạn khi mở app và khi đổi hạn giữ trong cài đặt.
+  const ttlHours = settings.localTtlHours
+  useEffect(() => {
+    privacyVault.purge().catch(() => {}) // trình duyệt chặn IndexedDB: không có gì để xoá
+  }, [ttlHours])
+
+  // Màn chọn hiện hàng "Lịch sử luyện tập trên máy này" khi kho còn phiên.
+  useEffect(() => {
+    if (!isPicking) return
+    let isStale = false
+    privacyVault.list().then(
+      (entries) => !isStale && setLocalHistoryCount(entries.length),
+      () => {},
+    )
+    return () => {
+      isStale = true
+    }
+  }, [isPicking, ttlHours])
 
   /** Vào phòng tập. Từ tạo nhanh, nhập ảnh thì thay màn đó (Back về màn chọn); từ người quen thì Back về danh sách. */
   function openRehearsal(state: RehearsalState, context?: ChatMessage[]) {
@@ -337,6 +362,7 @@ function App() {
                 onImport={() => open({ name: 'import' })}
                 onPeople={() => open({ name: 'people' })}
                 onPresend={() => open({ name: 'presend' })}
+                localHistory={{ count: localHistoryCount, ttlHours, onOpen: () => setIsHistoryOpen(true) }}
               />
             }
           />
@@ -459,6 +485,7 @@ function App() {
           hasSaveError={hasSaveError}
         />
       )}
+      {isHistoryOpen && <LocalHistorySheet ttlHours={ttlHours} onClose={() => setIsHistoryOpen(false)} />}
       {isLeavingGame && (
         screen.name === 'rehearsal' ? (
           <ConfirmDialog

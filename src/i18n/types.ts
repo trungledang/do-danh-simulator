@@ -1,4 +1,4 @@
-import type { ChatLang, CommStyle, GameSettings, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, XRayKind, XRayTone } from '../../shared/contract'
+import type { ChatLang, CommStyle, GameSettings, DossierLang, PreSendImpact, RehearsalChannel, RehearsalDifficulty, RehearsalMode, RehearsalStatus, XRayKind, XRayTone } from '../../shared/contract'
 import type { ReasonCode } from '../../shared/reasonCodes'
 
 // Từ điển giao diện (v3.0 W0, blueprint §5 tầng 1). Mỗi ngôn ngữ là một object `satisfies Dictionary`,
@@ -51,5 +51,22 @@ export interface Dictionary {
     practiceGroup: string
     defaultMode: string
     localTtl: { label: string; hint: string; options: Record<GameSettings['localTtlHours'], string> }
+  }
+  /** W4 (F65): kho riêng tư trên máy (IndexedDB) */
+  privacy: {
+    /** hàng ở "Tập với người thật" và tiêu đề tấm lịch sử */
+    historyTitle: string
+    /** "{count} phiên · tự xoá sau {ttl}" */
+    historyHint: string
+    /** dòng nói thật: chỉ đọc lại, không tập tiếp được; {ttl} là hạn giữ */
+    historyNote: string
+    historyLoading: string
+    historyEmpty: string
+    historyError: string
+    historyBack: string
+    /** "{turns} lượt" */
+    historyTurns: string
+    historyStatuses: Record<RehearsalStatus, string>
+    transcriptLabel: string
   }
 }

@@ -84,4 +84,20 @@ export const vi = {
     blocked: 'Bạn không thể nhắn tin cho người này',
     seeResult: 'Xem kết quả',
   },
+  settings: {
+    theme: { label: 'Sáng / tối', options: { light: 'Sáng', dark: 'Tối', system: 'Theo máy' } },
+    chatStyle: { label: 'Kiểu khung chat', options: { warm: 'Ấm áp', zalo: 'Gọn kiểu Zalo' } },
+    uiLang: {
+      label: 'Ngôn ngữ giao diện',
+      hint: 'Nhãn chấm điểm và phòng tập đổi ngay, các màn còn lại đang được dịch dần.',
+      options: { vi: 'Tiếng Việt', en: 'English' },
+    },
+    practiceGroup: 'Phòng tập',
+    defaultMode: 'Cách tập mặc định',
+    localTtl: {
+      label: 'Tự xoá lịch sử tập trên máy sau',
+      hint: 'Phiên không lưu vào tài khoản được giữ trong trình duyệt này để đọc lại, quá hạn thì tự xoá.',
+      options: { 1: '1 giờ', 24: '24 giờ', 168: '7 ngày' },
+    },
+  },
 } as const satisfies Dictionary

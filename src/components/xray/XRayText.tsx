@@ -3,6 +3,7 @@ import type { XRayHighlight } from '../../../shared/contract'
 import { practiceText } from '../../i18n'
 import { segmentXRay, XRAY_STYLE } from '../../lib/xray'
 import Sheet from '../Sheet'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   /** văn bản đã trim, đúng chuỗi mà vị trí trong `highlights` tính trên đó */
@@ -16,7 +17,8 @@ interface Props {
  * Không có mục nào thì là chữ thường.
  */
 export default function XRayText({ text, highlights, className = '' }: Props) {
-  const dict = practiceText()
+  const uiLang = useUiLang()
+  const dict = practiceText(uiLang)
   const [selected, setSelected] = useState<XRayHighlight | null>(null)
   const segments = segmentXRay(text, highlights)
 
@@ -53,7 +55,8 @@ export default function XRayText({ text, highlights, className = '' }: Props) {
 }
 
 function XRayDetail({ highlight, sentence, onClose }: { highlight: XRayHighlight; sentence: string; onClose: () => void }) {
-  const dict = practiceText()
+  const uiLang = useUiLang()
+  const dict = practiceText(uiLang)
   const style = XRAY_STYLE[highlight.tone]
   return (
     <Sheet title="Soi câu này" onClose={onClose}>

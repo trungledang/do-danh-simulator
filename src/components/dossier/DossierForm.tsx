@@ -6,6 +6,7 @@ import ChoiceGroup from '../settings/ChoiceGroup'
 import Switch from '../settings/Switch'
 import CountedField from './CountedField'
 import ListField from './ListField'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   value: DossierInput
@@ -22,7 +23,8 @@ const AVATAR_IDEAS = ['🙂', '👩', '👨', '👵', '👴', '🧑‍💼', '�
 
 /** Đủ các trường của DossierInput, giới hạn theo DOSSIER_LIMITS. Dùng chung cho tạo, sửa và xem lại bản nháp. */
 export default function DossierForm({ value, onChange, hasHiddenWish = false, errors = {} }: Props) {
-  const text = practiceText()
+  const uiLang = useUiLang()
+  const text = practiceText(uiLang)
   const ageId = useId()
   const [isClearingWish, setIsClearingWish] = useState(false)
   const set = <K extends keyof DossierInput>(key: K, v: DossierInput[K]) => onChange({ ...value, [key]: v })

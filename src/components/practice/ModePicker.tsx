@@ -1,6 +1,7 @@
 import type { RehearsalMode } from '../../../shared/contract'
 import { practiceText } from '../../i18n'
 import ChoiceGroup from '../settings/ChoiceGroup'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   value: RehearsalMode
@@ -9,7 +10,8 @@ interface Props {
 
 /** Thử thách (có kiên nhẫn) hay Tự do (không giới hạn lượt), kèm một dòng giải thích. */
 export default function ModePicker({ value, onChange }: Props) {
-  const text = practiceText()
+  const uiLang = useUiLang()
+  const text = practiceText(uiLang)
   return (
     <div className="flex flex-col gap-1">
       <ChoiceGroup

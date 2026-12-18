@@ -28,6 +28,7 @@ import SafetyPanel from '../SafetyPanel'
 import BranchDiffSheet from './BranchDiffSheet'
 import EmailCard from './EmailCard'
 import EmailComposer from './EmailComposer'
+import { useUiLang } from '../../lib/uiLang'
 
 /** Lúc mở màn: trạng thái phiên, câu mở đầu và các lượt đã có (mở lại phiên có lưu). */
 export interface RehearsalStart {
@@ -75,7 +76,8 @@ function friendlyError(err: unknown): string {
 }
 
 export default function RehearsalScreen({ start, context = [], onBack, onUnsavedChange, settingsButton, pacing = REAL_PACING }: Props) {
-  const text = practiceText()
+  const uiLang = useUiLang()
+  const text = practiceText(uiLang)
   const [session, setSession] = useState<RehearsalState>(start.state)
   const [opening, setOpening] = useState(start.opening)
   const [turns, setTurns] = useState<TurnView[]>(() => (start.turns ?? []).map(fullView))
@@ -114,7 +116,7 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
   const busy = phase !== 'idle'
   const isOver = session.status !== 'playing'
   const isPaused = safety !== null
-  const langs = { uiLang: 'vi', chatLang: session.chatLang } as const
+  const langs = { uiLang, chatLang: session.chatLang } as const
   const mood = EMOTIONS[session.emotion]
   const message = input.trim()
   const canSend = !busy && !isPaused && !isOver && message.length > 0 && message.length <= maxLength

@@ -5,6 +5,7 @@ import { PRIMARY_BUTTON } from '../../lib/buttonStyles'
 import { displayReasons, reasonTone, type ReasonTone } from '../../lib/reasons'
 import type { BranchComparison, BranchSide } from '../../lib/rehearsalTree'
 import Sheet from '../Sheet'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   partnerName: string
@@ -24,7 +25,8 @@ const CHIP: Record<ReasonTone, string> = {
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 function Side({ title, side, partnerName, chatLang }: { title: string; side: BranchSide; partnerName: string; chatLang: ChatLang }) {
-  const reasons = displayReasons({ reasonCodes: side.reasonCodes }, { uiLang: 'vi', chatLang }) ?? []
+  const uiLang = useUiLang()
+  const reasons = displayReasons({ reasonCodes: side.reasonCodes }, { uiLang, chatLang }) ?? []
   return (
     <section aria-label={title} className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
       <div className="flex items-center justify-between gap-2">

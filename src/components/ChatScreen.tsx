@@ -16,6 +16,7 @@ import HintPanel from './HintPanel'
 import ForgivenessBar from './ForgivenessBar'
 import SafetyPanel from './SafetyPanel'
 import Tutorial, { type TutorialStep } from './Tutorial'
+import { useUiLang } from '../lib/uiLang'
 
 export interface GameResult {
   status: Exclude<GameStatus, 'playing'>
@@ -61,8 +62,9 @@ function effectOf({ status, delta }: TurnResponse): Effect {
 }
 
 export default function ChatScreen({ scenario, game, onFinish, onBack, onSend, onTutorialDone, settingsButton, pacing = REAL_PACING }: Props) {
-  // Giao diện v3.0 W0 vẫn tiếng Việt; chọn uiLang ở W4. chatLang theo kịch bản.
-  const langs = { uiLang: 'vi', chatLang: scenario.chatLang ?? 'vi' } as const
+  // Nhãn lý do theo ngôn ngữ giao diện trong cài đặt (W4), chatLang theo kịch bản.
+  const uiLang = useUiLang()
+  const langs = { uiLang, chatLang: scenario.chatLang ?? 'vi' } as const
   const [lines, setLines] = useState<SavedMessage[]>(() =>
     game?.history.map((m) => (m.role === 'partner' ? { ...m, reasons: displayReasons(m, langs) } : m)) ?? [
       { role: 'partner', text: scenario.opening },

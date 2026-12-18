@@ -10,6 +10,7 @@ import ScreenHeader from '../ScreenHeader'
 import ChannelPicker from '../practice/ChannelPicker'
 import ModePicker from '../practice/ModePicker'
 import DossierEditorSheet from './DossierEditorSheet'
+import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
   onBack: () => void
@@ -17,18 +18,21 @@ interface Props {
   onStarted: (state: RehearsalState) => void
   /** 401: phiên đăng nhập đã hết */
   onSessionExpired: () => void
+  /** W4: cách tập chọn sẵn, lấy từ cài đặt "Cách tập mặc định" */
+  defaultMode?: RehearsalMode
 }
 
 type ListState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; dossiers: Dossier[] }
 type Editing = { kind: 'new' } | { kind: 'edit'; dossier: Dossier }
 
 /** "Người quen của bạn": hồ sơ đã lưu (chỉ khi đăng nhập), sửa trong Sheet, tập với từng người. */
-export default function PeopleScreen({ onBack, onStarted, onSessionExpired }: Props) {
-  const text = practiceText()
+export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defaultMode = 'ranked' }: Props) {
+  const uiLang = useUiLang()
+  const text = practiceText(uiLang)
   const [list, setList] = useState<ListState>({ kind: 'loading' })
   const [editing, setEditing] = useState<Editing | null>(null)
   const [toDelete, setToDelete] = useState<Dossier | null>(null)
-  const [mode, setMode] = useState<RehearsalMode>('ranked')
+  const [mode, setMode] = useState<RehearsalMode>(defaultMode)
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [startingId, setStartingId] = useState<string | null>(null)
   const [alert, setAlert] = useState('')

@@ -24,6 +24,7 @@ import { forgetGuest, hasChosenGuest, rememberGuest } from './lib/guestChoice'
 import { canGoBack, parsePath, setAddress, type AuthMode, type Route } from './lib/routes'
 import { FAST_PACING, REAL_PACING } from './lib/pacing'
 import { readLocal, removeLocal, writeLocal } from './lib/localStore'
+import { UiLangContext } from './lib/uiLang'
 import { useSettings } from './lib/useSettings'
 import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
 import { turnsFromTree } from './lib/rehearsalTree'
@@ -241,7 +242,7 @@ function App() {
     isStartingEmail.current = true
     setAlert('')
     try {
-      const state = await startRehearsal({ scenarioId: scenario.id, difficulty: scenario.difficulty, mode: 'ranked', channel: 'email' })
+      const state = await startRehearsal({ scenarioId: scenario.id, difficulty: scenario.difficulty, mode: settings.defaultMode, channel: 'email' })
       openRehearsal(state)
     } catch (err) {
       if (hasStatus(err, 401)) handleSessionExpired()
@@ -384,6 +385,7 @@ function App() {
             onBack={() => goBack({ name: 'pick' })}
             onStarted={(state) => openRehearsal(state)}
             onSessionExpired={handleSessionExpired}
+            defaultMode={settings.defaultMode}
           />
         )
       case 'import':
@@ -393,6 +395,7 @@ function App() {
             onBack={() => goBack({ name: 'pick' })}
             onStarted={openRehearsal}
             onSessionExpired={handleSessionExpired}
+            defaultMode={settings.defaultMode}
           />
         )
       case 'presend':
@@ -400,7 +403,12 @@ function App() {
       case 'people':
         return (
           user && (
-            <PeopleScreen onBack={() => goBack({ name: 'pick' })} onStarted={(state) => openRehearsal(state)} onSessionExpired={handleSessionExpired} />
+            <PeopleScreen
+              onBack={() => goBack({ name: 'pick' })}
+              onStarted={(state) => openRehearsal(state)}
+              onSessionExpired={handleSessionExpired}
+              defaultMode={settings.defaultMode}
+            />
           )
         )
       case 'rehearsal':
@@ -428,8 +436,9 @@ function App() {
     }
   }
 
+  // W4: ngôn ngữ giao diện trong cài đặt tới mọi component qua useUiLang()
   return (
-    <>
+    <UiLangContext value={settings.uiLang}>
       {renderScreen()}
       {alert && (
         <p
@@ -481,7 +490,7 @@ function App() {
           onCancel={() => setScenarioToConfirm(null)}
         />
       )}
-    </>
+    </UiLangContext>
   )
 }
 

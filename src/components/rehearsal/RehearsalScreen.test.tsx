@@ -5,10 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse } from '../../../shared/contract'
 import { ApiRequestError } from '../../lib/apiError'
 import { privacyVault } from '../../lib/privacyVault'
+import { getAutopsy } from '../../lib/labApi'
 import { forkRehearsal, getRehearsalTree, postRehearsalTurn } from '../../lib/rehearsalApi'
 import RehearsalScreen from './RehearsalScreen'
 
 vi.mock('../../lib/rehearsalApi', () => ({ postRehearsalTurn: vi.fn(), forkRehearsal: vi.fn(), getRehearsalTree: vi.fn() }))
+vi.mock('../../lib/labApi', () => ({ getAutopsy: vi.fn(), createNote: vi.fn() }))
+const autopsyMock = vi.mocked(getAutopsy)
 const turnMock = vi.mocked(postRehearsalTurn)
 const forkMock = vi.mocked(forkRehearsal)
 const treeMock = vi.mocked(getRehearsalTree)
@@ -69,6 +72,7 @@ beforeEach(async () => {
   turnMock.mockReset()
   forkMock.mockReset()
   treeMock.mockReset()
+  autopsyMock.mockReset()
 })
 
 describe('RehearsalScreen', () => {
@@ -397,6 +401,70 @@ describe('RehearsalScreen', () => {
       )
       expect(screen.getByRole('button', { name: /^Đỏ, đổ lỗi/ })).toBeInTheDocument()
       expect(screen.getByRole('article', { name: 'Thư của Lan: Re: Em xin lỗi chuyện tối qua' })).toBeInTheDocument()
+    })
+  })
+
+  describe('phân tích sau trận (W4)', () => {
+    const autopsy = {
+      turns: [
+        { index: 0, text: 'thôi mà', verdict: 'bad' as const, principle: 'gottman' as const, why: '[mock] coi nhẹ', rewrite: '[mock] Viết lại: xin lỗi em', reasonCodes: ['MINIMIZE' as const] },
+      ],
+      keyLesson: '[mock] Bài học chính',
+      isPartial: false,
+    }
+    const openTools = () => userEvent.click(screen.getByRole('button', { name: 'Công cụ tập' }))
+
+    it('chưa nhắn câu nào thì công cụ phân tích bị khoá và nói rõ vì sao', async () => {
+      setup()
+      await openTools()
+      const tools = screen.getByRole('dialog', { name: 'Công cụ tập' })
+      expect(within(tools).getByRole('button', { name: /Phân tích từng câu/ })).toBeDisabled()
+      expect(tools).toHaveTextContent('Nhắn ít nhất một câu rồi mới phân tích được')
+    })
+
+    it('phiên không lưu: gửi các tin của nhánh đang hiện kèm mã lý do và delta, bỏ câu của nhánh cũ', async () => {
+      turnMock.mockResolvedValueOnce(bad()).mockResolvedValueOnce(reply({ token: 't2', turnIndex: 2 })).mockResolvedValueOnce(reply({ token: 't3', turnIndex: 2, delta: 25 }))
+      autopsyMock.mockResolvedValue(autopsy)
+      setup()
+      await say('thôi mà')
+      await screen.findByText('[mock] Nói vậy mà nghe được à?')
+      await say('Mình xin lỗi')
+      await screen.findByText('[mock] Nói tiếp đi...')
+      await userEvent.click(screen.getByRole('button', { name: 'Thử câu khác thay cho: Mình xin lỗi' }))
+      const input = screen.getByRole('textbox', { name: /tin nhắn/i })
+      await userEvent.clear(input)
+      await say('Mình xin lỗi vì trả lời muộn')
+      await screen.findByText('[mock] Nói tiếp đi...')
+
+      await openTools()
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Công cụ tập' })).getByRole('button', { name: /Phân tích từng câu/ }))
+      const sheet = await screen.findByRole('dialog', { name: 'Phân tích sau trận' })
+      expect(autopsyMock).toHaveBeenCalledWith({
+        turns: [
+          { text: 'thôi mà', reasonCodes: ['MINIMIZE'], delta: -5 },
+          { text: 'Mình xin lỗi vì trả lời muộn', reasonCodes: ['RESPONSIBILITY_HIGH'], delta: 25 },
+        ],
+        partnerName: 'Lan',
+        goalType: 'apology',
+        chatLang: 'vi',
+        channel: 'chat',
+      })
+      expect(await within(sheet).findByText('[mock] Bài học chính')).toBeInTheDocument()
+      expect(within(sheet).getByText('[mock] Viết lại: xin lỗi em')).toBeInTheDocument()
+      expect(within(sheet).queryByRole('button', { name: /Lưu vào sổ tay/ })).not.toBeInTheDocument() // khách
+    })
+
+    it('hết phiên có lưu: nút chính "Xem phân tích từng câu" gửi sessionId, người đã đăng nhập lưu được', async () => {
+      const saved: RehearsalState = { ...guest, token: undefined, memory: undefined, sessionId: 's1', isEphemeral: false, dossierId: 'd1' }
+      turnMock.mockResolvedValue(bad({ sessionId: 's1', token: undefined, memory: undefined, dossierId: 'd1', status: 'lost', patience: 0 }))
+      autopsyMock.mockResolvedValue(autopsy)
+      render(<RehearsalScreen start={{ state: saved, opening: 'Có gì thì nói đi.' }} onBack={() => {}} pacing={fast} isLoggedIn />)
+      await say('thôi mà')
+      await screen.findByRole('heading', { name: /lần này lan chưa nguôi/i })
+      await userEvent.click(screen.getByRole('button', { name: 'Xem phân tích từng câu' }))
+      expect(autopsyMock).toHaveBeenCalledWith({ sessionId: 's1', partnerName: 'Lan', goalType: 'apology', chatLang: 'vi', channel: 'chat' })
+      const sheet = await screen.findByRole('dialog', { name: 'Phân tích sau trận' })
+      expect(await within(sheet).findByRole('button', { name: 'Lưu vào sổ tay: câu 1' })).toBeInTheDocument()
     })
   })
 })

@@ -67,7 +67,7 @@ export const labVi = {
     principle: 'Cơ chế',
     why: 'Vì sao',
     rewrite: 'Thử nói thế này',
-    saveAria: 'Lưu câu viết lại số {n} vào sổ tay',
+    saveAria: 'Lưu vào sổ tay: câu {n}',
     empty: 'Chưa có câu nào để phân tích.',
   },
   notebook: {

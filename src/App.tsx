@@ -488,6 +488,8 @@ function App() {
             pacing={settings.replyPace === 'fast' ? FAST_PACING : REAL_PACING}
             onUnsavedChange={handleRehearsalUnsaved}
             onBack={() => (hasUnsavedGame.current ? setIsLeavingGame(true) : leaveGame())}
+            isLoggedIn={user !== null}
+            uiLang={settings.uiLang}
           />
         )
       case 'result':

@@ -37,7 +37,7 @@ export default function ChatBubble(props: Props) {
         {props.typing ? (
           <div
             role="status"
-            className="rounded-bubble rounded-bl-bubble-tail bg-card px-4 py-3 text-sm text-ink-muted shadow-card"
+            className="rounded-bubble rounded-bl-bubble-tail bg-card px-bubble-x py-bubble-y text-sm text-ink-muted shadow-card"
           >
             {props.partnerName} đang gõ…
             <span aria-hidden="true" className="ml-2 tracking-widest motion-safe:animate-pulse">
@@ -45,7 +45,8 @@ export default function ChatBubble(props: Props) {
             </span>
           </div>
         ) : isUser ? (
-          <p className="rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-3 text-base whitespace-pre-wrap text-on-primary shadow-card">
+          // Màu và độ gọn theo kiểu chat trong cài đặt (warm/zalo): token bubble-user, spacing-bubble-* ở src/index.css
+          <p className="rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-bubble-y text-base whitespace-pre-wrap text-on-bubble-user shadow-card">
             {props.text}
           </p>
         ) : (
@@ -54,7 +55,7 @@ export default function ChatBubble(props: Props) {
             {partnerBubbles(props.text).map((line, i, all) => (
               <p
                 key={i}
-                className={`rounded-bubble bg-card px-4 py-3 text-base text-ink shadow-card motion-safe:animate-message-in ${
+                className={`rounded-bubble bg-card px-bubble-x py-bubble-y text-base text-ink shadow-card motion-safe:animate-message-in ${
                   i === all.length - 1 ? 'rounded-bl-bubble-tail' : ''
                 }`}
               >

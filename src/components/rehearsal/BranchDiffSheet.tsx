@@ -35,7 +35,7 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
           {signed(side.delta)} điểm
         </span>
       </div>
-      <p className="self-end rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-2 text-base whitespace-pre-wrap text-on-primary">
+      <p className="self-end rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-2 text-base whitespace-pre-wrap text-on-bubble-user">
         <span className="sr-only">Bạn: </span>
         {side.message}
       </p>

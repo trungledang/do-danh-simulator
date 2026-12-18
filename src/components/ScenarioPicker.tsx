@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
 import type { Difficulty, RehearsalChannel } from "../../shared/contract";
 import { DIFFICULTY } from "../../shared/game";
@@ -55,19 +55,31 @@ export default function ScenarioPicker({
   const effective = (sc: Scenario): Difficulty =>
     level ?? sc.difficulty ?? "medium";
 
-  const load = useCallback(() => {
-    setState({ kind: "loading" });
+  // Mỗi lần bấm "Thử lại" là một lượt tải mới. Trạng thái "đang tải" đặt ngay trong lúc bấm,
+  // effect chỉ gọi server và ghi kết quả khi server trả lời (không setState đồng bộ trong effect).
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let isStale = false;
     getScenarios()
-      .then((scenarios) => setState({ kind: "ready", scenarios }))
-      .catch((e: unknown) =>
-        setState({
-          kind: "error",
-          message: e instanceof Error ? e.message : String(e),
-        }),
-      );
-  }, []);
+      .then((scenarios) => {
+        if (!isStale) setState({ kind: "ready", scenarios });
+      })
+      .catch((e: unknown) => {
+        if (!isStale)
+          setState({
+            kind: "error",
+            message: e instanceof Error ? e.message : String(e),
+          });
+      });
+    return () => {
+      isStale = true;
+    };
+  }, [attempt]);
 
-  useEffect(load, [load]);
+  function retry() {
+    setState({ kind: "loading" });
+    setAttempt((n) => n + 1);
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-6 px-4 py-6">
@@ -140,7 +152,7 @@ export default function ScenarioPicker({
             </p>
             <button
               type="button"
-              onClick={load}
+              onClick={retry}
               className={PRIMARY_BUTTON}
             >
               Thử lại

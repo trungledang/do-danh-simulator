@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { buildReasonCodes, computeDelta, getStatus, NO_SIGNALS, type Signals } from './game'
 import {
   NO_APOLOGY_SIGNALS,
+  EMAIL_PATIENCE,
+  EMAIL_SCORING,
   NO_DIFFICULT_TALK_SIGNALS,
   PATIENCE,
   REASON_DIFFICULTY,
@@ -199,5 +201,67 @@ describe('kẹp delta', () => {
     const out = resolveTurn(apology({ ...NO_SIGNALS }, { score: 100 }))
     expect(out.score).toBeLessThanOrEqual(100)
     expect(Number.isFinite(out.delta)).toBe(true)
+  })
+})
+
+describe('kênh email (W3, F56)', () => {
+  const PERFECT = { responsibility: 2, empathy: 2, repair: 2, respect: 1 } as const
+  const email = (s: Partial<ApologySignals>, rest: Partial<TurnInput> = {}) =>
+    apology(s, { channel: 'email', mode: 'ranked', patience: EMAIL_PATIENCE.start, ...rest })
+
+  it('ca 19: thư xin lỗi hoàn hảo có tiêu đề rõ ở mức vừa: thư 1 lên 75, thư 2 thắng', () => {
+    const first = resolveTurn(email(PERFECT, { codeChecks: { subject: 'clear' } }))
+    expect(first).toMatchObject({ delta: 45, score: 75, status: 'playing', patience: 2 })
+    expect(first.reasonCodes).toEqual(['RESPONSIBILITY_HIGH', 'EMPATHY_HIGH', 'REPAIR_HIGH', 'RESPECT_HIGH', 'EMAIL_SUBJECT_CLEAR'])
+    const second = resolveTurn(email(PERFECT, { score: first.score, turnsUsed: 1, patience: first.patience, codeChecks: { subject: 'clear' } }))
+    expect(second.score).toBe(100)
+    expect(second.status).toBe('won')
+  })
+
+  it('cùng tín hiệu, chat vẫn kẹp ±30 và không cộng điểm tiêu đề', () => {
+    const chat = resolveTurn(apology(PERFECT))
+    expect(chat.delta).toBe(Math.round(24 * 0.8))
+    expect(chat.reasonCodes).not.toContain('EMAIL_SUBJECT_CLEAR')
+  })
+
+  it('phần cộng ×2.5, phần trừ ×1.5, trần mỗi thư 45', () => {
+    // nhận lỗi cụ thể (8) ở điểm 50 (tiếp nhận 0.8): chat 6, email 16
+    expect(resolveTurn(apology({ responsibility: 2 }, { score: 50 })).delta).toBe(6)
+    expect(resolveTurn(email({ responsibility: 2 }, { score: 50 })).delta).toBe(Math.round(8 * 0.8 * EMAIL_SCORING.gain))
+    // coi nhẹ (-10): chat -10, email -15
+    expect(resolveTurn(email({ minimize: true }, { score: 50 })).delta).toBe(-10 * EMAIL_SCORING.pain)
+    const huge = resolveTurn(email({ ...PERFECT, secretWish: true }, { score: 80 }))
+    expect(huge.delta).toBe(EMAIL_SCORING.maxDelta)
+  })
+
+  it('tiêu đề rõ +2 (EMAIL_SUBJECT_CLEAR), thiếu −3 (EMAIL_NO_SUBJECT), mã đứng đúng nhóm tốt/xấu', () => {
+    const base = resolveTurn(email({ responsibility: 1 }, { score: 50 })).delta
+    const clear = resolveTurn(email({ responsibility: 1 }, { score: 50, codeChecks: { subject: 'clear' } }))
+    const missing = resolveTurn(email({ responsibility: 1, excuse: true }, { score: 50, codeChecks: { subject: 'missing' } }))
+    expect(clear.delta).toBe(base + EMAIL_SCORING.subjectClear)
+    expect(clear.reasonCodes).toEqual(['EMAIL_SUBJECT_CLEAR', 'RESPONSIBILITY_PARTIAL'])
+    expect(missing.reasonCodes).toEqual(['RESPONSIBILITY_PARTIAL', 'EXCUSE', 'EMAIL_NO_SUBJECT'])
+    const noSubject = resolveTurn(email({}, { score: 50, codeChecks: { subject: 'missing' } }))
+    expect(noSubject.delta).toBe(EMAIL_SCORING.subjectMissing)
+  })
+
+  it('ranked: mỗi thư trừ 1 kiên nhẫn, thư hay không được gia hạn, hết 3 thư thì thua', () => {
+    const strong = resolveTurn(email(PERFECT, { score: 40 }))
+    expect(strong.delta).toBeGreaterThanOrEqual(PATIENCE.strongTurnDelta)
+    expect(strong.patience).toBe(EMAIL_PATIENCE.start - 1)
+    expect(resolveTurn(email({ contempt: true, trigger: true }, { score: 90 })).patience).toBe(0)
+    const third = resolveTurn(email({ responsibility: 1 }, { score: 40, patience: 1, turnsUsed: 2 }))
+    expect(third).toMatchObject({ patience: 0, status: 'lost' })
+  })
+
+  it('email Tự do: không có kiên nhẫn', () => {
+    expect(resolveTurn(email({ responsibility: 1 }, { mode: 'unlimited', patience: null })).patience).toBeNull()
+  })
+
+  it('rubric nói chuyện khó cũng nhân theo kênh email', () => {
+    const chat = resolveTurn(talk({ clearBoundaryOrNeed: 2 }, { score: 50 })).delta
+    const mail = resolveTurn(talk({ clearBoundaryOrNeed: 2 }, { score: 50, channel: 'email' })).delta
+    expect(mail).toBe(Math.round(8 * 0.8 * EMAIL_SCORING.gain))
+    expect(chat).toBe(Math.round(8 * 0.8))
   })
 })

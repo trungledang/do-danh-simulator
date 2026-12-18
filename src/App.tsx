@@ -30,7 +30,7 @@ import { readLocal, removeLocal, writeLocal } from './lib/localStore'
 import { panicClear } from './lib/panicClear'
 import { privacyVault } from './lib/privacyVault'
 import { uiText } from './i18n'
-import { UiLangContext } from './lib/uiLang'
+import { getActiveUiLang, UiLangContext } from './lib/uiLang'
 import { useSettings } from './lib/useSettings'
 import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
 import { turnsFromTree } from './lib/rehearsalTree'
@@ -279,7 +279,7 @@ function App() {
 
   const handleSessionExpired = useCallback(() => {
     setUser(null)
-    open({ name: 'auth', mode: 'login', notice: 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.' })
+    open({ name: 'auth', mode: 'login', notice: uiText(getActiveUiLang()).common.sessionExpired })
   }, [])
 
   function finishTutorial() {
@@ -358,8 +358,9 @@ function App() {
     return <ResumeCard scenario={scenario} game={currentGame} onResume={resume} />
   }
 
+  const t = uiText(settings.uiLang)
   const settingsButton = (
-    <button type="button" onClick={() => setIsSettingsOpen(true)} aria-label="Cài đặt" className={ICON_BUTTON}>
+    <button type="button" onClick={() => setIsSettingsOpen(true)} aria-label={t.common.settings} className={ICON_BUTTON}>
       ⚙️
     </button>
   )
@@ -368,7 +369,7 @@ function App() {
     switch (screen.name) {
       case 'loading':
         return (
-          <div role="status" aria-label="Đang mở game" className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 py-6">
+          <div role="status" aria-label={t.game.app.loading} className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 py-6">
             <div className="mx-auto mb-4 h-16 w-64 rounded-card bg-surface-high motion-safe:animate-pulse" />
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-28 rounded-card bg-surface-high motion-safe:animate-pulse" />
@@ -567,10 +568,10 @@ function App() {
       )}
       {isConfirmingPanic && (
         <ConfirmDialog
-          title={uiText(settings.uiLang).privacy.panicTitle}
-          description={uiText(settings.uiLang).privacy.panicDescription}
-          confirmLabel={uiText(settings.uiLang).privacy.panicConfirm}
-          cancelLabel={uiText(settings.uiLang).privacy.panicCancel}
+          title={t.privacy.panicTitle}
+          description={t.privacy.panicDescription}
+          confirmLabel={t.privacy.panicConfirm}
+          cancelLabel={t.privacy.panicCancel}
           onConfirm={() => void handlePanicClear()}
           onCancel={() => setIsConfirmingPanic(false)}
         />
@@ -590,19 +591,19 @@ function App() {
       {isLeavingGame && (
         screen.name === 'rehearsal' ? (
           <ConfirmDialog
-            title="Bỏ phiên tập này?"
-            description="Phiên này không được lưu, rời màn này là mất cuộc trò chuyện."
-            confirmLabel="Bỏ phiên tập"
-            cancelLabel="Tập tiếp"
+            title={t.game.app.leaveRehearsalTitle}
+            description={t.game.app.leaveRehearsalDescription}
+            confirmLabel={t.game.app.leaveRehearsalConfirm}
+            cancelLabel={t.game.app.leaveRehearsalCancel}
             onConfirm={leaveGame}
             onCancel={() => setIsLeavingGame(false)}
           />
         ) : (
           <ConfirmDialog
-            title="Bỏ ván này?"
-            description="Bạn đang chơi với tư cách khách, rời màn này là mất ván."
-            confirmLabel="Bỏ ván"
-            cancelLabel="Chơi tiếp"
+            title={t.game.app.leaveGameTitle}
+            description={t.game.app.leaveGameDescription}
+            confirmLabel={t.game.app.leaveGameConfirm}
+            cancelLabel={t.game.app.leaveGameCancel}
             onConfirm={leaveGame}
             onCancel={() => setIsLeavingGame(false)}
           />
@@ -610,10 +611,10 @@ function App() {
       )}
       {scenarioToConfirm && (
         <ConfirmDialog
-          title="Bỏ ván đang dở?"
-          description="Ván cũ sẽ mất và không tính là thua."
-          confirmLabel="Bỏ ván cũ"
-          cancelLabel="Giữ ván cũ"
+          title={t.game.app.replaceGameTitle}
+          description={t.game.app.replaceGameDescription}
+          confirmLabel={t.game.app.replaceGameConfirm}
+          cancelLabel={t.game.app.replaceGameCancel}
           onConfirm={() => void play(scenarioToConfirm, true)}
           onCancel={() => setScenarioToConfirm(null)}
         />

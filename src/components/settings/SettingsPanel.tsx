@@ -1,8 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { GameSettings } from '../../../shared/contract'
-import { DIFFICULTY } from '../../../shared/game'
 import { DEFAULT_SETTINGS } from '../../../shared/settings'
-import { practiceText, uiText } from '../../i18n'
+import { practiceText, UI_LANG_NAMES, uiText } from '../../i18n'
 import { ICON_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { canVibrate, playEffect } from '../../lib/feedback'
 import { useUiLang } from '../../lib/uiLang'
@@ -42,7 +41,7 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
   const uiLang = useUiLang()
   const dict = uiText(uiLang)
   const text = dict.settings
-  const modes = practiceText(uiLang).modes
+  const { modes, difficulties: levels } = practiceText(uiLang)
   /** Nút chọn từ một bảng nhãn trong từ điển, theo đúng thứ tự `values` */
   const optionsOf = <T extends string | number>(values: readonly T[], labels: Record<T, string>) => values.map((value) => ({ value, label: labels[value] }))
   const close = () => ref.current?.close() // đóng kiểu này thì trình duyệt tự đưa focus về nút ⚙️
@@ -58,7 +57,7 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
       <div className="flex flex-col gap-5 px-4 pt-3 pb-6">
         <header className="flex items-center justify-between">
           <h2 id="settings-title" className="text-xl font-bold">
-            Cài đặt
+            {text.title}
           </h2>
           <div className="flex items-center gap-1">
             {/* Panic Clear ở ngay đầu bảng, không phải cuộn: từ màn tập chỉ cần ⚙️ rồi nút này */}
@@ -73,24 +72,24 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
             >
               🧹 {dict.privacy.panicButton}
             </button>
-            <button type="button" onClick={close} aria-label="Đóng cài đặt" className={ICON_BUTTON}>
+            <button type="button" onClick={close} aria-label={text.close} className={ICON_BUTTON}>
               ✕
             </button>
           </div>
         </header>
 
-        <Group title="Âm thanh">
-          <Switch label="Âm thanh hiệu ứng" isOn={settings.isSoundOn} onChange={(isSoundOn) => set({ isSoundOn })} />
+        <Group title={text.soundGroup}>
+          <Switch label={text.sound} isOn={settings.isSoundOn} onChange={(isSoundOn) => set({ isSoundOn })} />
           <label className={`flex flex-col gap-2 text-base font-semibold ${settings.isSoundOn ? 'text-ink' : 'text-ink-muted'}`}>
             <span className="flex justify-between">
-              Âm lượng <output className="text-primary">{settings.volume}%</output>
+              {text.volume} <output className="text-primary">{settings.volume}%</output>
             </span>
             <input
               type="range"
               min={0}
               max={100}
               step={5}
-              aria-label="Âm lượng"
+              aria-label={text.volume}
               value={settings.volume}
               disabled={!settings.isSoundOn}
               onChange={(e) => set({ volume: Number(e.target.value) })}
@@ -100,11 +99,11 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
             />
           </label>
           {canVibrate() && (
-            <Switch label="Rung" isOn={settings.isVibrationOn} onChange={(isVibrationOn) => set({ isVibrationOn })} />
+            <Switch label={text.vibration} isOn={settings.isVibrationOn} onChange={(isVibrationOn) => set({ isVibrationOn })} />
           )}
         </Group>
 
-        <Group title="Hiển thị">
+        <Group title={text.displayGroup}>
           <ChoiceGroup
             label={text.theme.label}
             value={settings.theme}
@@ -121,48 +120,38 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
             label={text.uiLang.label}
             hint={text.uiLang.hint}
             value={settings.uiLang}
-            options={optionsOf(['vi', 'en'] as const, text.uiLang.options)}
+            // tên ngôn ngữ viết bằng chính ngôn ngữ đó, đọc được dù đang chọn nhầm (F67)
+            options={(['vi', 'en'] as const).map((value) => ({ value, label: UI_LANG_NAMES[value], lang: value }))}
             onChange={(next) => set({ uiLang: next })}
           />
           <ChoiceGroup
-            label="Giảm chuyển động"
+            label={text.motion.label}
             value={settings.motion}
-            options={[
-              { value: 'system', label: 'Theo máy' },
-              { value: 'reduced', label: 'Luôn giảm' },
-            ]}
+            options={optionsOf(['system', 'reduced'] as const, text.motion.options)}
             onChange={(motion) => set({ motion })}
           />
           <ChoiceGroup
-            label="Cỡ chữ"
+            label={text.textSize.label}
             value={settings.textSize}
-            options={[
-              { value: 'normal', label: 'Vừa' },
-              { value: 'large', label: 'Lớn' },
-            ]}
+            options={optionsOf(['normal', 'large'] as const, text.textSize.options)}
             onChange={(textSize) => set({ textSize })}
           />
         </Group>
 
-        <Group title="Lối chơi">
+        <Group title={text.gameplayGroup}>
           <ChoiceGroup
-            label="Độ khó mặc định"
+            label={text.difficulty}
             value={settings.difficulty}
             options={[
-              { value: null, label: 'Theo nhân vật' },
-              { value: 'easy', label: DIFFICULTY.easy.label },
-              { value: 'medium', label: DIFFICULTY.medium.label },
-              { value: 'hard', label: DIFFICULTY.hard.label },
+              { value: null, label: dict.common.difficultyAuto },
+              ...(['easy', 'medium', 'hard'] as const).map((value) => ({ value, label: levels[value] })),
             ]}
             onChange={(difficulty) => set({ difficulty })}
           />
           <ChoiceGroup
-            label="Nhịp trả lời"
+            label={text.replyPace.label}
             value={settings.replyPace}
-            options={[
-              { value: 'natural', label: 'Như người thật' },
-              { value: 'fast', label: 'Nhanh' },
-            ]}
+            options={optionsOf(['natural', 'fast'] as const, text.replyPace.options)}
             onChange={(replyPace) => set({ replyPace })}
           />
           <button
@@ -173,7 +162,7 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
             }}
             className={`-ml-4 self-start ${TEXT_BUTTON}`}
           >
-            {isInGame ? 'Xem lại hướng dẫn' : 'Xem lại hướng dẫn ở ván tới'}
+            {isInGame ? text.replayTutorial : text.replayTutorialNext}
           </button>
         </Group>
 
@@ -195,14 +184,10 @@ export default function SettingsPanel({ settings, onChange, onClose, isGuest, is
 
         <footer className="flex flex-col items-center gap-1 text-center">
           <button type="button" onClick={() => onChange(DEFAULT_SETTINGS)} className={TEXT_BUTTON}>
-            Đặt lại mặc định
+            {text.reset}
           </button>
           <p role="status" className="text-sm text-ink-muted">
-            {isGuest
-              ? 'Đang lưu trên máy này. Đăng nhập để dùng ở máy khác.'
-              : hasSaveError
-                ? 'Đã đổi trên máy này, chưa lưu được lên tài khoản. Kiểm tra mạng rồi đổi lại lần nữa nhé.'
-                : 'Đang lưu vào tài khoản của bạn.'}
+            {isGuest ? text.savedOnDevice : hasSaveError ? text.saveFailed : text.savedToAccount}
           </p>
         </footer>
       </div>

@@ -424,8 +424,11 @@ describe('cài đặt W4: giao diện, kiểu chat, ngôn ngữ, cách tập m�
     render(<App />)
     await openSettings()
     await userEvent.click(dialog().getByRole('radio', { name: 'English' }))
-    expect(dialog().getByRole('group', { name: 'Light / dark' })).toBeInTheDocument()
-    expect(dialog().getByRole('radio', { name: 'Free practice' })).toBeInTheDocument()
+    // F67: đổi xong thì cả tên hộp cài đặt cũng sang tiếng Anh
+    const settings = within(screen.getByRole('dialog', { name: 'Settings' }))
+    expect(settings.getByRole('group', { name: 'Light / dark' })).toBeInTheDocument()
+    expect(settings.getByRole('radio', { name: 'Free practice' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
   })
 
   it('cách tập mặc định Tự do: tạo nhanh chọn sẵn Tự do, bắt đầu tập gửi mode unlimited', async () => {

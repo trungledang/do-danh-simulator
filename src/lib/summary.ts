@@ -1,4 +1,5 @@
 // Tổng kết ván từ reasons (issue #4): FE tự đếm, không cần backend. Không tính điểm.
+import { fill, uiText, type UiLang } from '../i18n'
 import { reasonTone, type ReasonTone } from './reasons'
 
 export function topReason(reasons: string[], tone: ReasonTone): { text: string; count: number } | null {
@@ -14,10 +15,11 @@ export function topReason(reasons: string[], tone: ReasonTone): { text: string; 
 
 export const guessedWish = (reasons: string[]) => reasons.some((r) => reasonTone(r) === 'wish')
 
-export function titleForTurns(turnsUsed: number): string {
-  if (turnsUsed <= 4) return 'Thánh dỗ 👑'
-  if (turnsUsed <= 7) return 'Dỗ có nghề'
-  return 'Suýt toang 😮‍💨'
+export function titleForTurns(turnsUsed: number, lang: UiLang = 'vi'): string {
+  const titles = uiText(lang).game.titles
+  if (turnsUsed <= 4) return titles.fast
+  if (turnsUsed <= 7) return titles.good
+  return titles.close
 }
 
 export function resultShareText(r: {
@@ -25,8 +27,8 @@ export function resultShareText(r: {
   partnerName: string
   turnsUsed: number
   score: number
-}): string {
-  return r.status === 'won'
-    ? `${titleForTurns(r.turnsUsed)} · Mình đã dỗ ${r.partnerName} thành công sau ${r.turnsUsed} lượt 💯 #DỗDànhSimulator`
-    : `Mình bị ${r.partnerName} block 🚫 sau ${r.turnsUsed} lượt (điểm ${r.score}/100). Ai dỗ giỏi hơn không? #DỗDànhSimulator`
+}, lang: UiLang = 'vi'): string {
+  const share = uiText(lang).game.share
+  const values = { title: titleForTurns(r.turnsUsed, lang), name: r.partnerName, turns: r.turnsUsed, score: r.score }
+  return fill(r.status === 'won' ? share.won : share.lost, values)
 }

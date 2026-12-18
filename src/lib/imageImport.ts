@@ -1,6 +1,10 @@
 import type { ImportScreenshotRequest } from '../../shared/contract'
+import { uiText } from '../i18n'
+import { getActiveUiLang } from './uiLang'
 
 // Nhập ảnh chụp đoạn chat (v3.0 W2, 7A). Ảnh gốc không bao giờ rời máy: chỉ gửi bản đã che, vẽ lại trên canvas.
+// F67: câu lỗi theo ngôn ngữ giao diện đang dùng.
+const text = () => uiText(getActiveUiLang()).practiceUi.importer
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
@@ -24,8 +28,8 @@ export interface LoadedImage {
 
 /** Câu báo lỗi nếu file không dùng được, null nếu ổn. Kiểm ở máy trước khi đọc ảnh. */
 export function checkImageFile(file: { type: string; size: number }): string | null {
-  if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) return 'Chỉ nhận ảnh PNG, JPEG hoặc WebP. Chụp màn hình rồi chọn lại nhé.'
-  if (file.size > MAX_IMAGE_BYTES) return 'Ảnh lớn hơn 5MB. Cắt bớt phần thừa hoặc chụp riêng đoạn chat cần tập rồi chọn lại nhé.'
+  if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) return text().badType
+  if (file.size > MAX_IMAGE_BYTES) return text().tooLarge
   return null
 }
 
@@ -40,7 +44,7 @@ export function loadImage(file: Blob): Promise<LoadedImage> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Không mở được ảnh này, thử chụp lại hoặc chọn ảnh khác nhé.'))
+      reject(new Error(text().cannotOpen))
     }
     img.src = url
   })
@@ -85,7 +89,7 @@ export function exportMasked(
   canvas.width = Math.max(1, Math.round(image.width * scale))
   canvas.height = Math.max(1, Math.round(image.height * scale))
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Trình duyệt này chưa che ảnh được. Bạn dán chữ đoạn chat thay cho ảnh nhé.')
+  if (!ctx) throw new Error(text().cannotMask)
   paintMasked(ctx, image, rects, scale)
 
   const attempts: [string, number | undefined][] = [[preferredType === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92], ['image/jpeg', 0.8], ['image/jpeg', 0.6]]
@@ -96,5 +100,5 @@ export function exportMasked(
     const imageBase64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
     if (base64Bytes(imageBase64) <= MAX_IMAGE_BYTES) return { imageBase64, mimeType }
   }
-  throw new Error('Ảnh sau khi che vẫn lớn hơn 5MB. Cắt bớt phần thừa rồi chọn lại nhé.')
+  throw new Error(text().stillTooLarge)
 }

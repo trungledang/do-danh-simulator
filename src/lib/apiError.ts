@@ -1,4 +1,6 @@
 import type { ApiError } from '../../shared/contract'
+import { uiText } from '../i18n'
+import { getActiveUiLang } from './uiLang'
 
 /** Lỗi server trả về, kèm mã HTTP để màn hình biết nên làm gì tiếp. */
 export class ApiRequestError extends Error {
@@ -21,4 +23,4 @@ export class ApiRequestError extends Error {
 export const hasStatus = (err: unknown, ...statuses: number[]): err is ApiRequestError =>
   err instanceof ApiRequestError && statuses.includes(err.status)
 
-export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Có lỗi xảy ra, thử lại nhé.')
+export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : uiText(getActiveUiLang()).common.genericError)

@@ -5,7 +5,8 @@ interface Props<T> {
   /** một dòng giải thích dưới tên nhóm */
   hint?: string
   value: T
-  options: { value: T; label: string }[]
+  /** `lang`: nhãn viết bằng ngôn ngữ khác giao diện (tên ngôn ngữ trong nút chọn ngôn ngữ, F67) */
+  options: { value: T; label: string; lang?: string }[]
   onChange: (value: T) => void
 }
 
@@ -31,7 +32,7 @@ export default function ChoiceGroup<T extends string | number | null>({ label, h
               onChange={() => onChange(option.value)}
               className="peer sr-only"
             />
-            <span className="grid min-h-11 place-items-center rounded-input px-3 text-center text-sm font-semibold text-ink-muted transition-colors hover:bg-primary-soft peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+            <span lang={option.lang} className="grid min-h-11 place-items-center rounded-input px-3 text-center break-words text-sm font-semibold text-ink-muted transition-colors hover:bg-primary-soft peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
               {option.label}
             </span>
           </label>

@@ -2,6 +2,7 @@
 import type { GameSettings } from '../../shared/contract'
 import { parseSettings } from '../../shared/settings'
 import { readLocal } from './localStore'
+import { applyUiLang } from './uiLang'
 
 export type ResolvedTheme = 'light' | 'dark'
 
@@ -41,9 +42,11 @@ export function readSavedSettings(): GameSettings {
   }
 }
 
-/** Gọi trong main.tsx trước lần vẽ đầu, để người chọn Tối không thấy màn sáng loé lên. */
+/** Gọi trong main.tsx trước lần vẽ đầu, để người chọn Tối không thấy màn sáng loé lên (F67: và `<html lang>` đúng ngay). */
 export function applySavedAppearance(): void {
-  applyAppearance(readSavedSettings())
+  const saved = readSavedSettings()
+  applyAppearance(saved)
+  applyUiLang(saved.uiLang)
 }
 
 /** Theo dõi đổi sáng/tối của hệ điều hành (chỉ cần khi chọn "Theo máy"). Trả về hàm huỷ. */

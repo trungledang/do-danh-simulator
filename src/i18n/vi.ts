@@ -1,4 +1,9 @@
+import { accountVi } from './account.vi'
+import { commonVi } from './common.vi'
+import { gameVi } from './game.vi'
 import { labVi } from './lab.vi'
+import { practiceUiVi } from './practiceUi.vi'
+import { rehearsalVi } from './rehearsal.vi'
 import type { Dictionary } from './types'
 
 // 15 mã đầu trùng y chữ v2 (LEGACY_REASON_TEXT_VI trong shared/game.ts): test khoá điều này.
@@ -90,8 +95,7 @@ export const vi = {
     chatStyle: { label: 'Kiểu khung chat', options: { warm: 'Ấm áp', zalo: 'Gọn kiểu Zalo' } },
     uiLang: {
       label: 'Ngôn ngữ giao diện',
-      hint: 'Nhãn chấm điểm và phòng tập đổi ngay, các màn còn lại đang được dịch dần.',
-      options: { vi: 'Tiếng Việt', en: 'English' },
+      hint: 'Đổi chữ trên nút, menu và cài đặt. Lời nhân vật đi theo ngôn ngữ của kịch bản.',
     },
     practiceGroup: 'Phòng tập',
     defaultMode: 'Cách tập mặc định',
@@ -100,6 +104,24 @@ export const vi = {
       hint: 'Phiên không lưu vào tài khoản được giữ trong trình duyệt này để đọc lại, quá hạn thì tự xoá.',
       options: { 1: '1 giờ', 24: '24 giờ', 168: '7 ngày' },
     },
+    title: 'Cài đặt',
+    close: 'Đóng cài đặt',
+    soundGroup: 'Âm thanh',
+    sound: 'Âm thanh hiệu ứng',
+    volume: 'Âm lượng',
+    vibration: 'Rung',
+    displayGroup: 'Hiển thị',
+    motion: { label: 'Giảm chuyển động', options: { system: 'Theo máy', reduced: 'Luôn giảm' } },
+    textSize: { label: 'Cỡ chữ', options: { normal: 'Vừa', large: 'Lớn' } },
+    gameplayGroup: 'Lối chơi',
+    difficulty: 'Độ khó mặc định',
+    replyPace: { label: 'Nhịp trả lời', options: { natural: 'Như người thật', fast: 'Nhanh' } },
+    replayTutorial: 'Xem lại hướng dẫn',
+    replayTutorialNext: 'Xem lại hướng dẫn ở ván tới',
+    reset: 'Đặt lại mặc định',
+    savedOnDevice: 'Đang lưu trên máy này. Đăng nhập để dùng ở máy khác.',
+    saveFailed: 'Đã đổi trên máy này, chưa lưu được lên tài khoản. Kiểm tra mạng rồi đổi lại lần nữa nhé.',
+    savedToAccount: 'Đang lưu vào tài khoản của bạn.',
   },
   privacy: {
     historyTitle: 'Lịch sử luyện tập trên máy này',
@@ -123,4 +145,9 @@ export const vi = {
     panicFailed: 'Đã xoá cài đặt trên máy nhưng chưa xoá được kho lịch sử. Thử lại, hoặc xoá dữ liệu trang trong cài đặt trình duyệt.',
   },
   lab: labVi,
+  common: commonVi,
+  game: gameVi,
+  rehearsal: rehearsalVi,
+  practiceUi: practiceUiVi,
+  account: accountVi,
 } as const satisfies Dictionary

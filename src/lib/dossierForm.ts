@@ -1,4 +1,5 @@
 import { DOSSIER_LIMITS, type Dossier, type DossierInput } from '../../shared/contract'
+import { fill, uiText, type UiLang } from '../i18n'
 
 // Hàm thuần cho form hồ sơ người quen (v3.0 W2). Server vẫn kiểm lại mọi giới hạn.
 
@@ -58,9 +59,10 @@ export function normalizeDossier(input: DossierInput): DossierInput {
 }
 
 /** Lỗi đầu tiên theo ô, null nếu ổn. */
-export function validateDossier(input: DossierInput): { field: 'name' | 'age'; message: string } | null {
-  if (input.name.trim() === '') return { field: 'name', message: 'Nhập tên hoặc cách bạn gọi người này nhé.' }
+export function validateDossier(input: DossierInput, lang: UiLang = 'vi'): { field: 'name' | 'age'; message: string } | null {
+  const text = uiText(lang).practiceUi.dossier
+  if (input.name.trim() === '') return { field: 'name', message: text.nameRequired }
   if (input.age !== null && input.age !== undefined && (!Number.isInteger(input.age) || input.age < 1 || input.age > DOSSIER_LIMITS.maxAge))
-    return { field: 'age', message: `Tuổi là số từ 1 đến ${DOSSIER_LIMITS.maxAge}, hoặc để trống.` }
+    return { field: 'age', message: fill(text.ageRange, { max: DOSSIER_LIMITS.maxAge }) }
   return null
 }

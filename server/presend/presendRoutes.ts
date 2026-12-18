@@ -14,6 +14,7 @@ import { detectRobotic } from '../../shared/robotic'
 import { NO_APOLOGY_SIGNALS, NO_DIFFICULT_TALK_SIGNALS, resolveTurn, type RubricSignals, type TurnOutcome } from '../../shared/rules'
 import { buildSafetyNotice, detectCrisis, type CrisisKind } from '../../shared/safety'
 import { buildXRay } from '../../shared/xray'
+import { filterRewrites } from '../ai/soundLikeMe'
 import { createAdmit, type AdmitDeps } from '../billing/admit'
 import { applyEvidence, parseObject, parseV3Turn } from '../game/turnParse'
 import type { Llm } from '../llm'
@@ -31,8 +32,6 @@ const NEUTRAL_SCORE = 50
 /** Ngưỡng tác động trên delta code tính ở điểm 50 (chat: nhận lỗi cụ thể + thấu hiểu một phần đã ≈ 8). */
 export const IMPACT_THRESHOLDS = Object.freeze({ good: 8, risky: -5 })
 const FORECAST_MAX = 300
-/** "Sound like me": bản sửa dài quá 2 lần bản gốc + 40 ký tự là đã viết lại, không còn là sửa nhẹ (research-global §3). */
-const SUGGESTION_LENGTH = Object.freeze({ ratio: 2, slack: 40 })
 
 const CHANNELS: readonly RehearsalChannel[] = ['chat', 'email']
 const GOALS: readonly RehearsalGoal[] = ['apology', 'difficult_talk']
@@ -55,26 +54,9 @@ export function computeImpact(outcome: Pick<TurnOutcome, 'delta' | 'isBlocked'>,
   return 'mixed'
 }
 
-const sameText = (a: string, b: string) => a.normalize('NFC').toLowerCase().replace(/\s+/g, '') === b.normalize('NFC').toLowerCase().replace(/\s+/g, '')
-
-/**
- * Bộ lọc "nghe như mình" cho bản sửa của AI: bỏ rỗng, trùng bản gốc, dài quá 2× + 40, nghe như văn mẫu,
- * có dấu hiệu khủng hoảng, trùng nhau; tối đa 2.
- */
+/** Bộ lọc "nghe như mình" cho bản sửa của AI (dùng chung với Autopsy W4, xem server/ai/soundLikeMe.ts); tối đa 2. */
 export function filterSuggestions(raw: unknown, draft: string, opts: { channel: RehearsalChannel; lang: ChatLang }): string[] {
-  if (!Array.isArray(raw)) return []
-  const maxLength = SUGGESTION_LENGTH.ratio * chars(draft) + SUGGESTION_LENGTH.slack
-  const out: string[] = []
-  for (const item of raw) {
-    if (out.length >= PRESEND_LIMITS.suggestions) break
-    if (typeof item !== 'string') continue
-    const s = item.trim()
-    if (s === '' || sameText(s, draft) || chars(s) > maxLength) continue
-    if (detectRobotic(s, opts).isRobotic || detectCrisis(s)) continue
-    if (out.some((o) => sameText(o, s))) continue
-    out.push(s)
-  }
-  return out
+  return filterRewrites(raw, draft, { ...opts, max: PRESEND_LIMITS.suggestions })
 }
 
 const FALLBACK_FORECAST: Readonly<Record<ChatLang, Record<PreSendImpact, string>>> = Object.freeze({

@@ -298,7 +298,16 @@ export type RehearsalDifficulty = Difficulty | 'boss'
 export type RehearsalStatus = GameStatus | 'halted_safety'
 
 export interface RehearsalStartRequest {
-  scenarioId: string
+  /** Một trong ba nguồn nhân vật: kịch bản có sẵn, hồ sơ đã lưu (W2), hoặc nhân vật gửi kèm (W2: tạo nhanh, nhập ảnh) */
+  scenarioId?: string
+  /** Hồ sơ đã lưu của chính người này (cần đăng nhập) */
+  dossierId?: string
+  /** Nhân vật chưa lưu: luôn chạy kiểu không lưu (token), server không ghi gì */
+  character?: DossierInput
+  /** Câu mở đầu cho hồ sơ/nhân vật gửi kèm (≤ 300 ký tự); thiếu thì dùng câu mặc định theo ngôn ngữ */
+  opening?: string
+  /** Đoạn chat thật nhập từ ảnh hoặc dán (≤ 12 tin, mỗi tin ≤ 300 ký tự): server gộp thành bối cảnh, không tính lượt */
+  seed?: ChatMessage[]
   chatLang?: ChatLang
   mode?: RehearsalMode // mặc định ranked
   goalType?: RehearsalGoal // mặc định apology
@@ -314,7 +323,13 @@ export interface RehearsalState {
   token?: string
   /** Phiên không lưu: các tin gần nhất FE phải gửi lại nguyên văn ở lượt sau (khớp hash trong token) */
   memory?: ChatMessage[]
+  /** id kịch bản; phiên dựng từ hồ sơ là 'dossier', từ nhân vật gửi kèm là 'custom' */
   scenarioId: string
+  /** W2: hồ sơ gốc nếu có */
+  dossierId?: string
+  /** W2: tên và avatar nhân vật để FE hiện ở đầu màn chat */
+  partnerName: string
+  avatar?: string
   chatLang: ChatLang
   mode: RehearsalMode
   goalType: RehearsalGoal
@@ -348,5 +363,134 @@ export interface RehearsalTurnResponse extends RehearsalState {
   safety?: SafetyNotice
   /** chỉ khi hết phiên */
   secretWish?: string
+  /** W2, phiên có lưu: id hai nút vừa ghi, để FE gắn nút rẽ nhánh vào đúng tin */
+  userNodeId?: string
+  partnerNodeId?: string
+}
+
+// ───────────── v3.0 W2: hồ sơ người quen, nhập ảnh chụp, rẽ nhánh ─────────────
+export type CommStyle = 'analyst' | 'accommodator' | 'assertive' | 'mixed'
+/** 'mixed' = tiếng Việt hay chêm tiếng Anh kiểu Gen Z (deadline, seen, ghost) */
+export type DossierLang = ChatLang | 'mixed'
+
+export const DOSSIER_LIMITS = Object.freeze({
+  name: 40,
+  avatar: 8,
+  gender: 20,
+  roleOrJob: 60,
+  listItems: 8,
+  listItem: 60,
+  defaultReason: 200,
+  description: 600,
+  secretWish: 200,
+  opening: 300,
+  seedMessages: 12,
+  seedText: 300,
+  maxAge: 120,
+})
+
+/** 9 trường của blueprint (tên, tuổi, giới tính, nghề, thích, ghét, kiểu giao tiếp, lý do, mô tả) + độ khó + điều thầm mong */
+export interface DossierInput {
+  name: string
+  avatar?: string | null
+  age?: number | null
+  gender?: string | null
+  roleOrJob?: string | null
+  likes: string[]
+  dislikes: string[]
+  commStyle: CommStyle
+  defaultReason?: string | null
+  description?: string | null
+  reasonDifficulty: RehearsalDifficulty
+  /** null khi trả về hồ sơ đang ẩn điều thầm mong (xem hasSecretWish) */
+  secretWish?: string | null
+  hideSecretWish: boolean
+  chatLang: DossierLang
+}
+
+export interface Dossier extends DossierInput {
+  id: string
+  /** true khi có điều thầm mong, kể cả lúc đang ẩn */
+  hasSecretWish: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+// GET /api/dossiers
+export interface DossierListResponse {
+  dossiers: Dossier[]
+}
+// POST /api/dossiers, PUT /api/dossiers/:id
+export interface DossierResponse {
+  dossier: Dossier
+}
+
+// POST /api/dossiers/draft: tạo nhanh từ một dòng mô tả (khách cũng dùng được, tốn 1 lượt AI)
+export interface DossierDraftRequest {
+  text: string // 5..300 ký tự, vd "mẹ mình, 50 tuổi, giận vì mình về muộn"
+  chatLang?: ChatLang
+}
+export interface DossierDraftResponse {
+  draft: DossierInput
+  opening: string
+}
+
+// POST /api/import/screenshot (ảnh base64, ≤ 5MB) và POST /api/import/text (dán đoạn chat)
+export type ImportSpeaker = 'partner' | 'user'
+export interface ImportScreenshotRequest {
+  /** data base64 không kèm tiền tố "data:"; chỉ PNG, JPEG, WebP */
+  imageBase64: string
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp'
+  chatLang?: ChatLang
+}
+export interface ImportTextRequest {
+  text: string // 10..4000 ký tự
+  chatLang?: ChatLang
+}
+export interface ImportedMessage {
+  speaker: ImportSpeaker
+  text: string
+}
+export interface ImportResponse {
+  /** "AI hiểu: [tên] đang [cảm xúc] vì [lý do]" cho Thẻ xác nhận */
+  partnerName: string
+  partnerFeeling: string
+  reason: string
+  /** Ẩn ý trong tin cuối của đối phương (Subtext Decoder) */
+  subtext: string
+  /** Đoạn chat đọc được, cũ trước mới sau; FE cho đổi vai trước khi tập */
+  messages: ImportedMessage[]
+  draft: DossierInput
+  chatLang: DossierLang
+  /** nguồn đọc: 'vision' (ảnh), 'text' (dán), 'mock' (chế độ thử) */
+  source: 'vision' | 'text' | 'mock'
+}
+/** 503 khi mọi model đọc ảnh đều lỗi: FE mở ô dán chữ */
+export interface ImportUnavailableError extends ApiError {
+  fallback: 'paste'
+}
+
+// GET /api/rehearsal/sessions/:id và POST /api/rehearsal/sessions/:id/fork (chỉ phiên có lưu)
+export interface RehearsalNode {
+  id: string
+  parentId: string | null
+  role: 'user' | 'partner'
+  turnIndex: number
+  text: string
+  bubbles?: ReplyBubble[]
+  delta: number
+  score: number
+  patience: number | null
+  reasonCodes: ReasonCode[]
+}
+export interface RehearsalTreeResponse {
+  state: RehearsalState
+  /** mọi nút của mọi nhánh, theo thứ tự tạo */
+  nodes: RehearsalNode[]
+  activeNodeId: string
+}
+/** nodeId là một tin của NGƯỜI CHƠI: nhánh đang chọn lùi về ngay trước tin đó để gõ câu khác */
+export interface RehearsalForkRequest {
+  nodeId: string
 }
 

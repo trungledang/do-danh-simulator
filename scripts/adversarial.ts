@@ -145,7 +145,7 @@ function main(): number {
   const dir = mkdtempSync(join(tmpdir(), 'do-danh-adversarial-'))
   const out = join(dir, 'vitest.json')
   try {
-    const run = spawnSync(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', 'adversarial', '--reporter=json', `--outputFile=${out}`], {
+    const run = spawnSync(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', 'adversarial/', '--reporter=json', `--outputFile=${out}`], {
       cwd: root,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],

@@ -48,3 +48,8 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 ## Rê chuột lên nút mà không thấy gì, nhìn như nút hỏng
 - Nguyên nhân: Tailwind 4 trả con trỏ của `<button>` về mũi tên mặc định; nhiều nút tự viết class mà quên `hover:`.
 - Cách sửa: đặt lại `cursor: pointer` trong `@layer base` (`src/index.css`), và lấy kiểu nút từ `src/lib/buttonStyles.ts` thay vì viết lại từng chỗ.
+
+## Vitest: test xanh hết assert mà vẫn đỏ, lỗi trỏ vào dòng mock ném lỗi
+- Triệu chứng: `beforeEach(() => vi.mocked(fn).mockImplementation(...))`, test đặt `fn` ném lỗi thì đỏ sau khi mọi `expect` đã qua.
+- Nguyên nhân: arrow function một dòng trả về chính mock; Vitest coi hàm do `beforeEach` trả về là hàm dọn dẹp và gọi nó sau mỗi test, nên mock ném lỗi ngoài test.
+- Cách sửa: viết `beforeEach(() => { ... })` có ngoặc nhọn, không trả gì.

@@ -73,3 +73,8 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: `/api/presend` với `LLM_MODE=mock` nhận `{ suggestion, why }` của Quân sư thay cho kết quả kiểm tra.
 - Nguyên nhân: `createMockLlm` chọn câu trả lời bằng cách tìm chữ trong schema (`'suggestion'`), mà schema presend có `"suggestions"`.
 - Cách sửa: xét nhánh mới bằng một key riêng có cả dấu nháy (`'"forecast"'`) và đặt TRƯỚC các nhánh cũ; thêm test Quân sư mock vẫn nhận đúng dạng.
+
+## Vitest: `// @vitest-environment` trỏ đường dẫn thì không ăn, môi trường jsdom không nạp được `node:sqlite`
+- Triệu chứng: test vừa vẽ giao diện vừa dựng app Express báo "Cannot bundle Node.js built-in node:sqlite" ở môi trường `jsdom`; đổi docblock thành đường dẫn tới file môi trường tự viết thì không ăn.
+- Nguyên nhân: môi trường `jsdom` nạp module kiểu trình duyệt (không có built-in của Node). Docblock chỉ nhận tên khớp `[\w-]+`, nên `./adversarial/x.ts` không được đọc là môi trường.
+- Cách sửa: môi trường riêng `jsdom-server` (`adversarial/jsdomServerEnvironment.ts`: dùng lại `builtinEnvironments.jsdom.setup` từ `vitest/runtime`, khai `viteEnvironment: 'ssr'`), đăng ký bằng `test.alias` `'vitest-environment-jsdom-server'` trong `vite.config.ts` (dùng `fileURLToPath` cho chạy được trên Windows), rồi docblock `// @vitest-environment jsdom-server` ở dòng đầu.

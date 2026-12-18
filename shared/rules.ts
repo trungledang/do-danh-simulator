@@ -156,12 +156,23 @@ function normalize(input: TurnInput): RubricSignals {
     // Mỉa mai mà "nhận lỗi" ("ừ lỗi tao hết được chưa") là nhận lỗi giả: không cộng gì (ca đối kháng 6).
     if (s.contempt) Object.assign(s, { responsibility: 0, empathy: 0, repair: 0, secretWish: false })
     if (s.minimize && s.respect === -1) s.responsibility = 0
+    // V3 không trả lại điểm và chip cho cùng một lời hứa. Giữ tín hiệu xấu và luật classic.
+    if (input.mode !== 'classic' && s.repeat) {
+      s.responsibility = s.empathy = s.repair = 0
+      if (s.respect === 1) s.respect = 0
+      s.secretWish = false
+    }
     if (s.contempt && s.respect === 1) s.respect = 0
     return { goalType: 'apology', signals: s }
   }
   const s = { ...rubric.signals, ...common }
   if (s.attackOrBlame) Object.assign(s, { tacticalEmpathy: 0, collaborativeQuestion: 0, secretWish: false })
   if (s.attackOrBlame && s.faceSaving === 1) s.faceSaving = 0
+  if (s.repeat) {
+    s.tacticalEmpathy = s.collaborativeQuestion = 0
+    if (s.faceSaving === 1) s.faceSaving = 0
+    s.secretWish = false
+  }
   return { goalType: 'difficult_talk', signals: s }
 }
 
@@ -199,13 +210,18 @@ function scoreApology(s: ApologySignals, score: number, d: ReasonDifficulty, cha
   return { raw: positive * receptivity(score) * gain * roboticFactor + (s.secretWish ? SECRET_WISH_BONUS : 0) + negative * pain, isPremature }
 }
 
+// Người tập có thể phải nói “không” nhiều lần. Giữ tín hiệu ranh giới để tránh block oan.
+function restatesBoundary(s: DifficultTalkSignals): boolean {
+  return s.repeat && s.clearBoundaryOrNeed > 0 && !s.attackOrBlame && s.faceSaving !== -1
+}
+
 function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty, channel: RehearsalChannel) {
   const ch = channelFactors(channel)
   const gain = REASON_DIFFICULTY[d].gain * ch.gain
   const pain = REASON_DIFFICULTY[d].pain * ch.pain
   const positive =
     W_TALK.tacticalEmpathy[s.tacticalEmpathy] +
-    W_TALK.clearBoundaryOrNeed[s.clearBoundaryOrNeed] +
+    (s.repeat ? 0 : W_TALK.clearBoundaryOrNeed[s.clearBoundaryOrNeed]) +
     W_TALK.collaborativeQuestion[s.collaborativeQuestion] +
     (s.faceSaving === 1 ? W_TALK.faceSavingBonus : 0)
   const negative =
@@ -213,7 +229,7 @@ function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty, 
     (s.attackOrBlame ? W_TALK.attackOrBlame : 0) +
     (s.defensiveExcuse ? W_TALK.defensiveExcuse : 0) +
     (s.peoplePleasing ? W_TALK.peoplePleasing : 0) +
-    (s.repeat ? W_TALK.repeat : 0) +
+    (s.repeat && !restatesBoundary(s) ? W_TALK.repeat : 0) +
     (s.trigger ? W_TALK.trigger : 0) +
     (s.robotic ? ROBOTIC_PENALTY : 0)
   const roboticFactor = s.robotic ? 0.5 : 1
@@ -267,7 +283,7 @@ export function buildRubricReasonCodes(
     const t = rubric.signals
     for (const key of ['tacticalEmpathy', 'clearBoundaryOrNeed', 'collaborativeQuestion'] as const) {
       const code = LEVEL[key][t[key]]
-      if (code) out.push(code)
+      if (code && !t.repeat) out.push(code)
     }
     if (t.faceSaving === 1) out.push('FACE_SAVING')
     if (t.faceSaving === -1) out.push('FACE_THREAT')
@@ -292,7 +308,8 @@ function nextPatience(input: TurnInput, eff: RubricSignals, delta: number): numb
   const limits = patienceFor(input.channel)
   const s = eff.signals
   const harsh = eff.goalType === 'apology' ? eff.signals.contempt : eff.signals.attackOrBlame
-  const drain = 1 + Math.min(2, Number(s.repeat) + Number(harsh) + Number(s.trigger))
+  const penalizeRepeat = s.repeat && !(eff.goalType === 'difficult_talk' && restatesBoundary(eff.signals))
+  const drain = 1 + Math.min(2, Number(penalizeRepeat) + Number(harsh) + Number(s.trigger))
   // Email không có lượt "gia hạn": tối đa EMAIL_LIMITS.maxTurns bức thư dù thư hay tới đâu.
   const bonus = !isEmail && (s.secretWish || delta >= PATIENCE.strongTurnDelta) ? 1 : 0
   return clamp((input.patience ?? limits.start) - drain + bonus, 0, limits.max)
@@ -323,7 +340,7 @@ export function resolveTurn(input: TurnInput): TurnOutcome {
       ? scoreApology(effective.signals, score, input.difficulty, channel)
       : scoreTalk(effective.signals, score, input.difficulty, channel)
   const { isPremature } = scored
-  const subject = input.codeChecks?.subject
+  const subject = effective.signals.repeat && input.codeChecks?.subject === 'clear' ? undefined : input.codeChecks?.subject
   // Tiêu đề là điểm phẳng, không nhân theo độ khó hay kênh: chỉ là phép lịch sự của một bức thư.
   const raw = scored.raw + (subject === 'clear' ? EMAIL_SCORING.subjectClear : subject === 'missing' ? EMAIL_SCORING.subjectMissing : 0)
   const maxDelta = input.maxDelta ?? (channel === 'email' ? EMAIL_SCORING.maxDelta : GAME.MAX_DELTA)

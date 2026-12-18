@@ -102,3 +102,6 @@ Hover nền nhạt từng đè nền đã chọn. Đặt cả nền và chữ �
 
 ## X-Ray bị khuất khi tự cuộn
 Cuộn xuống đáy hội thoại có thể làm mất đầu thư. Khi thư trả lời đến, cuộn theo đầu thư vừa soi và chừa khoảng cách với thanh điểm.
+
+## Lặp lời xin lỗi vẫn tăng điểm
+Phạt lặp bằng một số cố định vẫn cho phép cộng lại lời hứa và điều thầm mong. Trong phòng tập, chặn phần thưởng trùng trước khi tính điểm, bao gồm tiêu đề email. Nhắc lại giới hạn lịch sự chỉ tiêu một lượt.

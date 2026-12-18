@@ -78,6 +78,10 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F66 | Màn phòng thí nghiệm: Sheet phân tích sau trận, thẻ chiêu 30 giây, sổ tay | ✅ | W4 |
 | F67 | Nút đổi ngôn ngữ giao diện VI/EN | ✅ | W4 |
 
+### V3 · Tập theo mục tiêu
+
+- [x] F43 Chặn thưởng lặp trên hai kênh, bảo vệ lời nhắc giới hạn lịch sự.
+
 ### V3 · Live và giao diện (2026-12-19)
 
 - [x] F45 Thử tiếp khi output hỏng, giữ ưu tiên an toàn.

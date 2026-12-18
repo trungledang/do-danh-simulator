@@ -46,7 +46,7 @@ export default function AvatarPicker({ value, onChange }: Props) {
             </span>
             <span
               aria-hidden="true"
-              className="absolute -right-1 -bottom-1 hidden size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-card peer-checked:grid"
+              className="absolute -right-1 -bottom-1 hidden size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-on-primary peer-checked:grid"
             >
               ✓
             </span>

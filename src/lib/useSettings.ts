@@ -1,25 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GameSettings, Me } from '../../shared/contract'
-import { parseSettings } from '../../shared/settings'
 import { getSettings, saveSettings } from './api'
 import { configureFeedback } from './feedback'
-import { readLocal, writeLocal } from './localStore'
+import { writeLocal } from './localStore'
+import { applyAppearance, readSavedSettings, SETTINGS_KEY, watchSystemTheme } from './theme'
 
-const KEY = 'do-danh:settings'
 const SAVE_DELAY_MS = 400 // kéo thanh âm lượng không gọi server mỗi nấc
 
-function readSettings(): GameSettings {
-  try {
-    return parseSettings(JSON.parse(readLocal(KEY) ?? 'null'))
-  } catch {
-    return parseSettings(null)
-  }
-}
-
-/** Cỡ chữ và chuyển động đặt ở <html>, phần còn lại do src/index.css lo. */
-function applyDisplay({ textSize, motion }: GameSettings): void {
-  document.documentElement.dataset.textSize = textSize
-  document.documentElement.dataset.motion = motion
+/** Cỡ chữ, chuyển động, sáng/tối và kiểu chat đặt ở <html>, phần còn lại do src/index.css lo. */
+function applyDisplay(settings: GameSettings): void {
+  document.documentElement.dataset.textSize = settings.textSize
+  document.documentElement.dataset.motion = settings.motion
+  applyAppearance(settings)
 }
 
 export const isMotionReduced = () =>
@@ -31,7 +23,7 @@ export const isMotionReduced = () =>
  * tài khoản có sẵn cài đặt thì dùng bản đó, chưa có thì lấy bản trên máy (PRD US9).
  */
 export function useSettings(user: Me | null) {
-  const [settings, setSettings] = useState(readSettings)
+  const [settings, setSettings] = useState(readSavedSettings)
   const [hasSaveError, setHasSaveError] = useState(false)
   const latest = useRef(settings)
   const editCount = useRef(0)
@@ -43,10 +35,17 @@ export function useSettings(user: Me | null) {
     configureFeedback(settings)
   }, [settings])
 
+  // "Theo máy": hệ điều hành đổi sáng/tối giữa chừng thì đổi theo ngay.
+  const { theme, chatStyle } = settings
+  useEffect(() => {
+    if (theme !== 'system') return
+    return watchSystemTheme(() => applyAppearance({ theme, chatStyle }))
+  }, [theme, chatStyle])
+
   function keep(next: GameSettings) {
     latest.current = next
     setSettings(next)
-    writeLocal(KEY, JSON.stringify(next))
+    writeLocal(SETTINGS_KEY, JSON.stringify(next))
   }
 
   useEffect(() => {

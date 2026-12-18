@@ -23,7 +23,7 @@ export default function ChoiceGroup<T extends string | null>({ label, value, opt
               onChange={() => onChange(option.value)}
               className="peer sr-only"
             />
-            <span className="grid min-h-11 place-items-center rounded-input px-3 text-center text-sm font-semibold text-ink-muted transition-colors hover:bg-primary-soft peer-checked:bg-primary peer-checked:text-card peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+            <span className="grid min-h-11 place-items-center rounded-input px-3 text-center text-sm font-semibold text-ink-muted transition-colors hover:bg-primary-soft peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
               {option.label}
             </span>
           </label>

@@ -35,7 +35,7 @@ export default function ForgivenessBar({ turnsUsed, score, emotion, delta, delta
             <span
               key={deltaKey}
               aria-live="polite"
-              className={`self-center rounded-chip px-3 py-0.5 text-sm font-bold text-card motion-safe:animate-delta-float ${
+              className={`self-center rounded-chip px-3 py-0.5 text-sm font-bold text-on-primary motion-safe:animate-delta-float ${
                 delta >= 0 ? 'bg-emotion-happy' : 'bg-emotion-furious'
               }`}
             >

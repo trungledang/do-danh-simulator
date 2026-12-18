@@ -119,7 +119,7 @@ export default function ScenarioPicker({
               onClick={() => setLevel(d)}
               className={`min-h-11 rounded-chip px-4 text-sm font-semibold transition-colors ${
                 level === d
-                  ? "bg-primary text-card shadow-press"
+                  ? "bg-primary text-on-primary shadow-press"
                   : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
               }`}
             >
@@ -183,7 +183,7 @@ export default function ScenarioPicker({
                     <span className="grid size-14 place-items-center rounded-input bg-primary-soft text-3xl">
                       {s.emoji}
                     </span>
-                    <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-card ring-2 ring-card">
+                    <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-chip bg-primary text-sm font-bold text-on-primary ring-2 ring-card">
                       1
                     </span>
                   </span>

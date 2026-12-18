@@ -63,7 +63,7 @@ export default function EmailComposer({ partnerName, subject, onSubjectChange, b
       <button
         type="submit"
         disabled={!canSend}
-        className="min-h-11 self-end rounded-input bg-primary px-6 font-bold text-card shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
+        className="min-h-11 self-end rounded-input bg-primary px-6 font-bold text-on-primary shadow-press transition-colors enabled:hover:bg-primary-hover active:translate-y-1 active:shadow-none disabled:bg-surface-high disabled:text-ink-muted disabled:shadow-none"
       >
         Gửi thư
       </button>

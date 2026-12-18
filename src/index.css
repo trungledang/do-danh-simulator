@@ -17,9 +17,21 @@
   --color-primary: #b10e6b;
   --color-primary-hover: #8f0b56; /* nút chính khi rê chuột, chữ trắng 9:1 */
   --color-primary-soft: #ffd9e4;
-  --color-primary-soft-hover: #ffc4d6;
+  --color-primary-soft-hover: #ffc8d9; /* W4: từ #ffc4d6 (4.49:1) lên để chữ primary đạt 4.6:1 */
   --color-danger: #ba1a1a;
   --color-danger-hover: #93000a;
+  /* W4: chữ trên nền đậm (primary, danger, cảm xúc đậm). Sáng là trắng, tối là nâu đậm vì nền đậm đổi thành tông sáng */
+  --color-on-primary: #ffffff;
+
+  /* W4: bong bóng của người chơi. warm = primary; zalo = xanh dương kiểu Zalo/Messenger (đổi ở html[data-chat-style]) */
+  --color-bubble-user: var(--color-primary);
+  --color-on-bubble-user: var(--color-on-primary);
+  --color-zalo: #0068ff; /* chữ trắng 4.75:1 */
+  --color-on-zalo: #ffffff;
+
+  /* W4: khung nhập bị khoá khi nhân vật block (kiểu diegetic, như app nhắn tin thật) */
+  --color-locked: #e4e0da;
+  --color-on-locked: #4a4342;
 
   /* Màn thua (nền tối) */
   --color-night: #1a1615;
@@ -55,6 +67,10 @@
   --text-3xl--line-height: 2.25rem;
   --text-5xl: 2.5rem;
   --text-5xl--line-height: 3rem;
+
+  /* W4: đệm trong bong bóng chat; kiểu zalo gọn hơn */
+  --spacing-bubble-x: 1rem;
+  --spacing-bubble-y: 0.75rem;
 
   /* Bo góc */
   --radius-chip: 9999px;
@@ -122,6 +138,62 @@
       transform: translateY(100vh) rotate(540deg);
     }
   }
+}
+
+/*
+ * W4 (F64): giao diện tối. src/lib/theme.ts đặt html[data-theme] là 'light' hoặc 'dark' (cài đặt "Theo máy"
+ * đọc prefers-color-scheme). Chỉ đổi giá trị token, component không biết đang sáng hay tối.
+ * Nền đậm (primary, danger, cảm xúc) đổi thành tông sáng và chữ trên đó (on-primary) thành tối, để mọi cặp
+ * vẫn đạt WCAG AA. Tỷ lệ tương phản được kiểm bằng src/lib/themeContrast.test.ts, không đo bằng mắt.
+ */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-surface: #1a1615;
+  --color-surface-low: #221d1b;
+  --color-surface-high: #332c29;
+  --color-card: #2a2321;
+  --color-track: #3d3532;
+  --color-ink: #f4f0ea;
+  --color-ink-muted: #c9bab4;
+  --color-outline: #5e4b53;
+  --color-field: #9e8890;
+  --color-primary: #ff9cc6;
+  --color-primary-hover: #ffc2dc;
+  --color-primary-soft: #4d1f35;
+  --color-primary-soft-hover: #642944;
+  --color-danger: #ffb4ab;
+  --color-danger-hover: #ffdad6;
+  --color-on-primary: #1a1615;
+
+  --color-emotion-furious: #ff9b93;
+  --color-emotion-furious-soft: #4a1c1c;
+  --color-emotion-angry: #ffb07a;
+  --color-emotion-angry-soft: #4a2614;
+  --color-emotion-sulky: #cbbde0;
+  --color-emotion-sulky-soft: #352f40;
+  --color-emotion-softening: #ff9ccc;
+  --color-emotion-softening-soft: #4a1a33;
+  --color-emotion-happy: #6fdc95;
+  --color-emotion-happy-soft: #15331f;
+
+  --color-caution: #f5d36b;
+  --color-caution-soft: #3b300c;
+
+  --color-locked: #3d3836;
+  --color-on-locked: #ece6e1;
+
+  --shadow-card: 0 4px 16px rgb(0 0 0 / 0.4);
+  --shadow-press: 0 4px 0 rgb(0 0 0 / 0.5);
+}
+
+/* W4 (F64): kiểu chat Zalo, bong bóng người chơi xanh dương và gọn hơn. Bố cục giữ nguyên. */
+html[data-chat-style='zalo'] {
+  --color-bubble-user: var(--color-zalo);
+  --color-on-bubble-user: var(--color-on-zalo);
+  --spacing-bubble-x: 0.75rem;
+  --spacing-bubble-y: 0.5rem;
+  --radius-bubble: 1.125rem;
 }
 
 @layer base {

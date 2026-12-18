@@ -45,7 +45,7 @@ export default function ChatBubble(props: Props) {
             </span>
           </div>
         ) : isUser ? (
-          <p className="rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-3 text-base whitespace-pre-wrap text-card shadow-card">
+          <p className="rounded-bubble rounded-br-bubble-tail bg-primary px-4 py-3 text-base whitespace-pre-wrap text-on-primary shadow-card">
             {props.text}
           </p>
         ) : (

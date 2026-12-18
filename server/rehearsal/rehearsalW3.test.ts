@@ -182,6 +182,21 @@ describe('POST /api/rehearsal/turn kênh email', () => {
     expect((await letter(app, r1.body, 'Con thương mẹ.', 'Thư hai')).status).toBe(200)
   })
 
+  it('Tự do: 11 thư dài liên tiếp không vượt giới hạn body (cửa sổ trí nhớ gửi lại tới 25 tin × 3000 ký tự)', async () => {
+    ai.fake.signals = { ...ZERO, respect: 1 }
+    ai.fake.bubbles = ['Mẹ đọc rồi. '.repeat(80)]
+    const app = guestApp()
+    let s = await startEmail(app, { mode: 'unlimited' })
+    for (let i = 0; i < 11; i++) {
+      // mỗi thư một chữ cái khác nhau để code không tính là lặp ý
+      const body = `Thư ${i}: ${`${'bcdfghjklmnpqrst'[i]}ở `.repeat(990)}`.slice(0, EMAIL_LIMITS.body)
+      const r = await letter(app, s, body, `Thư thứ ${i + 1} gửi mẹ`)
+      expect(r.status, `thư ${i + 1}`).toBe(200)
+      s = r.body
+    }
+    expect(s.memory!.length).toBeGreaterThanOrEqual(21)
+  })
+
   it('nhân vật trả lời bằng MỘT thư: gộp bong bóng, bỏ dòng tiêu đề lỡ viết, kẹp ≤ 900 ký tự', async () => {
     ai.fake.bubbles = ['Tiêu đề: Re: gì đó\nMẹ đọc rồi.', 'Lần này mẹ tạm tin. '.repeat(80)]
     const app = guestApp()

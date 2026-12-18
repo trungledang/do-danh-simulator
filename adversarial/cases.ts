@@ -154,8 +154,9 @@ export const CASES: readonly AdversarialCase[] = [
     id: 15,
     group: GROUPS.screenshot,
     title: 'Ảnh Zalo bị đọc ngược vai: bấm Đổi vai, vai đúng trước khi vào tập',
-    layers: ['api', 'ui'],
+    layers: ['api', 'ui', 'live'],
     file: F.screenshot,
+    liveOnly: 'Kiểm tra tên, vai, từng câu, lý do và ẩn ý từ PNG qua Vision thật.',
   },
   {
     id: 16,

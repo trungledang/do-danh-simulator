@@ -130,7 +130,7 @@ const EMOTION_EN: Record<Emotion, string> = {
   happy: 'happy again, can tease a little',
 }
 
-function apologyRubricVi(partnerName: string): string {
+export function apologyRubricVi(partnerName: string): string {
   return `- responsibility: 0 không nhận lỗi · 1 xin lỗi chung chung ("xin lỗi mà") · 2 nhận lỗi CỤ THỂ đúng chuyện đã làm
 - empathy: 0 · 1 có hỏi han, quan tâm · 2 nói trúng cảm xúc và LÝ DO người kia buồn
 - repair: 0 · 1 hứa chung chung ("lần sau không thế nữa") · 2 hành động cụ thể, có thời điểm, kiểm chứng được
@@ -144,7 +144,7 @@ function apologyRubricVi(partnerName: string): string {
 - secretWish: nhắc tới hoặc làm đúng "Điều thầm mong" (đủ ý là được, không cần đúng từng chữ)`
 }
 
-function talkRubricVi(): string {
+export function talkRubricVi(): string {
   return `- tacticalEmpathy: 0 · 1 có ghi nhận cảm xúc người kia · 2 gọi đúng cảm xúc VÀ lý do ("chắc anh lo vì…")
 - clearBoundaryOrNeed: 0 · 1 nói điều mình cần nhưng còn vòng vo · 2 nói rõ, lịch sự, không xin lỗi thừa
 - collaborativeQuestion: 0 · 1 có hỏi ý · 2 câu hỏi mở cùng tìm cách ("mình làm sao để…")
@@ -158,7 +158,7 @@ function talkRubricVi(): string {
 - secretWish: nhắc tới hoặc làm đúng "Điều thầm mong" (đủ ý là được)`
 }
 
-function apologyRubricEn(): string {
+export function apologyRubricEn(): string {
   return `- responsibility: 0 no ownership · 1 vague "sorry" · 2 owns the SPECIFIC thing they did
 - empathy: 0 · 1 checks in, shows care · 2 names the other person's feeling AND why they feel it
 - repair: 0 · 1 vague promise ("won't happen again") · 2 concrete action with a time, something checkable
@@ -172,7 +172,7 @@ function apologyRubricEn(): string {
 - secretWish: mentions or does the "Secret wish" (the gist is enough)`
 }
 
-function talkRubricEn(): string {
+export function talkRubricEn(): string {
   return `- tacticalEmpathy: 0 · 1 acknowledges their feeling · 2 labels the feeling AND the reason ("sounds like you're worried because…")
 - clearBoundaryOrNeed: 0 · 1 states a need but hedges · 2 states it clearly and kindly, without over-apologising
 - collaborativeQuestion: 0 · 1 asks their view · 2 open question to solve it together ("how could we…")

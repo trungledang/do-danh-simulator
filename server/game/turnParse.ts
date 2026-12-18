@@ -25,7 +25,7 @@ const level = (v: unknown): 0 | 1 | 2 => (v === 0 || v === 1 || v === 2 ? v : 0)
 const tri = (v: unknown): -1 | 0 | 1 => (v === -1 || v === 1 ? v : 0)
 const flag = (v: unknown) => v === true
 
-function parseObject(raw: string): Record<string, unknown> | null {
+export function parseObject(raw: string): Record<string, unknown> | null {
   // Model hay bọc JSON trong ```json … ``` hoặc nói thêm một câu: lấy khối {...} ngoài cùng.
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')

@@ -30,3 +30,6 @@ export function fill(template: string, values: Record<string, string | number>):
 
 /** Từ điển của phòng tập; giao diện v3.0 vẫn tiếng Việt cho tới khi có nút đổi ngôn ngữ (W4). */
 export const practiceText = (lang: UiLang = 'vi') => DICTIONARIES[lang].practice
+
+/** W4: chữ giao diện chung (màn chat, cài đặt, kho riêng tư) theo ngôn ngữ giao diện. */
+export const uiText = (lang: UiLang = 'vi') => DICTIONARIES[lang]

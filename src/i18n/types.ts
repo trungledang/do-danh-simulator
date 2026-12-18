@@ -36,4 +36,11 @@ export interface Dictionary {
     /** W3, kiểm tra trước khi gửi: nhãn dự báo tác động */
     presendImpacts: Record<PreSendImpact, string>
   }
+  /** W4: chữ của màn chat (ván chat và phòng tập) */
+  chat: {
+    /** khung nhập bị khoá khi nhân vật block người chơi (kiểu diegetic, như app nhắn tin thật) */
+    blocked: string
+    /** nút bỏ qua đoạn dừng ở khung bị khoá để xem màn kết quả ngay */
+    seeResult: string
+  }
 }

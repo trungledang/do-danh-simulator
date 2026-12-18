@@ -3,6 +3,7 @@ import { EMAIL_LIMITS, GAME, type ChatMessage, type RehearsalState, type Rehears
 import { PATIENCE } from '../../../shared/rules'
 import { fill, practiceText } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
+import { isBlockedEnding } from '../../lib/blocked'
 import { ICON_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { EMOTIONS } from '../../lib/emotion'
 import { REAL_PACING, sleep, type Pacing } from '../../lib/pacing'
@@ -20,6 +21,7 @@ import {
   type ChatTurn,
 } from '../../lib/rehearsalTree'
 import { isMotionReduced } from '../../lib/useSettings'
+import BlockedComposer from '../BlockedComposer'
 import ChatBubble from '../ChatBubble'
 import ForgivenessBar from '../ForgivenessBar'
 import SafetyPanel from '../SafetyPanel'
@@ -310,6 +312,8 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
 
   const lastTurn = turns.at(-1)
   const isRevealing = busy || (lastTurn !== undefined && lastTurn.shown < lastTurn.replies.length)
+  // W4: bị block (câu quá đáng, điểm về 0) thì khung nhập thành thanh khoá; "Thử câu khác" ở tin trên vẫn dùng được.
+  const isBlocked = !isRevealing && isBlockedEnding({ status: session.status, score: session.score, reasonCodes: lastTurn?.reasonCodes }, 'rehearsal')
 
   return (
     <div className={`mx-auto flex h-dvh w-full flex-col bg-surface ${isEmail ? 'max-w-[720px]' : 'max-w-[600px]'}`}>
@@ -460,7 +464,9 @@ export default function RehearsalScreen({ start, context = [], onBack, onUnsaved
         </div>
       )}
 
-      {isEmail ? (
+      {isBlocked ? (
+        <BlockedComposer />
+      ) : isEmail ? (
         <EmailComposer
           partnerName={session.partnerName}
           subject={subject}

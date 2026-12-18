@@ -80,4 +80,8 @@ export const en = {
       risky: 'Likely to make things worse',
     },
   },
+  chat: {
+    blocked: "You can't message this person",
+    seeResult: 'See result',
+  },
 } as const satisfies Dictionary

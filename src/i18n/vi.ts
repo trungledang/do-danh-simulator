@@ -80,4 +80,8 @@ export const vi = {
       risky: 'Dễ làm chuyện tệ hơn',
     },
   },
+  chat: {
+    blocked: 'Bạn không thể nhắn tin cho người này',
+    seeResult: 'Xem kết quả',
+  },
 } as const satisfies Dictionary

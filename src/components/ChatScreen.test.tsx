@@ -208,6 +208,31 @@ describe('ChatScreen', () => {
     expect(vi.mocked(playEffect).mock.calls.flat()).toEqual(['send', 'gain', 'send', 'loss', 'send', 'won'])
   })
 
+  it('W4: bị block thì khung nhập thành thanh khoá "Bạn không thể nhắn tin cho người này", rồi mới sang kết quả', async () => {
+    postTurnMock.mockResolvedValue(turn({ reply: '[mock] Block.', score: 0, delta: -30, status: 'lost', emotion: 'furious' }))
+    const onFinish = vi.fn()
+    render(<ChatScreen scenario={scenario} onFinish={onFinish} onBack={vi.fn()} pacing={{ seenMs: 0, typingMs: () => 0, blockedMs: 60_000 }} />)
+    await userEvent.type(screen.getByLabelText(/tin nhắn/i), 'đồ điên{Enter}')
+    expect(await screen.findByRole('status')).toHaveTextContent('Bạn không thể nhắn tin cho người này')
+    expect(screen.queryByLabelText(/tin nhắn/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^gửi$/i })).not.toBeInTheDocument()
+    expect(screen.getByText('[mock] Block.')).toBeInTheDocument() // vẫn đọc được tin cuối
+    expect(onFinish).not.toHaveBeenCalled() // đang dừng một nhịp
+    await userEvent.click(screen.getByRole('button', { name: 'Xem kết quả' }))
+    expect(onFinish).toHaveBeenCalledTimes(1)
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ status: 'lost', score: 0 }))
+  })
+
+  it('W4: hết nhịp dừng thì tự sang màn kết quả đúng một lần', async () => {
+    postTurnMock.mockResolvedValue(turn({ score: 0, delta: -30, status: 'lost', emotion: 'furious' }))
+    const onFinish = vi.fn()
+    render(<ChatScreen scenario={scenario} onFinish={onFinish} onBack={vi.fn()} pacing={{ seenMs: 0, typingMs: () => 0, blockedMs: 10 }} />)
+    await userEvent.type(screen.getByLabelText(/tin nhắn/i), 'đồ điên{Enter}')
+    await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Xem kết quả' }))
+    expect(onFinish).toHaveBeenCalledTimes(1)
+  })
+
   it('nút ← gọi onBack', async () => {
     const { onBack } = setup()
     await userEvent.click(screen.getByRole('button', { name: /quay lại/i }))

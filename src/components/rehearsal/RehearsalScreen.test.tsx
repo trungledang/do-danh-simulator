@@ -133,6 +133,27 @@ describe('RehearsalScreen', () => {
     expect(input).toBeDisabled()
   })
 
+  it('W4: bị block (câu quá đáng) thì khung nhập thành thanh khoá, "Thử câu khác" vẫn mở lại được', async () => {
+    turnMock.mockResolvedValue(
+      bad({ reply: '[mock] Block.', bubbles: [{ text: '[mock] Block.', delayMs: 0 }], status: 'lost', score: 0, emotion: 'furious', reasonCodes: ['CONTEMPT', 'INSTANT_BLOCK'] }),
+    )
+    setup()
+    await say('đồ điên')
+    expect(await screen.findByText('Bạn không thể nhắn tin cho người này')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /tin nhắn/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thử câu khác thay cho: đồ điên' }))
+    expect(screen.queryByText('Bạn không thể nhắn tin cho người này')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /tin nhắn/i })).toHaveValue('đồ điên')
+  })
+
+  it('W4: hết kiên nhẫn không phải bị block, khung nhập chỉ bị khoá như cũ', async () => {
+    turnMock.mockResolvedValue(bad({ status: 'lost', patience: 0 }))
+    setup()
+    await say('thôi mà')
+    await screen.findByRole('heading', { name: /lần này lan chưa nguôi/i })
+    expect(screen.queryByText('Bạn không thể nhắn tin cho người này')).not.toBeInTheDocument()
+  })
+
   it('phiên không lưu: "Thử câu khác" dùng lại token của lượt đó, rồi so sánh được hai nhánh', async () => {
     turnMock.mockResolvedValueOnce(bad()).mockResolvedValueOnce(reply({ token: 't2', turnIndex: 2 })).mockResolvedValueOnce(reply({ token: 't9' }))
     setup()

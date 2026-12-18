@@ -53,3 +53,12 @@ Ghi lỗi đã gặp + cách sửa. Đọc file này đầu mỗi phiên.
 - Triệu chứng: `beforeEach(() => vi.mocked(fn).mockImplementation(...))`, test đặt `fn` ném lỗi thì đỏ sau khi mọi `expect` đã qua.
 - Nguyên nhân: arrow function một dòng trả về chính mock; Vitest coi hàm do `beforeEach` trả về là hàm dọn dẹp và gọi nó sau mỗi test, nên mock ném lỗi ngoài test.
 - Cách sửa: viết `beforeEach(() => { ... })` có ngoặc nhọn, không trả gì.
+
+## Regex `\b` không khớp chữ tiếng Việt có dấu ("vì" không bao giờ được tách)
+- Triệu chứng: tạo nhanh "mẹ mình, 50 tuổi, giận vì mình về muộn" ra `defaultReason: null`.
+- Nguyên nhân: `\b` trong JavaScript chỉ coi `[A-Za-z0-9_]` là chữ, nên sau "ì" không có ranh giới từ (kể cả với cờ `u`).
+- Cách sửa: dùng `(?:^|\s)` và `\s+` quanh từ tiếng Việt thay cho `\b` (`quickDraft` trong `server/contacts/analysis.ts`).
+
+## AI trả JSON hợp lệ nhưng sai dạng vẫn lọt thành kết quả "của AI"
+- Triệu chứng: tạo nhanh ở chế độ thử trả hồ sơ toàn giá trị mặc định thay vì tách câu, vì mock trả `{ "bubbles": [...] }` của phiên chơi và hàm chuẩn hoá tự điền giá trị dự phòng cho mọi trường.
+- Cách sửa: trước khi chuẩn hoá phải có trường bắt buộc đúng kiểu (tạo nhanh: `name` là chuỗi; nhập ảnh/dán: có ít nhất một tin đọc được). Không có thì coi là AI lỗi, đi đường dự phòng và trả lại lượt.

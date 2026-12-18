@@ -50,13 +50,21 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F38 | Chọn model theo gói (`ProviderRouter`): free 1 lần gọi, pro tách Judge/Actor, BYOK | ✅ | W0 (route chọn gói ở W1) |
 | F39 | Từ điển giao diện VI/EN, chip lý do đổi chữ theo mã | ✅ | W0 (nút đổi ngôn ngữ ở W4) |
 | F40 | 5 kịch bản viết bản địa tiếng Anh, `chatLang` tách khỏi ngôn ngữ giao diện | ✅ | W0 (chọn ở màn kịch bản ở W4) |
-| F41 | Code đo văn mẫu (ChatGPT-style) và tin lặp gần y hệt | 🔨 | W1 |
-| F42 | Nhân vật trả 1–4 bong bóng, số tin theo cảm xúc, nhịp gõ và "đã xem" | 🔨 | W1 |
-| F43 | Luật chấm hai rubric (xin lỗi, nói chuyện khó), độ khó boss, kiên nhẫn, khoá điều thầm mong | 🔨 | W1 |
-| F44 | Nhận ra khủng hoảng, dừng nhập vai, đưa tổng đài hỗ trợ | 🔨 | W1 |
-| F45 | Lượt chơi v3: chấm có trích dẫn bằng chứng, tách Judge/Actor, chống chèn lệnh | 🔨 | W1 |
-| F46 | Phiên tập ranked/unlimited, trí nhớ cuộn, token cho khách, hạn mức ngày | 🔨 | W1 |
-| F47 | Màn chat hiện nhiều bong bóng, bảng hỗ trợ khi khủng hoảng | 🔨 | W1 |
+| F41 | Code đo văn mẫu (ChatGPT-style) và tin lặp gần y hệt | ✅ | W1 |
+| F42 | Nhân vật trả 1–4 bong bóng, số tin theo cảm xúc, nhịp gõ và "đã xem" | ✅ | W1 |
+| F43 | Luật chấm hai rubric (xin lỗi, nói chuyện khó), độ khó boss, kiên nhẫn, khoá điều thầm mong | ✅ | W1 |
+| F44 | Nhận ra khủng hoảng, dừng nhập vai, đưa tổng đài hỗ trợ | ✅ | W1 |
+| F45 | Lượt chơi v3: chấm có trích dẫn bằng chứng, tách Judge/Actor, chống chèn lệnh | ✅ | W1 |
+| F46 | Phiên tập ranked/unlimited, trí nhớ cuộn, token cho khách, hạn mức ngày | ✅ | W1 |
+| F47 | Màn chat hiện nhiều bong bóng, bảng hỗ trợ khi khủng hoảng | ✅ | W1 |
+| F48 | Hồ sơ người quen: lưu, sửa, xoá, điều thầm mong ẩn, đưa vào prompt như dữ liệu | ✅ | W2 |
+| F49 | Tạo nhanh hồ sơ từ một câu (khách dùng được) | ✅ | W2 |
+| F50 | Nhập ảnh chụp hoặc dán đoạn chat: chuỗi đọc ảnh có dự phòng, ẩn ý, hồ sơ điền sẵn | ✅ | W2 |
+| F51 | Phiên tập với hồ sơ hoặc nhân vật gửi kèm, đoạn chat nhập vào làm bối cảnh | ✅ | W2 |
+| F52 | Cây hội thoại và rẽ nhánh tại một lượt cũ (API) | ✅ | W2 |
+| F53 | Màn phòng tập, "Thử câu khác", so sánh hai nhánh | ✅ | W2 |
+| F54 | Màn "Người quen của bạn" và Sheet sửa hồ sơ | ✅ | W2 |
+| F55 | Màn tạo nhanh, nhập ảnh với che thông tin, thẻ xác nhận và Đổi vai | ✅ | W2 |
 
 ### Để sau
 | Mã | Chức năng | Tình trạng | Lý do |
@@ -110,7 +118,7 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 # v3.0: Phòng tập trước khi nhắn thật
 
 > Đặc tả: `V3-REHEARSAL-BLUEPRINT.md` (Tron gửi 2026-12-18). Backend: Express 5 chia module (mặc định của blueprint).
-> Mỗi wave một nhánh `feat/v3-wN-…`, một PR, mỗi tính năng một commit. Không commit thẳng `main`, không force-push. Tron cho Claude tự merge khi đủ điều kiện "Trước khi merge" ở trên, bằng merge commit (từ W1; PR #43 của W0 đã vào `main` bằng rebase vì lúc đó repo chưa bật merge commit).
+> Mỗi wave một nhánh `feat/v3-wN-…`, một PR, mỗi tính năng một commit. Không commit thẳng `main`, không force-push. Tron cho Claude tự merge khi đủ điều kiện "Trước khi merge" ở trên. Repo chưa bật merge commit (chỉ bật rebase, squash, auto-merge) nên W0 (PR #43) và W1 (PR #44) vào `main` bằng rebase: vẫn giữ từng commit theo tính năng. Gỡ một wave đã rebase thì `git revert` từng commit của wave đó, mới nhất trước. Tron bật "Allow merge commits" thì các wave sau chuyển sang merge commit.
 
 | Wave | Nội dung | Nhánh |
 |---|---|---|
@@ -144,16 +152,22 @@ F23, F24, F25 đã duyệt ngày 2026-12-12 và nằm ở bảng trên.
 **Test:** văn mẫu VI/EN bị bắt còn câu tự nhiên thì không, kẹp bong bóng theo cảm xúc, luật hai rubric và boss, 26 câu khủng hoảng và cường điệu, engine (không gọi AI khi khủng hoảng, hạ mức khi không có trích dẫn, Judge không thấy bong bóng, Actor không thấy điều thầm mong), route phiên tập (token bị sửa, hết hạn, lệch lượt, thua vì hết kiên nhẫn, gộp trí nhớ ở lượt 12, hạn mức 429 và trả lại lượt, khủng hoảng không tính lượt, DB khoá lạc quan, người khác không đọc được phiên). Chưa có kết quả chạy với AI thật: mọi số liệu là AI giả (mock).
 
 
-### W2 · Giao diện (frontend) · nhánh `w2-frontend`, gộp vào `feat/v3-w2-dossier-vision-fork`
-Làm song song với backend W2, code theo `shared/contract.ts` mục "v3.0 W2". Mã F của W2 do người gộp nhánh đặt; tạm ghi W2-UIn.
-- [x] W2-UI1: `src/lib/http.ts` (hàm `request` dùng chung, đọc thêm header `Retry-After`, 204 không body) và `src/lib/rehearsalApi.ts` cho mọi route phiên tập, hồ sơ, nhập ảnh, rẽ nhánh.
-- [x] W2-UI2: `Sheet.tsx`: dưới md trượt từ đáy, từ md là ngăn kéo bên phải; giữ focus, Esc/chạm nền/✕ để đóng, trả focus về nút đã mở.
-- [x] W2-UI3: `RehearsalScreen.tsx` chơi một phiên tập: tên, avatar, cảm xúc từ `RehearsalState`; Thử thách hiện "Kiên nhẫn x/12", Tự do không giới hạn lượt; bong bóng hiện dần; bảng hỗ trợ khi khủng hoảng; kết quả kèm điều thầm mong; lỗi 429/502/409 báo nhẹ, giữ câu đã gõ. 7B: nút "Thử câu khác" ở mỗi tin của người chơi (phiên có lưu gọi `/fork`, phiên không lưu dùng lại token của lượt đó) và `BranchDiffSheet` so sánh hai nhánh (đọc từ cây hoặc lịch sử trên máy). Từ điển VI/EN cho kiểu giao tiếp, ngôn ngữ, độ khó, chế độ.
-- [x] W2-UI4: `PeopleScreen.tsx` "Người quen của bạn" (chỉ khi đăng nhập): danh sách, thêm/sửa trong Sheet với đủ trường `DossierInput` và bộ đếm theo `DOSSIER_LIMITS`, xoá có hỏi lại, "Tập với người này" mở phiên bằng `dossierId` theo cách tập Thử thách/Tự do. Điều thầm mong đang ẩn: báo "Đã có điều thầm mong (đang ẩn)", để trống gửi null (giữ nguyên), có nút xoá (gửi chuỗi rỗng).
-- [x] W2-UI5: `QuickCreateScreen.tsx` tạo nhanh từ một câu (khách cũng dùng được): `POST /api/dossiers/draft` → thẻ xem lại, sửa chi tiết trong Sheet, sửa câu mở đầu → "Bắt đầu tập" gửi `character` + `opening`; đã đăng nhập thì có "Lưu vào người quen".
-- [x] W2-UI6: `ImportScreen.tsx` (7A): chọn hoặc dán ảnh PNG/JPEG/WebP, quá 5MB bị chặn ngay trên máy; `PrivacyMaskCanvas` kéo để che (hoàn tác, bỏ hết), dòng minh bạch, chỉ gửi bản đã che vẽ lại từ canvas; 503 `fallback: 'paste'` (và nút luôn có) mở ô dán chữ → `/api/import/text`. `ImportConfirmSheet`: "AI hiểu: … đang … vì …", tin trái/phải, Ẩn ý, Đổi vai, sửa nhanh tên/cảm xúc/lý do → "Vào phòng tập" gửi `character`, `seed` (các tin trước tin cuối của đối phương, ≤ 12 × 300 ký tự), `opening` (tin cuối của đối phương); đã đăng nhập lưu được thành người quen.
-- [x] W2-UI7: lối vào "Tập với người thật" ở màn chọn kịch bản (Tạo nhanh bằng một câu, Nhập ảnh chụp đoạn chat, Người quen của bạn khi đăng nhập). Địa chỉ riêng: `/practice/quick`, `/practice/import`, `/people`, `/practice/session` (phiên không lưu) và `/practice/session/:id` (phiên có lưu, tải lại trang đọc cây từ server). Phiên không lưu đã có lượt thì hỏi lại trước khi rời.
-- [x] W2-UI8: `e2e/w2.spec.ts` (mock, giao diện tiếng Việt): (a) đăng ký → tạo, sửa hồ sơ → tập và chơi một lượt; (b) khách nhập ảnh PNG dựng bằng zlib → che → thẻ xác nhận → Đổi vai → vào phòng và chơi một lượt; (c) phiên có lưu chơi 2 lượt → thử câu khác ở lượt 1 → so sánh hai nhánh. `e2e/helpers.ts` (đọc mã từ hộp thư giả, đăng ký, ảnh PNG trắng). Chưa chạy được trên máy làm (không cài được trình duyệt), chạy ở CI.
+### W2 · Hồ sơ người quen, 7A nhập ảnh, 7B rẽ nhánh · `feat/v3-w2-dossier-vision-fork`
+- [x] F48: `/api/dossiers` (CRUD, cần đăng nhập, tối đa 50). Điều thầm mong đang ẩn không bao giờ trả ra; PUT gửi `null` = giữ, `""` = xoá. `server/rehearsal/character.ts` kiểm và làm sạch hồ sơ (ký tự điều khiển, ký tự định hướng, độ dài, ý trùng), dựng nhân vật cho prompt trong khung `<<<PROFILE … PROFILE>>>`, bỏ `#`, ```` ``` ````, `<<< >>>`.
+- [x] F49: `POST /api/dossiers/draft`: AI điền hồ sơ từ một câu; AI bận hoặc trả sai dạng thì tách câu bằng luật (tên, tuổi, lý do sau "vì"/"because") và trả lại lượt.
+- [x] F50: `server/ai/vision.ts` (Gemini → model đọc ảnh Groq → 503 `fallback: 'paste'`, mỗi model tối đa 12 giây, không log ảnh), `/api/import/screenshot` (body riêng 7MB, kiểm byte đầu file, ≤ 5MB, hạn mức `vision`, trả lại lượt khi đọc lỗi), `/api/import/text`. `server/contacts/analysis.ts`: code quyết định ai nói từ phía bong bóng, giữ 12 tin mới nhất, ẩn ý, hồ sơ điền sẵn được kiểm như hồ sơ người chơi viết.
+- [x] F51: `/api/rehearsal/sessions` nhận đúng một nguồn (`scenarioId`, `dossierId`, `character`); `seed` gộp thành một dòng bối cảnh trong trí nhớ cuộn. Nhân vật gửi kèm luôn chạy không lưu; token chuyển sang AES-256-GCM. `RehearsalState` thêm `partnerName`, `avatar`, `dossierId`, `patienceMax`.
+- [x] F52: `GET /api/rehearsal/sessions/:id` (cả cây), `POST …/fork` (lùi nhánh về ngay trước một tin của người chơi, khoá lạc quan, nhánh cũ giữ nguyên). Lượt có lưu trả `userNodeId`, `partnerNodeId`.
+- [x] F53 (client):  `src/lib/http.ts` (hàm `request` dùng chung, đọc thêm header `Retry-After`, 204 không body) và `src/lib/rehearsalApi.ts` cho mọi route phiên tập, hồ sơ, nhập ảnh, rẽ nhánh.
+- [x] F53 (Sheet):  `Sheet.tsx`: dưới md trượt từ đáy, từ md là ngăn kéo bên phải; giữ focus, Esc/chạm nền/✕ để đóng, trả focus về nút đã mở.
+- [x] F53: `RehearsalScreen.tsx` chơi một phiên tập: tên, avatar, cảm xúc từ `RehearsalState`; Thử thách hiện "Kiên nhẫn x/12", Tự do không giới hạn lượt; bong bóng hiện dần; bảng hỗ trợ khi khủng hoảng; kết quả kèm điều thầm mong; lỗi 429/502/409 báo nhẹ, giữ câu đã gõ. 7B: nút "Thử câu khác" ở mỗi tin của người chơi (phiên có lưu gọi `/fork`, phiên không lưu dùng lại token của lượt đó) và `BranchDiffSheet` so sánh hai nhánh (đọc từ cây hoặc lịch sử trên máy). Từ điển VI/EN cho kiểu giao tiếp, ngôn ngữ, độ khó, chế độ.
+- [x] F54: `PeopleScreen.tsx` "Người quen của bạn" (chỉ khi đăng nhập): danh sách, thêm/sửa trong Sheet với đủ trường `DossierInput` và bộ đếm theo `DOSSIER_LIMITS`, xoá có hỏi lại, "Tập với người này" mở phiên bằng `dossierId` theo cách tập Thử thách/Tự do. Điều thầm mong đang ẩn: báo "Đã có điều thầm mong (đang ẩn)", để trống gửi null (giữ nguyên), có nút xoá (gửi chuỗi rỗng).
+- [x] F55 (tạo nhanh): `QuickCreateScreen.tsx` tạo nhanh từ một câu (khách cũng dùng được): `POST /api/dossiers/draft` → thẻ xem lại, sửa chi tiết trong Sheet, sửa câu mở đầu → "Bắt đầu tập" gửi `character` + `opening`; đã đăng nhập thì có "Lưu vào người quen".
+- [x] F55 (nhập ảnh): `ImportScreen.tsx` (7A): chọn hoặc dán ảnh PNG/JPEG/WebP, quá 5MB bị chặn ngay trên máy; `PrivacyMaskCanvas` kéo để che (hoàn tác, bỏ hết), dòng minh bạch, chỉ gửi bản đã che vẽ lại từ canvas; 503 `fallback: 'paste'` (và nút luôn có) mở ô dán chữ → `/api/import/text`. `ImportConfirmSheet`: "AI hiểu: … đang … vì …", tin trái/phải, Ẩn ý, Đổi vai, sửa nhanh tên/cảm xúc/lý do → "Vào phòng tập" gửi `character`, `seed` (các tin trước tin cuối của đối phương, ≤ 12 × 300 ký tự), `opening` (tin cuối của đối phương); đã đăng nhập lưu được thành người quen.
+- [x] F53–F55 (lối vào): lối vào "Tập với người thật" ở màn chọn kịch bản (Tạo nhanh bằng một câu, Nhập ảnh chụp đoạn chat, Người quen của bạn khi đăng nhập). Địa chỉ riêng: `/practice/quick`, `/practice/import`, `/people`, `/practice/session` (phiên không lưu) và `/practice/session/:id` (phiên có lưu, tải lại trang đọc cây từ server). Phiên không lưu đã có lượt thì hỏi lại trước khi rời.
+- [x] E2E W2: `e2e/w2.spec.ts` (mock, giao diện tiếng Việt): (a) đăng ký → tạo, sửa hồ sơ → tập và chơi một lượt; (b) khách nhập ảnh PNG dựng bằng zlib → che → thẻ xác nhận → Đổi vai → vào phòng và chơi một lượt; (c) phiên có lưu chơi 2 lượt → thử câu khác ở lượt 1 → so sánh hai nhánh. `e2e/helpers.ts` (đọc mã từ hộp thư giả, đăng ký, ảnh PNG trắng). Chưa chạy được trên máy làm (không cài được trình duyệt), chạy ở CI.
+
+**Test W2 server:** CRUD và điều thầm mong ẩn, 401/404 khi không phải chủ, giới hạn 50; tạo nhanh dùng bản AI khi đúng dạng, tách câu khi sai dạng và không trừ lượt; nhân vật gửi kèm và token mã hoá; ca 1 (lệnh giả trong hồ sơ bị hạ điểm khi AI "nghe lời" mà không trích được câu); seed vào prompt; ca 16 (429 → model phụ, mọi model lỗi → 503 trong < 3 giây, trả lượt); kiểm byte đầu ảnh, 5MB; ca 17 (rẽ nhánh lượt 2 trên cây 5 lượt, nhánh gốc nguyên vẹn); rẽ nhánh sau khi thua. Chỉ AI giả (mock): chưa đo Gemini/Groq đọc ảnh thật.
 
 **Test W2 giao diện:** client (route, 204, Retry-After, fallback), Sheet (focus, Esc, vòng Tab), phòng tập (bong bóng, kiên nhẫn, Tự do, an toàn, lỗi giữ câu, kết quả, rẽ nhánh không lưu và có lưu, so sánh nhánh), hồ sơ (giới hạn, điều thầm mong đang ẩn, xoá có hỏi lại), tạo nhanh, nhập ảnh (chặn > 5MB, chỉ gửi bản đã che, Đổi vai đổi opening/seed, 503 mở ô dán chữ), địa chỉ và lối vào trong App.
 

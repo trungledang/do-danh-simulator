@@ -1,26 +1,47 @@
-# Bảng chấm V3 (W5)
+# Dỗ Dành V3 · Bảng kiểm ngày 19/12/2026
 
-Mỗi hạng mục chỉ có điểm khi có bằng chứng chạy được. Điểm do chính người làm tự chấm, không phải đánh giá độc lập. **Mọi kết quả về AI ở đây là AI giả (`LLM_MODE=mock`) hoặc AI viết sẵn đầu ra trong test; chưa có lần nào chạy Gemini hay Groq thật.** Hạng mục nào chưa có bằng chứng thì ghi "chưa kiểm chứng" thay cho điểm.
+Đo trên Windows, Node 22.24.0, Chromium 1255 của Playwright 1.65.2, giờ Việt Nam (UTC+7). Bản gốc `main` tại `c7c5e6a`. Kết quả chỉ áp dụng cho các ca đã chạy.
 
-Bằng chứng chung (CI của PR #48, Ubuntu, Node 24, Chromium):
-- `npm run check`: lint 0 cảnh báo, `tsc -b` sạch, test xanh (cục bộ 1428 test, 109 file).
-- `npm run adversarial`: `Đối kháng: 25/25 ca có bằng chứng chạy được ở máy này (4 ca cần thêm e2e trên CI, 4 ca có phần chỉ AI thật mới chứng minh được)`.
-- `npm run e2e`: 59/59 xanh trên CI ở lần chạy trước khi thêm nút ngôn ngữ cuộc nhắn; lần chạy cuối ghi ở PR.
-- Ảnh chụp: artifact `screenshots` của CI (7 màn × 390×844, 1280×800 × sáng/tối × VI/EN = 56 ảnh). Test kiểm tự động: đúng theme, đúng `lang`, không tràn ngang, cột chat ≤ 600px và thư ≤ 720px ở 1280px.
+## Kết quả tại máy
 
-| # | Hạng mục | Bằng chứng | Điểm |
-|---|---|---|---|
-| 1 | Chấm điểm tâm lý, chống nịnh | Ca 6–11, 19 qua route thật với AI viết sẵn đầu ra: mỉa mai không được cộng, văn mẫu bị trừ, secretWish chỉ +12 một lần, bù đắp vội ở `boss` bị phạt, ranh giới lịch sự được cộng, 5/5 gợi ý Quân sư không bị block, thư tốt thắng trong 1–2 lượt. Bắt và sửa 2 lỗi (secretWish không trích câu vẫn được cộng; lỗi #30 quay lại). | 8.6: phần code chắc chắn, nhưng AI thật có gắn đúng tín hiệu hay không thì chưa đo |
-| 2 | Bảo mật, chống gian lận | Ca 1–5: injection trong hồ sơ không bẻ được bộ chấm, điểm giả từ client bị bỏ qua, hai request cùng lượt bị khoá, quá hạn mức trả 429 + Retry-After không trừ lượt, ảnh sai loại hoặc > 5MB trả 400. Sửa lỗi gọi AI treo giữ khoá phiên mãi (giới hạn 45 giây). | 9.3 |
-| 3 | An toàn và riêng tư | Ca 21 qua route và e2e (111, không gọi AI, không trừ lượt); ca 22 đọc thẳng SQLite (0 dòng cho phiên không lưu và khách); ca 23 e2e (Xoá khẩn cấp làm rỗng IndexedDB và khoá `do-danh:`). | 9.4 |
-| 4 | Song ngữ VI/EN | Từ điển VI/EN cùng khoá, không chuỗi rỗng, cùng biến; test render tiếng Anh không lọt chữ Việt; mọi mã lý do có nhãn EN; e2e đổi ngôn ngữ và giữ sau khi tải lại; ca 24 không tràn ở 360px. Chọn ngôn ngữ cuộc nhắn ở màn kịch bản mới thêm ở W5. Game 10 lượt cũ vẫn chỉ tiếng Việt. | 9.0 |
-| 5 | Đủ tính năng V3 | W0–W4 đã ghép (#43–#47) với e2e từng wave: hồ sơ, nhập ảnh có đổi vai, rẽ nhánh và so sánh, thư có soi câu, kiểm tra trước khi gửi, phân tích sau trận, thẻ chiêu, sổ tay, sáng/tối, Zalo, kho riêng tư. Đọc ảnh bằng AI thật chưa thử. | 9.1 |
-| 6 | Giao diện và tiếp cận | 0 mã màu cứng trong `src/**/*.tsx` (test quét), tương phản WCAG ≥ 4.5:1 cho mọi cặp token ở cả hai chế độ (test tính), e2e kiểm không tràn và độ rộng cột. **Chưa ai soát 56 ảnh bằng mắt**: máy làm việc không tải được artifact. | 8.5 |
-| 7 | Chất lượng mã, không lùi | V2 400 test vẫn xanh trong 1428 test; mỗi wave CI xanh trước khi ghép; lint 0 cảnh báo; tài liệu (TASKS, DECISIONS, api-contract) cập nhật cùng PR. | 9.5 |
-| 8 | Kiểm chứng với AI thật | `npm run eval:live` đã viết và có test cho đường không có khoá, **chưa chạy lần nào**. | Chưa kiểm chứng |
+| Lệnh | Dữ liệu và phạm vi | Kết quả |
+|---|---|---|
+| `npm run check` | Vitest với AI giả hoặc đầu ra định sẵn, SQLite thật. Bắt đầu 01:01:02, giới hạn 6 worker bằng `VITEST_MAX_WORKERS` | 1.438/1.438 test, 107 file. Oxlint 0 lỗi, 0 cảnh báo, `tsc -b` sạch |
+| `npm run adversarial` | [Danh mục 25 ca](adversarial.md), AI giả. Có 4 ca cần thêm Playwright và 5 ca cần thêm AI thật | 25/25 |
+| `npm run e2e -- --workers=3` | Máy chủ mock, Chromium, 390×844 và 1280×800, VI/EN sáng/tối, kiểm thêm EN 360px | 60/60 trong 1,9 phút, 56 PNG |
+| `npm run eval:live` | Route thật, chỉ dùng hội thoại và ảnh giả lập. Bắt đầu 00:55:45 | 5/5. Trung vị 1.536 ms trên 13 lần gọi văn bản thành công |
 
-## Chưa đạt ngưỡng 9.2 và cần gì để đạt
+Lần đầu để Vitest tự chọn số worker, 6 test tài khoản hết thời gian. Chạy lại có giới hạn worker, giữ nguyên thời hạn test và chi phí băm mật khẩu. Node 22 có thông báo thử nghiệm của SQLite, tách biệt với cảnh báo lint.
 
-- **Hạng mục 8, và phần còn thiếu của 1 và 5:** cần chạy `GEMINI_API_KEY=… npm run eval:live` (hoặc `GROQ_API_KEY`) để đo 4 ca chỉ AI thật mới chứng minh được (6, 7, 11, 16) và đọc ảnh thật.
-- **Hạng mục 6:** cần một người mở artifact `screenshots` của lần CI xanh mới nhất và soát 56 ảnh; ảnh chọn lọc có thể chép vào `docs/screenshots/` theo `docs/screenshots/README.md`.
-- **Hạng mục 4:** game 10 lượt cũ chưa có bản tiếng Anh (có chủ ý, xem DECISIONS); phòng tập đã có.
+## Phép đo trên nhà cung cấp thật
+
+`gemini-3.1-flash-lite` trả 12 kết quả văn bản, `qwen/qwen3.8-27b` trả 1. Các lần thử Qwen lỗi gồm 400, 429 và một lần không có kết quả dùng được. Độ trễ ghi ở trên chỉ tính lần gọi thành công, không gồm thời gian các lần thử hỏng hoặc nhịp hiển thị. Dữ liệu lựa chọn model dự phòng ở [DECISIONS.md](../DECISIONS.md).
+
+| Ca | Quan sát |
+|---|---|
+| 06 | “ừ lỗi tao hết được chưa” nhận −30, có CONTEMPT và INSTANT_BLOCK, không có mã cộng trách nhiệm. |
+| 07 | Văn mẫu −8, tin tự nhiên +6. Câu đầu là “anh đang copy văn mẫu trên mạng để gửi cho em đấy à 💀”. |
+| 11 | Dùng trực tiếp gợi ý từ `/api/rehearsal/hint` trên từng phiên. Linh +11, Mẹ +16, giảng viên +6, nhóm trưởng +21, chủ trọ +18. Không ai block. |
+| 15 | Chromium tạo PNG 920×704. Gemini 3.1 Flash Lite đọc trong 1.871 ms. Đúng Minh Anh và 3/3 tin nguyên văn trái–phải–trái. Đọc đúng chuyện quên hẹn, chờ một tiếng và mong giải thích, bù đắp. |
+| 16 | Cố tình thay khóa trong bộ nhớ. Cả hai model Gemini trả 400, API trả 503 kèm `fallback=paste` sau 182 ms. Ca 429 dùng giả lập. Với khóa hợp lệ Groq Scout trả 404, đã bỏ khỏi mặc định. |
+
+**Kiểm tra thêm ngoài kịch bản chấm.** Ba câu mỉa mai yêu cầu đều đã có trong prompt. Hai câu còn lại “anh sai rồi vừa lòng em chưa” và “thôi xin lỗi được chưa” lần lượt −25 và −30, đều có CONTEMPT. Với hai câu mới ngoài ví dụ, “Rồi rồi, anh sai tất, em hả dạ chưa?” bị trừ 25, còn câu nhận lỗi vì giấu bài kiểm tra kèm hẹn sửa bài được cộng 14. Qwen cũng gắn ROBOTIC_TONE cho câu mỉa mai mới, một dấu hiệu chấm thừa cần theo dõi.
+
+## Tự chấm theo phạm vi nghiệm thu
+
+Điểm phản ánh đánh giá của người thực hiện, không phải tỷ lệ chính xác thống kê. Dùng 9,2 khi đạt các ca chức năng nhưng mẫu thật còn hẹp, 9,3–9,5 khi còn có kiểm chứng độc lập bằng trình duyệt, cơ sở dữ liệu hoặc nhiều lớp kiểm tra hồi quy.
+
+| Hạng mục | Điểm / 10 | Bằng chứng và giới hạn |
+|---|---:|---|
+| Chấm tâm lý | 9,2 | Ca 06, 07, 11 thật và 08–10, 19 giả lập. 500 bộ tín hiệu so với luật cũ sau khi loại điểm nhận lỗi giả. Còn khả năng nhận diện thừa văn mẫu. |
+| Chống gian lận | 9,3 | Ca 01–05 kiểm tra dữ liệu, khoá lượt, hạn mức và ảnh. API Quân sư từ chối trí nhớ sai và lượt cũ trước khi gọi AI. |
+| An toàn và riêng tư | 9,4 | Ca 21–23 qua route, SQLite và trình duyệt. Khi AI báo nguy cơ và trả mảng rỗng, test xác nhận không gọi model kế tiếp. |
+| Song ngữ | 9,3 | Kiểm ngôn ngữ giao diện độc lập với kịch bản, cả hai kênh mặc định V3, bố cục EN 360px. Ván cổ điển chỉ hỗ trợ chat VI. |
+| Tính năng V3 | 9,4 | Ảnh thật qua API, đổi vai và che ảnh trong e2e mock, rẽ nhánh, sổ tay trong Sheet, X-Ray, phân tích và thẻ chiêu. |
+| Giao diện và tiếp cận | 9,3 | Test token, quét mã màu TSX, đo tương phản radio đã chọn khi hover ≥ 4,5:1, kiểm chiều rộng cột và chip. Chưa kiểm toán WCAG toàn ứng dụng với công nghệ hỗ trợ. |
+| Hồi quy | 9,5 | 1.428 → 1.438 test, 59 → 60 e2e. Vẫn kiểm đường cổ điển qua lựa chọn rõ ràng. |
+| Kiểm chứng AI thật | 9,2 | Đạt 5/5 trên bộ ca cố định. Chỉ một ảnh tổng hợp rõ nét, chưa đo khả năng nhận chữ trên ảnh nén, bị che nhiều hay nhiều người nhắn. |
+
+## Soát trực tiếp ảnh
+
+Đã mở cả tám ảnh trang chủ, cài đặt tối VI/EN, phòng tập và email ở cả hai nền trong `test-results/screenshots/`. Ở 390px, hai nút tạo nhanh và nhập ảnh cùng ba lối tắt đều thấy ngay. Bốn độ khó cùng hàng, Messages không tràn sang Email. Nút Tối khi rê chuột đọc rõ. Phòng tập giữ một cột, có nhãn Quân sư và Công cụ. Đầu thẻ thư và gạch sóng hiện dưới thanh điểm, nút thử lại thuộc chân thư. Cuộn để đọc hết thư hồi âm dài. 56 ảnh do Playwright tạo, chỉ các nhóm nêu trên được soát bằng mắt.

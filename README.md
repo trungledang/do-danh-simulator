@@ -1,6 +1,6 @@
 # 💔 Dỗ Dành Simulator
 
-> **10 lượt nhắn để được tha thứ.** Game chat với nhân vật AI đang giận: người yêu, mẹ, giảng viên, nhóm trưởng, cô chủ trọ. Có **Quân sư AI** gợi ý câu dỗ khi bí.
+> **Phòng tập trước khi nhắn thật.** Game chat với nhân vật AI đang giận: người yêu, mẹ, giảng viên, nhóm trưởng, cô chủ trọ. Có **Quân sư AI** gợi ý câu dỗ khi bí.
 
 Đồ án nhóm môn **COMP1682 (AI)**: 2 người, làm trong 2 giờ bằng vibe coding với Claude Code, theo mô hình Waterfall.
 Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 người chơi trong 24 giờ). Bản này Việt hoá và đổi cơ chế: điểm được chấm dựa trên **tâm lý học về lời xin lỗi**, mỗi nhân vật có **một mong muốn bí mật** để người chơi khám phá.
@@ -22,7 +22,7 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
 
 ## Chơi thế nào
 1. Chọn một nhân vật đang giận. Mỗi người có bối cảnh, giọng nhắn tin và tính cách riêng.
-2. Điểm tha thứ bắt đầu theo độ khó: **Dễ 40 · Vừa 30 · Khó 25**. Mỗi nhân vật có độ khó riêng, hoặc bạn tự chọn một mức cho mọi kịch bản. Bạn có **10 lượt nhắn**. Câu quá đáng thì bị block ngay.
+2. Điểm tha thứ bắt đầu theo độ khó: **Dễ 40 · Vừa 30 · Khó 25**. Mỗi nhân vật có độ khó riêng, hoặc bạn tự chọn một mức cho mọi kịch bản. Mặc định là phòng tập V3. Bật **Ván cổ điển · 10 lượt** khi chọn Tin nhắn và Tiếng Việt để chơi theo luật cũ. Câu quá đáng thì bị block ngay.
 3. Mỗi lượt, nhân vật trả lời đúng giọng của mình, và bạn thấy **vì sao** mình được hay mất điểm:
    `✓ Nhận lỗi cụ thể · ✓ Bù đắp cụ thể · ✗ Viện cớ, đổ lỗi`
 4. Bí thì bấm **💡 Hỏi Quân sư** để nhận gợi ý một câu và lý do câu đó hiệu quả.
@@ -50,7 +50,7 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
    │  1. validate: tin 1..500 ký tự, điểm 0..100, đếm lượt từ history (không tin FE)
    │  2. ghép system prompt: hồ sơ nhân vật + bối cảnh + điểm hiện tại
    ▼
- Chuỗi LLM dự phòng  ── qwen3.8-27b (Groq) → Gemini 3.5 Flash-Lite → gpt-oss-120b → gpt-oss-20b
+ Chuỗi LLM dự phòng  ── qwen3.8-27b (Groq) → Gemini 3.1 Flash Lite → Gemini 3 Flash Preview → gpt-oss-120b → gpt-oss-20b
    │  model nào lỗi hoặc hết quota thì tự chuyển model sau
    │  output là JSON theo schema: { signals: {...10 tín hiệu...}, reply: "..." }
    ▼
@@ -94,7 +94,8 @@ Nhóm đo bằng chính prompt của game (chi tiết trong [`DECISIONS.md`](DEC
 | Model | Tốc độ/lượt | Nhận xét |
 |---|---|---|
 | **qwen/qwen3.8-27b** (Groq) | ~0.7–1.8 giây | Tiếng Việt tự nhiên nhất, chấm tín hiệu đúng |
-| gemini-3.5-flash-lite | ~0.6–1.6 giây | Tốt; dùng làm dự phòng thứ hai |
+| gemini-3.1-flash-lite | trung vị 2,04 giây | Gemini chính, đo 19/12 |
+| gemini-3-flash-preview | trung vị 1,73 giây | Dự phòng, 1/3 lần quá 8 giây |
 | openai/gpt-oss-120b / 20b | ~0.6–0.7 giây | Nhanh nhưng sai xưng hô, chấm lệch; chỉ để chữa cháy |
 | gemini-3.5-flash | ~55 giây | Quá chậm cho chat (do chế độ thinking) |
 
@@ -139,7 +140,7 @@ Kết quả kiểm thử và chỗ còn cần AI thật: [docs/scorecard.md](doc
 npm run check   # lint + typecheck + unit/API test (không cần API key)
 npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 npm run adversarial  # 25 ca đối kháng của V3, in X/25
-npm run eval:live    # các ca cần AI thật (cần GEMINI_API_KEY hoặc GROQ_API_KEY)
+npm run eval:live    # đọc .env, cần Gemini cho ảnh hoặc cấu hình GROQ_VISION_MODEL phù hợp
 ```
 - **~1.400 test** unit, API và component (Vitest + Supertest), **59 test e2e** (gồm 56 ảnh chụp 390×844 và 1280×800, sáng/tối, VI/EN). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
 - Luật điểm được test kỹ ở các biên: 99+1, sàn 0, lượt thứ 10, JSON hỏng, AI cố ghi `delta: 999`, bí mật không lộ ra API.

@@ -8,8 +8,8 @@ kịch bản**, trả đúng output đối kháng cần thử (JSON vỡ, treo, 
 **Không ca nào ở đây được đo bằng AI thật.** Phần chỉ AI thật mới chứng minh được (đánh dấu 🔑) nằm ở
 `npm run eval:live`, kết quả ở [bảng chấm](scorecard.md).
 
-Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới lấy từ lần chạy `npm run adversarial` ở máy làm W5
-(2026-12-18, nhánh `feat/v3-w5-redteam-polish`).
+Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới lấy từ lần chạy `npm run adversarial` ở máy cục bộ
+(2026-12-19, nhánh `feat/v3-live-polish`).
 
 ## Cách chạy
 

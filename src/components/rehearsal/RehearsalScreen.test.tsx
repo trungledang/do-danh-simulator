@@ -23,6 +23,7 @@ const guest: RehearsalState = {
   chatLang: 'vi',
   mode: 'ranked',
   goalType: 'apology',
+  channel: 'chat',
   difficulty: 'medium',
   score: 30,
   emotion: 'angry',

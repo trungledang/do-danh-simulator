@@ -34,6 +34,9 @@ export const REASON_CODES = [
   'DEFENSIVE_EXCUSE',
   'PEOPLE_PLEASING',
   'SAFETY_CRISIS',
+  // v3.0 W3: kênh email
+  'EMAIL_SUBJECT_CLEAR',
+  'EMAIL_NO_SUBJECT',
 ] as const
 
 export type ReasonCode = (typeof REASON_CODES)[number]
@@ -71,6 +74,8 @@ export const REASON_CODE_TONE: Readonly<Record<ReasonCode, ReasonCodeTone>> = Ob
   DEFENSIVE_EXCUSE: 'bad',
   PEOPLE_PLEASING: 'bad',
   SAFETY_CRISIS: 'safety',
+  EMAIL_SUBJECT_CLEAR: 'good',
+  EMAIL_NO_SUBJECT: 'bad',
 })
 
 export function isReasonCode(v: unknown): v is ReasonCode {

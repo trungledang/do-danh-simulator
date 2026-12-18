@@ -32,6 +32,8 @@ export const en = {
     DEFENSIVE_EXCUSE: '✗ Getting defensive',
     PEOPLE_PLEASING: '✗ Giving in and dropping what you need',
     SAFETY_CRISIS: '🆘 Pausing the roleplay to check on you',
+    EMAIL_SUBJECT_CLEAR: '✓ Clear subject line',
+    EMAIL_NO_SUBJECT: '✗ Missing or vague subject line',
   },
   respectByChatLang: {
     vi: { RESPECT_HIGH: '✓ Respectful forms of address', DISRESPECT: '✗ Disrespectful forms of address' },

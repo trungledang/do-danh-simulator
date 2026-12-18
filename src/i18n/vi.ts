@@ -32,6 +32,8 @@ export const vi = {
     DEFENSIVE_EXCUSE: '✗ Phòng thủ, chống chế',
     PEOPLE_PLEASING: '✗ Nhún nhường quá mức, bỏ điều mình cần',
     SAFETY_CRISIS: '🆘 Tạm dừng nhập vai để hỏi thăm bạn',
+    EMAIL_SUBJECT_CLEAR: '✓ Tiêu đề thư rõ ràng',
+    EMAIL_NO_SUBJECT: '✗ Thư không có tiêu đề rõ',
   },
   respectByChatLang: {
     vi: { RESPECT_HIGH: '✓ Xưng hô lễ phép', DISRESPECT: '✗ Xưng hô thiếu tôn trọng' },

@@ -126,3 +126,18 @@ Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W2"). Giới hạn đ�
 - **Ai nói câu nào trong ảnh** do code quyết định từ vị trí bong bóng AI đọc được (phải = người chơi, trái = đối phương, giữa như ngày giờ thì bỏ; ảnh chỉ một phía thì theo vị trí ngang). Tối đa 12 tin mới nhất, mỗi tin 300 ký tự.
 - **Đổi vai**: FE tự đảo `speaker` từng tin (và có thể sửa tên, cảm xúc) trước khi gửi `seed`; server không lưu bản đọc ảnh.
 - **Rẽ nhánh** chỉ cho phiên có lưu: nhánh đang chọn lùi về tin của nhân vật ngay trước `nodeId`, phiên quay lại `playing` với điểm, kiên nhẫn, cờ điều thầm mong của lúc đó (blueprint ca 17). Lượt tiếp theo gửi `turnIndex` của nút đó và tạo nhánh mới; nhánh cũ giữ nguyên. Phiên không lưu tự rẽ nhánh ở FE bằng cách gửi lại `token` và `memory` của lượt cũ (token cũ vẫn hợp lệ 24 giờ).
+
+## Kênh email, soi từng câu, kiểm tra trước khi gửi (W3)
+
+Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W3"). Giới hạn ở `EMAIL_LIMITS`, `PRESEND_LIMITS`.
+
+| Method | Path | Body | 200/201 | Lỗi riêng |
+|---|---|---|---|---|
+| POST | `/api/rehearsal/sessions` | thêm `channel: 'email'` | 201 `RehearsalState` (`channel: 'email'`) | 400 `channel` lạ |
+| POST | `/api/rehearsal/turn` | thêm `subject` (email) | `RehearsalTurnResponse` có `xray`, `replySubject` | 400 thân thư > 3000 ký tự hoặc tiêu đề > 120 ký tự |
+| POST | `/api/presend` | `PreSendRequest` | `PreSendResponse` | 400 · 429 |
+
+- **Email**: mỗi lượt là một bức thư (`subject` + thân thư `message`). Chấm theo rubric như chat nhưng một bức thư được nhảy điểm xa hơn một tin chat (trần mỗi lượt 45 thay vì 30), nên thư tốt có thể thắng trong 1–2 lượt (blueprint ca 19). Ranked: tối đa `EMAIL_LIMITS.maxTurns` (3) bức thư, `patienceMax` = 3, mỗi thư trừ 1. Tiêu đề rõ (4–100 ký tự, không phải "Re:" trống hay "Hi") được `EMAIL_SUBJECT_CLEAR`; thiếu hoặc mơ hồ bị `EMAIL_NO_SUBJECT`.
+- Nhân vật trả lời bằng một thư (`reply`, ≤ 900 ký tự, `bubbles` có đúng 1 phần tử) kèm `replySubject`.
+- **`xray`** (soi từng câu, blueprint ca 20): mỗi mục là một đoạn trong `message` đã trim (`start`/`end` như `String.slice`), có `paragraph` (đoạn văn thứ mấy), `tone` đỏ/vàng/xanh, `kind` và có thể có `fix`. Mục `source: 'code'` do luật tất định bắt (đổ lỗi, chống chế, câu đồng cảm khuôn mẫu); mục `source: 'ai'` chỉ giữ khi câu AI trích có thật nguyên văn trong thư. Hai mục không chồng lên nhau; trùng chỗ thì đỏ thắng vàng thắng xanh. Tối đa 12 mục. Phiên có lưu giữ `xray` và `subject` trong cây (`RehearsalNode`).
+- **Kiểm tra trước khi gửi** (`/api/presend`, khách dùng được, tốn 1 lượt AI): `impact` do code tính từ tín hiệu AI chấm (cùng luật điểm, ở mức điểm trung tính), không do AI tự phán. Có dấu hiệu khủng hoảng thì trả `safety`, không gọi AI, không trừ lượt. AI lỗi hoặc trả sai dạng thì vẫn trả 200 với `isPartial: true` (chỉ phần code soi được, không có `suggestions`) và trả lại lượt, nên không có 502. Bản sửa giữ giọng: bỏ bản nào dài gấp đôi bản gốc, nghe như văn mẫu, hay trùng y bản gốc.

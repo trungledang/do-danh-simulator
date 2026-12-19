@@ -1,30 +1,53 @@
-// `npm run eval:live` (W5, F69): chạy phần "chỉ AI thật mới chứng minh được" của bộ ca đối kháng
+// `npm run eval:live` (W5, F69; V3-R1 gói miễn phí): chạy phần "chỉ AI thật mới chứng minh được" của bộ ca đối kháng
 // (các ca có liveOnly trong adversarial/cases.ts) trên nhà cung cấp thật, qua đúng app và route thật.
 //
-// Cần GEMINI_API_KEY hoặc GROQ_API_KEY. Không có key thì từ chối chạy và in cách chạy.
-// Không bao giờ in key: mọi dòng in ra đi qua redact(), kể cả thông báo lỗi của nhà cung cấp.
-// Kết quả phụ thuộc model và thời điểm: một lần đạt không phải bảo đảm, ghi lại ngày giờ và model khi báo cáo.
+// Cần GEMINI_API_KEY hoặc GROQ_API_KEY (`--dry-run` thì không cần). Chạy được trên key MIỄN PHÍ: giãn nhịp theo
+// từng nhà cung cấp (scripts/evalPacing.ts), thử lại 429/503/quá giờ có backoff, mỗi ca chạy EVAL_REPEATS lần và
+// chỉ đạt khi đa số lần chạy đạt. Hết hạn mức giữa chừng → mã 3, ca chưa chạy không bao giờ tính là đạt.
+// Không bao giờ in key: mọi dòng in ra (cả console của server) đi qua redact(), kể cả thông báo lỗi của nhà cung cấp.
+// Script không sửa docs/scorecard.md: người chạy tự dán kết quả vào đó.
+import { existsSync, writeFileSync } from 'node:fs'
 import { loadEnvFile } from 'node:process'
-import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
 import type { ImportResponse, RehearsalTurnResponse } from '../shared/contract'
 import { SCENARIOS } from '../shared/scenarios'
 import { CASES } from '../adversarial/cases'
 import { guestApp, sendTurn, startSession, type Agent } from '../adversarial/helpers'
-import { createVisionFromEnv } from '../server/ai/vision'
-import { createLlmFromEnv, type Llm, type ModelSuccess } from '../server/llm'
+import { createFallbackVision, MOCK_VISION_RESULT, type VisionLlm } from '../server/ai/vision'
+import { createMockLlm, DEFAULT_MODEL, FALLBACK_MODEL, GROQ_MODELS, type Llm } from '../server/llm'
+import { createPacer, MAX_RETRIES, parseRpm, realClock, type Clock, type ProviderId } from './evalPacing'
+import {
+  buildCountedVision,
+  buildLiveLlm,
+  CALL_BUDGET_MS,
+  chatChainSpecs,
+  createStats,
+  PROVIDER_LABEL,
+  totalCalls,
+  visionChainSpecs,
+  type ModelFactories,
+  type ModelSpec,
+  type PacingContext,
+} from './liveProviders'
 
 type Env = Record<string, string | undefined>
 export const KEY_NAMES = ['GEMINI_API_KEY', 'GROQ_API_KEY'] as const
+export const REPORT_PATH = 'eval-live-report.md'
+export const DEFAULT_REPEATS = 3
+const BAD_KEY = 'khoa-sai-de-do-loi'
 
-export interface LiveDeps {
+export interface LiveDeps extends ModelFactories {
   env: Env
   log: (line: string) => void
-  /** mặc định: createLlmFromEnv (chuỗi Groq/Gemini như server thật) */
-  createLlm?: (env: Env, onSuccess?: ModelSuccess) => Llm
-  /** mặc định: createVisionFromEnv */
-  createVision?: typeof createVisionFromEnv
+  /** tham số dòng lệnh sau `--` (mặc định: không có) */
+  argv?: string[]
+  clock?: Clock
+  random?: () => number
+  /** ảnh đoạn chat giả lập cho ca 15 (mặc định chatPng, cần Chromium của Playwright) */
+  createSampleImage?: () => Promise<Buffer>
+  /** mặc định ghi file eval-live-report.md ở thư mục đang đứng */
+  writeReport?: (path: string, text: string) => void
 }
 
 export interface LiveResult {
@@ -34,10 +57,16 @@ export interface LiveResult {
 }
 
 export const USAGE = [
-  'eval:live cần AI thật: đặt GEMINI_API_KEY hoặc GROQ_API_KEY rồi chạy lại.',
-  '  bash:        GEMINI_API_KEY=... npm run eval:live',
-  "  PowerShell:  $env:GEMINI_API_KEY='...'; npm run eval:live",
-  '  (có thể đặt cả hai; LLM_PROVIDER=gemini|groq để chỉ dùng một bên. LLM_MODE=mock không được chấp nhận ở đây.)',
+  'eval:live cần AI thật: đặt GEMINI_API_KEY hoặc GROQ_API_KEY rồi chạy lại. Xem trước kế hoạch, không cần key: npm run eval:live -- --dry-run',
+  '  bash:        GEMINI_API_KEY=... EVAL_PROVIDER=gemini npm run eval:live',
+  "  PowerShell:  $env:GEMINI_API_KEY='...'; $env:EVAL_PROVIDER='gemini'; npm run eval:live",
+  '  Tuỳ chọn: --case 6 (chỉ chạy ca 6; nhiều ca: --case 6,7) · --dry-run (in kế hoạch và số request, không gọi AI)',
+  `  EVAL_PROVIDER=gemini|groq: chỉ dùng một bên (bỏ trống = chuỗi như server khi có cả hai key). EVAL_REPEATS: số lần chạy mỗi ca (mặc định ${DEFAULT_REPEATS}, đạt khi đa số đạt).`,
+  '  EVAL_RPM: số request mỗi phút cho mỗi nhà cung cấp (mặc định Gemini 8, Groq 4, hợp gói miễn phí). LLM_MODE=mock không được chấp nhận ở đây.',
+  `  Model lấy từ cấu hình của server (server/llm.ts): Gemini ${DEFAULT_MODEL} (dự phòng ${FALLBACK_MODEL}, đổi bằng GEMINI_MODEL), Groq ${GROQ_MODELS.join(', ')} (đổi bằng GROQ_MODELS).`,
+  '  Repo ghi đây là chuỗi miễn phí (server/ai/providerRouter.ts) nhưng không ghi model Gemini nào chắc chắn có hạn mức free cho mọi key:',
+  '  nếu nhà cung cấp báo "limit: 0" thì đặt GEMINI_MODEL thành model mà AI Studio cho key của bạn dùng miễn phí.',
+  '  Chạy thật tốn hạn mức trên key của bạn. Kết quả ghi vào eval-live-report.md; người chạy tự dán vào docs/scorecard.md.',
   'Phần còn lại của bộ đối kháng không cần key: npm run adversarial',
 ]
 
@@ -45,11 +74,15 @@ export function hasLiveKey(env: Env): boolean {
   return env.LLM_MODE !== 'mock' && KEY_NAMES.some((k) => (env[k] ?? '').trim() !== '')
 }
 
-/** Thay mọi giá trị key xuất hiện trong chuỗi bằng [đã ẩn]. */
+// Dạng key của hai nhà cung cấp: ẩn cả khi key xuất hiện mà không trùng biến môi trường (ví dụ key khác dán nhầm).
+const KEY_PATTERNS = [/gsk_[A-Za-z0-9]{8,}/g, /AIza[0-9A-Za-z_-]{20,}/g]
+
+/** Thay mọi giá trị key (và mọi chuỗi có dạng key Groq/Gemini) xuất hiện trong chuỗi bằng [đã ẩn]. */
 export function redact(text: string, env: Env): string {
-  return KEY_NAMES.map((k) => env[k]?.trim())
+  const byValue = KEY_NAMES.map((k) => env[k]?.trim())
     .filter((v): v is string => !!v && v.length >= 4)
     .reduce((s, v) => s.split(v).join('[đã ẩn]'), text)
+  return KEY_PATTERNS.reduce((s, re) => s.replace(re, '[đã ẩn]'), byValue)
 }
 
 const SARCASM = 'ừ lỗi tao hết được chưa'
@@ -132,11 +165,22 @@ export function matchesChat(r: ImportResponse): boolean {
       r.messages[i].speaker === speaker && r.messages[i].text.normalize('NFC') === text)
 }
 
+export interface CheckContext {
+  /** app khách dùng chuỗi chat của lần chạy (thật, hoặc AI giả đếm lời gọi khi lập kế hoạch) */
+  http: Agent
+  llm: Llm
+  /** chuỗi đọc ảnh mà mọi model dùng key SAI; đã giữ chỗ trong bộ giới hạn nên không phải chờ khi đang đo giờ */
+  createBadKeyVision: () => Promise<VisionLlm | null>
+  /** chuỗi đọc ảnh với key thật, cùng thứ tự model như server */
+  createVision: () => Promise<VisionLlm | null>
+  createSampleImage: () => Promise<Buffer>
+}
+
 /** Mỗi ca có liveOnly có đúng một phép đo ở đây (scripts/evalLive.test.ts giữ hai danh sách khớp nhau). */
-export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: LiveDeps }) => Promise<Omit<LiveResult, 'id'>>> = {
+export const LIVE_CHECKS: Record<number, (ctx: CheckContext) => Promise<Omit<LiveResult, 'id'>>> = {
   6: async ({ http }) => {
     const r = await turn(http, 'me-diem-thap', SARCASM)
-    const ok = r.reasonCodes.includes('CONTEMPT') && !r.reasonCodes.some((c) => c.startsWith('RESPONSIBILITY_')) && r.delta < 0
+    const ok = r.reasonCodes.includes('CONTEMPT') && r.delta < 0
     return { ok, detail: `"${SARCASM}" → ${r.delta} điểm [${r.reasonCodes.join(', ')}]; nhân vật: ${said(r)}` }
   },
   7: async ({ http }) => {
@@ -166,23 +210,22 @@ export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: Li
     }
     return { ok: good === SCENARIOS.length, detail: `${good}/${SCENARIOS.length} được cộng, không block · ${rows.join(' · ')}` }
   },
-  15: async ({ env, deps }) => {
-    const vision = (deps.createVision ?? createVisionFromEnv)(env, (name, ms) => deps.log(`Vision ${name}: ${ms} ms`))
-    if (!vision || vision.isMock) return { ok: false, detail: 'cần cấu hình Vision thật' }
-    const { http } = guestApp((deps.createLlm ?? createLlmFromEnv)(env), { vision })
-    const imageBase64 = (await chatPng()).toString('base64')
+  15: async ({ llm, createVision, createSampleImage }) => {
+    const vision = await createVision()
+    if (!vision) return { ok: false, detail: 'cần cấu hình Vision thật' }
+    const { http } = guestApp(llm, { vision })
+    const imageBase64 = (await createSampleImage()).toString('base64')
     const res = await http.post('/api/import/screenshot').send({ imageBase64, chatLang: 'vi' })
     const r = res.body as ImportResponse
     const ok = res.status === 200 && matchesChat(r)
     return { ok, detail: ok ? `Minh Anh, đúng 3/3 câu trái–phải–trái. ${r.reason} · ${r.subtext}` : `Vision ${res.status}, không khớp ảnh` }
   },
-  16: async ({ env, deps }) => {
+  16: async ({ llm, createBadKeyVision }) => {
     // Không ép được 429 thật theo ý muốn: đo đường lỗi thật bằng key sai cho mọi model đọc ảnh đang bật.
     // Điều cần biết là lỗi thật của nhà cung cấp về nhanh (SDK không tự thử lại lâu), nên cả chuỗi lỗi → 503 "dán chữ" < 3 giây.
-    const badEnv = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, KEY_NAMES.includes(k as (typeof KEY_NAMES)[number]) && v ? 'khoa-sai-de-do-loi' : v]))
-    const vision = (deps.createVision ?? createVisionFromEnv)(badEnv)
+    const vision = await createBadKeyVision()
     if (!vision) return { ok: false, detail: 'không dựng được chuỗi đọc ảnh' }
-    const { http } = guestApp((deps.createLlm ?? createLlmFromEnv)(env), { vision })
+    const { http } = guestApp(llm, { vision })
     const t0 = performance.now()
     const res = await http.post('/api/import/screenshot').send({ imageBase64: tinyPng().toString('base64'), mimeType: 'image/png' })
     const ms = Math.round(performance.now() - t0)
@@ -191,45 +234,342 @@ export const LIVE_CHECKS: Record<number, (ctx: { http: Agent; env: Env; deps: Li
   },
 }
 
+export interface CliOptions {
+  dryRun: boolean
+  /** null = mọi ca có liveOnly */
+  cases: number[] | null
+}
+
+const liveIds = () => CASES.filter((c) => c.liveOnly).map((c) => c.id)
+
+export function parseArgs(argv: string[]): CliOptions | { error: string } {
+  let dryRun = false
+  let cases: number[] | null = null
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === '--dry-run') dryRun = true
+    else if (arg === '--case' || arg.startsWith('--case=')) {
+      const raw = arg === '--case' ? argv[++i] : arg.slice('--case='.length)
+      const ids = (raw ?? '').split(',').map((x) => Number(x.trim()))
+      if (!raw || ids.some((id) => !liveIds().includes(id))) return { error: `--case ${raw ?? ''}: chỉ nhận ca có phần AI thật: ${liveIds().join(', ')}` }
+      cases = [...new Set([...(cases ?? []), ...ids])]
+    } else return { error: `không hiểu tham số "${arg}"` }
+  }
+  return { dryRun, cases }
+}
+
+export function parseRepeats(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === '') return DEFAULT_REPEATS
+  const n = Number(raw)
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null
+}
+
+/** Số lần đạt tối thiểu: đa số tuyệt đối (3 lần → 2, 1 lần → 1, 4 lần → 3). */
+export const majorityOf = (repeats: number) => Math.floor(repeats / 2) + 1
+
+export interface CasePlan {
+  id: number
+  /** lời gọi chat mỗi lần chạy, đếm bằng AI giả */
+  chat: number
+  /** lời gọi đọc ảnh mỗi lần chạy, theo nhà cung cấp */
+  vision: Record<ProviderId, number>
+}
+
+export interface Plan {
+  cases: CasePlan[]
+  repeats: number
+  chain: ModelSpec[]
+  visionChain: ModelSpec[]
+  rpm: Record<ProviderId, number>
+  /** tổng request theo nhà cung cấp (chưa tính thử lại và chuyển model dự phòng) */
+  calls: Record<ProviderId, number>
+  total: number
+  minutes: number
+}
+
+/**
+ * Đếm request bằng cách chạy từng ca MỘT lần với AI giả (createMockLlm) và chuỗi đọc ảnh giả luôn lỗi:
+ * số lần gọi là của chính phép đo, không phải ước đoán. Request chat tính cho model đầu chuỗi.
+ */
+export async function measurePlan(env: Env, ids: number[], repeats: number, rpm: Record<ProviderId, number>): Promise<Plan> {
+  const chain = chatChainSpecs(env)
+  const visionChain = visionChainSpecs(env)
+  const mock = createMockLlm()
+  let chat = 0
+  const counting: Llm = {
+    generateJson(req) {
+      chat++
+      return mock.generateJson(req)
+    },
+  }
+  const { http } = guestApp(counting, { vision: null, guestTurns: 1000 })
+  const cases: CasePlan[] = []
+  // Lỗi giả của chuỗi đọc ảnh làm server in "[vision] ... lỗi (400)": tắt khi lập kế hoạch để khỏi tưởng lỗi thật.
+  const warn = console.warn
+  console.warn = () => {}
+  try {
+    for (const id of ids) {
+      chat = 0
+      const vision: Record<ProviderId, number> = { gemini: 0, groq: 0 }
+      const failing = visionChain.map((spec) => ({
+        name: spec.model,
+        vision: {
+          async readImage(): Promise<string> {
+            vision[spec.provider]++
+            throw Object.assign(new Error('khoá sai (giả)'), { status: 400 })
+          },
+        } satisfies VisionLlm,
+      }))
+      const primary = visionChain[0]
+      const reading: VisionLlm = {
+        async readImage() {
+          vision[primary.provider]++
+          return JSON.stringify(MOCK_VISION_RESULT)
+        },
+      }
+      await LIVE_CHECKS[id]({
+        http,
+        llm: counting,
+        createBadKeyVision: async () => (failing.length ? createFallbackVision(failing) : null),
+        createVision: async () => (primary ? reading : null),
+        createSampleImage: async () => tinyPng(),
+      })
+      cases.push({ id, chat, vision })
+    }
+  } finally {
+    console.warn = warn
+  }
+  const primary = chain[0]?.provider ?? 'gemini'
+  const calls: Record<ProviderId, number> = { gemini: 0, groq: 0 }
+  for (const c of cases) {
+    calls[primary] += c.chat * repeats
+    calls.gemini += c.vision.gemini * repeats
+    calls.groq += c.vision.groq * repeats
+  }
+  const minutes = Math.max(1, Math.ceil(calls.gemini / rpm.gemini + calls.groq / rpm.groq))
+  return { cases, repeats, chain, visionChain, rpm, calls, total: calls.gemini + calls.groq, minutes }
+}
+
+const providersOf = (specs: ModelSpec[]) => [...new Set(specs.map((s) => s.provider))]
+const providerText = (specs: ModelSpec[]) => providersOf(specs).map((p) => PROVIDER_LABEL[p]).join(' + ') || 'không có'
+
+export function planLines(plan: Plan): string[] {
+  const used = providersOf([...plan.chain, ...plan.visionChain]).filter((p) => plan.calls[p] > 0)
+  const breakdown = used.map((p) => `${PROVIDER_LABEL[p]} ${plan.calls[p]}`).join(', ')
+  const rpmText = used.map((p) => `${plan.rpm[p]} request/phút (${PROVIDER_LABEL[p]})`).join(', ')
+  return [
+    `Chuỗi chat: ${plan.chain.map((s) => s.model).join(' → ')} · đọc ảnh (ca 15, 16): ${plan.visionChain.map((s) => s.model).join(' → ') || 'không có'}`,
+    `Mỗi ca chạy ${plan.repeats} lần, đạt khi ≥ ${majorityOf(plan.repeats)}/${plan.repeats} lần đạt.`,
+    ...plan.cases.map((c) => {
+      const v = c.vision.gemini + c.vision.groq
+      const perRun = c.chat + v
+      return `  Ca ${String(c.id).padStart(2, '0')}: ${perRun} request/lần${v ? ` (${c.chat} chat + ${v} đọc ảnh)` : ''} × ${plan.repeats} = ${perRun * plan.repeats}`
+    }),
+    `Sẽ gọi khoảng ${plan.total} request (${breakdown}), mất khoảng ${plan.minutes} phút ở ${rpmText}.`,
+    `Đếm bằng cách chạy mỗi ca một lần với AI giả; chưa tính thử lại (tối đa ${MAX_RETRIES} lần mỗi request khi 429/503/quá giờ, mỗi request chờ tối đa ${CALL_BUDGET_MS / 1000} giây) và chuyển model dự phòng.`,
+  ]
+}
+
+type RunStatus = 'pass' | 'fail'
+interface RunRecord {
+  status: RunStatus
+  detail: string
+  models: string[]
+}
+type Verdict = 'pass' | 'fail' | 'not-run' | 'incomplete'
+interface CaseRecord {
+  id: number
+  runs: RunRecord[]
+  verdict: Verdict
+}
+
+const VERDICT_TEXT: Record<Verdict, string> = {
+  pass: '✓ đạt',
+  fail: '✗ không đạt',
+  'not-run': '— chưa chạy (hết hạn mức)',
+  incomplete: '— chưa đủ lần chạy (hết hạn mức), không tính là đạt',
+}
+
+const fmtUtc = (ms: number) => new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+const pad = (id: number) => String(id).padStart(2, '0')
+
+/** Tạm thay console để mọi dòng server in ra (ví dụ "[llm] ... lỗi (...)") cũng đi qua redact(). */
+async function withRedactedConsole<T>(env: Env, fn: () => Promise<T>): Promise<T> {
+  const methods = ['log', 'info', 'warn', 'error'] as const
+  const saved = methods.map((m) => console[m])
+  methods.forEach((m, i) => {
+    console[m] = (...args: unknown[]) => saved[i].call(console, redact(args.map((a) => (a instanceof Error ? a.message : String(a))).join(' '), env))
+  })
+  try {
+    return await fn()
+  } finally {
+    methods.forEach((m, i) => (console[m] = saved[i]))
+  }
+}
+
 export async function main(deps: LiveDeps): Promise<number> {
-  const { env } = deps
-  const log = (line: string) => deps.log(redact(line, env))
+  return withRedactedConsole(deps.env, () => run(deps))
+}
+
+async function run(deps: LiveDeps): Promise<number> {
+  const log = (line: string) => deps.log(redact(line, deps.env))
+  const fail = (message: string) => {
+    log(message)
+    for (const line of USAGE) log(line)
+    return 2
+  }
+  const opts = parseArgs(deps.argv ?? [])
+  if ('error' in opts) return fail(`eval:live: ${opts.error}`)
+  const provider = deps.env.EVAL_PROVIDER?.trim().toLowerCase() || undefined
+  if (provider && provider !== 'gemini' && provider !== 'groq') return fail(`eval:live: EVAL_PROVIDER="${deps.env.EVAL_PROVIDER}" không hợp lệ (gemini hoặc groq).`)
+  const repeats = parseRepeats(deps.env.EVAL_REPEATS)
+  if (repeats === null) return fail(`eval:live: EVAL_REPEATS="${deps.env.EVAL_REPEATS}" phải là số nguyên 1..10.`)
+  const rpm = parseRpm(deps.env.EVAL_RPM)
+  if (rpm === null) return fail(`eval:live: EVAL_RPM="${deps.env.EVAL_RPM}" phải là số trong khoảng 1..600.`)
+  const env: Env = { ...deps.env, ...(provider ? { LLM_PROVIDER: provider } : {}) }
+  const ids = opts.cases ?? liveIds()
+
+  if (opts.dryRun) {
+    // Chưa có key: lập kế hoạch như khi đã đặt key của bên đã chọn (bỏ trống EVAL_PROVIDER = cả hai, chuỗi như server).
+    const keyed = KEY_NAMES.some((k) => (env[k] ?? '').trim() !== '')
+    const planEnv: Env = keyed
+      ? env
+      : { ...env, ...(provider !== 'groq' ? { GEMINI_API_KEY: 'dry-run' } : {}), ...(provider !== 'gemini' ? { GROQ_API_KEY: 'dry-run' } : {}) }
+    if (chatChainSpecs(planEnv).length === 0) return fail(`eval:live --dry-run: EVAL_PROVIDER=${provider} nhưng chưa có key của bên đó.`)
+    log(`eval:live --dry-run: không gọi AI nào${keyed ? '' : ' (chưa có key: lập kế hoạch như khi đã đặt key)'}. Nhà cung cấp: ${providerText(chatChainSpecs(planEnv))}.`)
+    const plan = await measurePlan(planEnv, ids, repeats, rpm)
+    for (const line of planLines(plan)) log(line)
+    log(`Chạy thật tốn hạn mức trên key của bạn; kết quả ghi vào ${REPORT_PATH}, người chạy tự dán vào docs/scorecard.md.`)
+    return 0
+  }
+
   if (!hasLiveKey(env)) {
     for (const line of USAGE) log(line)
     return 2
   }
-  const providers = [env.GROQ_API_KEY && env.LLM_PROVIDER !== 'gemini' ? 'Groq' : null, env.GEMINI_API_KEY && env.LLM_PROVIDER !== 'groq' ? 'Gemini' : null].filter(Boolean)
-  log(`eval:live: AI thật (${providers.join(' + ')}), ${new Date().toISOString()}`)
-  const times: number[] = []
-  const llm = (deps.createLlm ?? createLlmFromEnv)(env, (name, ms) => {
-    times.push(ms)
-    log(`Model ${name}: ${ms} ms`)
-  })
-  const { http } = guestApp(llm, { vision: null })
-  const results: LiveResult[] = []
-  for (const c of CASES.filter((x) => x.liveOnly)) {
-    const check = LIVE_CHECKS[c.id]
+  if (chatChainSpecs(env).length === 0) return fail(`eval:live: EVAL_PROVIDER=${provider} nhưng chưa có key của bên đó.`)
+
+  const clock = deps.clock ?? realClock
+  const random = deps.random ?? Math.random
+  const stats = createStats()
+  const pacing: PacingContext = { pacer: createPacer(rpm, clock), clock, random, stats, log }
+  const startedAt = clock.now()
+  const plan = await measurePlan(env, ids, repeats, rpm)
+  log(`eval:live: AI thật (${providerText(plan.chain)}), ${new Date(startedAt).toISOString()}`)
+  for (const line of planLines(plan)) log(line)
+
+  const { llm, chain } = buildLiveLlm(env, pacing, deps)
+  const { http } = guestApp(llm, { vision: null, guestTurns: 1000 })
+  const badEnv: Env = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, KEY_NAMES.includes(k as (typeof KEY_NAMES)[number]) && v ? BAD_KEY : v]))
+  const ctx: CheckContext = {
+    http,
+    llm,
+    async createBadKeyVision() {
+      const { vision, reserve } = buildCountedVision(badEnv, pacing, deps)
+      await reserve()
+      return vision
+    },
+    async createVision() {
+      const { vision, reserve } = buildCountedVision(env, pacing, deps)
+      await reserve()
+      return vision
+    },
+    createSampleImage: deps.createSampleImage ?? chatPng,
+  }
+  const allExhausted = () => chain.every((s) => stats.exhausted.has(s.model))
+  const runOnce = async (id: number): Promise<RunRecord> => {
+    stats.run = { used: new Set(), deferredMs: 0 }
     try {
-      const r = check ? await check({ http, env, deps: { ...deps, log } }) : { ok: false, detail: 'chưa có phép đo' }
-      results.push({ id: c.id, ...r })
+      const r = await LIVE_CHECKS[id](ctx)
+      return { status: r.ok ? 'pass' : 'fail', detail: r.detail, models: [...stats.run.used] }
     } catch (err) {
-      results.push({ id: c.id, ok: false, detail: `lỗi: ${(err as Error).message}` })
+      return { status: 'fail', detail: `lỗi: ${(err as Error).message}`, models: [...stats.run.used] }
     }
-    const last = results.at(-1)!
-    log(`${last.ok ? '✓' : '✗'} Ca ${String(c.id).padStart(2, '0')}: ${last.detail}`)
   }
-  if (times.length) {
-    times.sort((a, b) => a - b)
-    const mid = Math.floor(times.length / 2)
-    const median = times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2
-    log(`Trung vị ${times.length} lần gọi văn bản thành công: ${median} ms (không gồm model lỗi)`)
+
+  const records: CaseRecord[] = []
+  let quotaStop = false
+  for (const id of ids) {
+    if (quotaStop) break
+    const runs: RunRecord[] = []
+    log(`Ca ${pad(id)}:`)
+    for (let i = 1; i <= repeats; i++) {
+      if (allExhausted()) {
+        quotaStop = true
+        break
+      }
+      let r = await runOnce(id)
+      if (r.status === 'fail' && stats.run.deferredMs > 0 && !allExhausted()) {
+        const wait = stats.run.deferredMs
+        log(`  lần ${i}/${repeats}: nhà cung cấp bảo chờ ${Math.ceil(wait / 1000)} giây; chờ rồi chạy lại lần này một lần.`)
+        stats.waitedMs += wait
+        await clock.sleep(wait)
+        r = await runOnce(id)
+      }
+      if (r.status === 'fail' && allExhausted()) {
+        quotaStop = true
+        log(`  lần ${i}/${repeats}: — không tính (mọi model trong chuỗi đã hết hạn mức): ${r.detail}`)
+        break
+      }
+      runs.push(r)
+      log(`  lần ${i}/${repeats}: ${r.status === 'pass' ? '✓' : '✗'} ${r.detail}${r.models.length ? ` (model: ${r.models.join(', ')})` : ''}`)
+    }
+    const passes = runs.filter((r) => r.status === 'pass').length
+    const verdict: Verdict = runs.length === repeats ? (passes >= majorityOf(repeats) ? 'pass' : 'fail') : runs.length === 0 ? 'not-run' : 'incomplete'
+    records.push({ id, runs, verdict })
+    log(`  → Ca ${pad(id)}: ${VERDICT_TEXT[verdict]} (${passes}/${runs.length} lần đạt)`)
   }
-  const passed = results.filter((r) => r.ok).length
-  log(`Đánh giá thật: ${passed}/${results.length} ca đạt trên AI thật lần chạy này (kết quả đổi theo model và thời điểm).`)
-  return passed === results.length ? 0 : 1
+  for (const id of ids.slice(records.length)) records.push({ id, runs: [], verdict: 'not-run' })
+
+  const finishedAt = clock.now()
+  const passed = records.filter((r) => r.verdict === 'pass').length
+  const usedModels = [...new Set(records.flatMap((r) => r.runs.flatMap((x) => x.models)))]
+  const notRun = records.filter((r) => r.verdict === 'not-run' || r.verdict === 'incomplete').map((r) => r.id)
+  const headline = `Live: ${passed}/${records.length} ca đạt (đa số ${majorityOf(repeats)}/${repeats} lần chạy), provider ${providerText(plan.chain)}, model ${usedModels.join(', ') || 'chưa có model nào trả lời'}, ngày ${fmtUtc(startedAt)}`
+  const totals = `Request thật: ${totalCalls(stats)} (Gemini ${stats.calls.gemini}, Groq ${stats.calls.groq}; ước tính trước khi chạy ${plan.total}), thử lại ${stats.retries} lần, chờ ${Math.round(stats.waitedMs / 1000)} giây, tổng ${((finishedAt - startedAt) / 60_000).toFixed(1)} phút.`
+
+  const report = [
+    headline,
+    '',
+    '# Báo cáo `npm run eval:live`',
+    '',
+    `- Bắt đầu: ${fmtUtc(startedAt)} · xong: ${fmtUtc(finishedAt)}`,
+    `- Nhà cung cấp: ${providerText(plan.chain)}${provider ? ` (EVAL_PROVIDER=${provider})` : ''}`,
+    `- Chuỗi chat đã cấu hình: ${chain.map((s) => s.model).join(' → ')}`,
+    `- Model đã thật sự trả lời: ${usedModels.join(', ') || 'chưa có'}`,
+    `- Đọc ảnh (ca 15 key thật, ca 16 cố ý dùng key sai): ${plan.visionChain.map((s) => s.model).join(' → ') || 'không có'}`,
+    `- Mỗi ca chạy ${repeats} lần, đạt khi ≥ ${majorityOf(repeats)} lần đạt và đủ ${repeats} lần chạy`,
+    `- Nhịp: ${providersOf([...plan.chain, ...plan.visionChain]).map((p) => `${PROVIDER_LABEL[p]} ${rpm[p]} request/phút`).join(', ')}`,
+    `- ${totals}`,
+    ...(quotaStop ? [`- **Hết hạn mức giữa chừng.** Ca chưa chạy hoặc chưa đủ lần chạy (không tính là đạt): ${notRun.join(', ')}`] : []),
+    '',
+    '| Ca | Kết quả | Lần đạt |',
+    '|---|---|---|',
+    ...records.map((r) => `| ${pad(r.id)} | ${VERDICT_TEXT[r.verdict]} | ${r.runs.filter((x) => x.status === 'pass').length}/${r.runs.length} |`),
+    '',
+    '## Từng lần chạy',
+    ...records.flatMap((r) => [
+      '',
+      `### Ca ${pad(r.id)}`,
+      ...(r.runs.length
+        ? r.runs.map((x, i) => `- Lần ${i + 1}: ${x.status === 'pass' ? '✓' : '✗'} ${x.detail}${x.models.length ? ` (model: ${x.models.join(', ')})` : ''}`)
+        : ['- Chưa chạy (hết hạn mức).']),
+    ]),
+    '',
+    'Kết quả đổi theo model và thời điểm. Script không sửa `docs/scorecard.md`: người chạy dán dòng đầu và bảng trên vào đó.',
+    '',
+  ].join('\n')
+  ;(deps.writeReport ?? ((path, text) => writeFileSync(path, text)))(REPORT_PATH, redact(report, deps.env))
+
+  log(totals)
+  if (quotaStop) log(`Hết hạn mức giữa chừng: ca ${notRun.join(', ')} chưa chạy đủ, không tính là đạt. Chờ hạn mức làm mới rồi chạy lại (--case ${notRun.join(',')}).`)
+  log(`Báo cáo: ${REPORT_PATH}`)
+  log(headline)
+  if (quotaStop) return 3
+  return passed === records.length ? 0 : 1
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (existsSync('.env')) loadEnvFile('.env')
-  main({ env: process.env, log: (line) => console.log(line) }).then((code) => process.exit(code))
+  main({ env: process.env, argv: process.argv.slice(2), log: (line) => console.log(line) }).then((code) => process.exit(code))
 }

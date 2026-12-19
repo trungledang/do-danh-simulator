@@ -77,6 +77,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F65 | Kho riêng tư trên máy tự xoá theo giờ (TTL) và nút Xoá khẩn cấp | ✅ | W4 |
 | F66 | Màn phòng thí nghiệm: Sheet phân tích sau trận, thẻ chiêu 30 giây, sổ tay | ✅ | W4 |
 | F67 | Nút đổi ngôn ngữ giao diện VI/EN | ✅ | W4 |
+| F74 | Chọn mục tiêu xin lỗi hoặc nói chuyện khó khi tập với người thật | ✅ | R2 |
+| F75 | Đưa câu hoặc thư vừa tập sang bản nháp để sửa, chép, kiểm tra | ✅ | R2 |
 
 ### V3 · Tập theo mục tiêu
 
@@ -84,7 +86,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F74 Chọn mục tiêu (xin lỗi, nói chuyện khó) ở tạo nhanh, nhập ảnh và hồ sơ người quen. Nói chuyện khó dùng "Điểm giao tiếp" và câu kết quả riêng, không nói chuyện tha thứ.
 
-- [x] F75 Đưa câu vừa tập hoặc một nhánh so sánh sang bản nháp để tự sửa, chép, và kiểm tra khi người dùng bấm. Hai nhánh giống hệt thì không kết luận bản nào hơn.
+- [x] F75 Đưa câu vừa tập hoặc một nhánh so sánh sang bản nháp để tự sửa, chép, và kiểm tra khi người dùng bấm. Hai nhánh giống hệt thì không kết luận bản nào hơn. Thư mang theo tiêu đề để chép; lỡ đóng rồi mở lại vẫn còn chữ đã sửa trong phiên (`e2e/draft.spec.ts`).
 
 ### V3 · Live và giao diện (2026-12-19)
 

@@ -216,6 +216,15 @@ describe('RehearsalScreen', () => {
     expect(sheet).toHaveTextContent('Câu mới được hơn câu cũ 24 điểm.')
     await userEvent.click(within(within(sheet).getByRole('region', { name: 'Câu cũ' })).getByRole('button', { name: 'Dùng làm nháp' }))
     expect(screen.getByLabelText('Tin bạn định gửi')).toHaveValue('thôi mà')
+
+    // Lỡ đóng Sheet thì mở lại vẫn còn chữ đã sửa
+    await userEvent.type(screen.getByLabelText('Tin bạn định gửi'), ', mình sai')
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByLabelText('Tin bạn định gửi')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'So sánh hai nhánh' }))
+    const again = await screen.findByRole('dialog', { name: 'So sánh hai cách nói' })
+    await userEvent.click(within(within(again).getByRole('region', { name: 'Câu cũ' })).getByRole('button', { name: 'Dùng làm nháp' }))
+    expect(screen.getByLabelText('Tin bạn định gửi')).toHaveValue('thôi mà, mình sai')
   })
 
   describe('phiên có lưu', () => {

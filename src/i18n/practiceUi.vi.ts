@@ -90,6 +90,8 @@ export const practiceUiVi = {
   },
   presend: {
     copyDraft: 'Chép nháp của tôi',
+    subject: 'Tiêu đề thư',
+    copySubject: 'Chép tiêu đề',
     fromPractice: 'Sửa lại bằng giọng của bạn. Bấm Kiểm tra để gửi bản nháp này cho AI xem lại.',
     tooLong: 'Bạn có thể chép nguyên bài. Để kiểm tra, rút gọn còn {max} ký tự.',
     latest: 'Sửa và chép câu vừa tập',

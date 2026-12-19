@@ -140,7 +140,7 @@ Kết quả kiểm thử và chỗ còn cần AI thật: [docs/scorecard.md](doc
 npm run check   # lint + typecheck + unit/API test (không cần API key)
 npm run e2e     # Playwright trên trình duyệt thật, dùng mock LLM
 npm run adversarial  # 25 ca đối kháng của V3, in X/25
-npm run eval:live    # đọc .env, cần Gemini cho ảnh hoặc cấu hình GROQ_VISION_MODEL phù hợp
+npm run eval:live    # 5 ca cần AI thật, tự đọc .env, chạy được trên key free (GEMINI_API_KEY hoặc GROQ_API_KEY); xem trước: npm run eval:live -- --dry-run
 ```
 - **~1.400 test** unit, API và component (Vitest + Supertest), **59 test e2e** (gồm 56 ảnh chụp 390×844 và 1280×800, sáng/tối, VI/EN). Phần AI được thay bằng mock nên test tất định, không tốn quota, và CI không cần secret.
 - Luật điểm được test kỹ ở các biên: 99+1, sàn 0, lượt thứ 10, JSON hỏng, AI cố ghi `delta: 999`, bí mật không lộ ra API.

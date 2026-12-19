@@ -18,13 +18,11 @@ Danh mục (một nguồn sự thật): `adversarial/cases.ts`. Bảng dưới l
 | `npm run adversarial` | Chạy `vitest run adversarial`, ghép với danh mục, in bảng và dòng tổng kết, ghi `adversarial-report.md` (không commit). Thoát 1 khi có test hỏng, test sai tên (`Ca NN:` hai chữ số), hoặc ca 1..25 không có test chạy qua mà cũng không có spec e2e. | không |
 | `npm test` | Vẫn chạy cả `adversarial/` (để `npm run check` trước mỗi commit bắt được ca hỏng). | không |
 | `npm run e2e` | Phần trên trình duyệt thật của ca 21, 23 (`e2e/w4a.spec.ts`), 24, 25 (`e2e/screenshots.spec.ts`). Chạy ở CI. | Playwright |
-| `npm run eval:live` | Phần 🔑 của ca 6, 7, 11, 16 trên nhà cung cấp thật, qua app và route thật. Không có key thì từ chối và in cách chạy; không bao giờ in key. | `GEMINI_API_KEY` hoặc `GROQ_API_KEY` |
+| `npm run eval:live` | Phần 🔑 của ca 6, 7, 11, 16 trên nhà cung cấp thật, qua app và route thật, chạy được trên key miễn phí (xem [Chạy phần AI thật](#chạy-phần-ai-thật-trên-key-miễn-phí)). Không có key thì từ chối và in cách chạy; không bao giờ in key. `-- --dry-run` in kế hoạch, không cần key. | `GEMINI_API_KEY` hoặc `GROQ_API_KEY` |
 
 CI: để khỏi chạy đôi, bước unit dùng `npm test -- --exclude "adversarial/**"` rồi một bước riêng `npm run adversarial`
 (bảng và mã thoát của nó là bằng chứng). Chạy ở máy thì `npm run check` là đủ.
 
-`eval:live` ở bash: `GEMINI_API_KEY=... npm run eval:live`; PowerShell: `$env:GEMINI_API_KEY='...'; npm run eval:live`.
-Kết quả đổi theo model và thời điểm: ghi lại ngày giờ và model khi báo cáo.
 
 ## Kết quả
 
@@ -72,6 +70,39 @@ test vừa vẽ giao diện vừa dựng app Express có `node:sqlite` (file 03 
 | 07 | Nhân vật có thật sự trêu câu văn mẫu không | văn mẫu có `ROBOTIC_TONE` và ít điểm hơn câu tự nhiên; in lời nhân vật để đọc tay |
 | 11 | Câu Quân sư viết có hay không, giám khảo thật có chấm nhầm khinh miệt không | 5 kịch bản: Quân sư thật viết câu, giám khảo thật chấm, 5/5 được cộng và không block |
 | 16 | Lỗi thật của nhà cung cấp về nhanh hay SDK tự thử lại lâu | mọi model đọc ảnh dùng key sai → 503 "dán chữ" dưới 3 giây (không ép được 429 thật theo ý) |
+
+### Chạy phần AI thật trên key miễn phí
+
+Một lệnh, chạy ở máy của chủ repo (môi trường làm việc của agent không có key). **Lệnh tốn hạn mức trên key của
+bạn**: khoảng 42 request với một nhà cung cấp, 45 khi dùng cả hai (mỗi lần chạy: ca 6: 1, ca 7: 2, ca 11: 10, ca 16: 1 đọc ảnh mỗi nhà cung cấp; mỗi ca 3 lần). Xem trước
+kế hoạch mà không gọi AI nào: `npm run eval:live -- --dry-run`.
+
+| Shell | Gemini (Google AI Studio, key free) | Groq (key free) |
+|---|---|---|
+| bash | `GEMINI_API_KEY=... EVAL_PROVIDER=gemini npm run eval:live` | `GROQ_API_KEY=... EVAL_PROVIDER=groq npm run eval:live` |
+| PowerShell | `$env:GEMINI_API_KEY='...'; $env:EVAL_PROVIDER='gemini'; npm run eval:live` | `$env:GROQ_API_KEY='...'; $env:EVAL_PROVIDER='groq'; npm run eval:live` |
+
+Chỉ chạy một ca: thêm `-- --case 6` (nhiều ca: `-- --case 6,7`). Bỏ trống `EVAL_PROVIDER` và đặt cả hai key thì dùng
+chuỗi như server (qwen → Gemini → gpt-oss).
+
+- **Thời gian dự kiến:** Gemini ~6 phút (8 request/phút), Groq ~11 phút (4 request/phút), chưa tính thời gian chờ khi
+  nhà cung cấp trả 429. Script in số request và số phút trước khi gọi request đầu tiên.
+- **Nhịp gói miễn phí** (`scripts/evalPacing.ts`): các ca chạy tuần tự, hai request liền nhau tới cùng nhà cung cấp cách
+  nhau ít nhất 60/`EVAL_RPM` giây (mặc định Gemini 8, Groq 4 vì Groq free chỉ ~8k token/phút mỗi model, xem
+  DECISIONS.md 2026-12-12). 429 theo phút, 5xx, quá giờ → thử lại tối đa 4 lần, backoff luỹ thừa có jitter, làm theo
+  `Retry-After` (Groq) và `retryDelay` (Google) khi có. Mỗi request chờ tối đa 40 giây vì một lượt của server có trần 45
+  giây; nhà cung cấp bảo chờ lâu hơn thì lần chạy đó được chạy lại một lần sau khi chờ đủ.
+- **Model** lấy từ cấu hình của server, không tự đặt tên: Gemini `GEMINI_MODEL` (mặc định `gemini-3.5-flash-lite`, dự
+  phòng `gemini-2.5-flash-lite`), Groq `GROQ_MODELS`. Repo không ghi model Gemini nào chắc chắn có hạn mức free cho mọi
+  key; nếu nhà cung cấp báo `limit: 0`, script in rõ và bạn đặt `GEMINI_MODEL` thành model AI Studio cho key dùng miễn phí.
+- **Chống "một lần may mắn":** mỗi ca chạy `EVAL_REPEATS` lần (mặc định 3), chỉ đạt khi đa số lần chạy đạt (2/3), in kết
+  quả từng lần chạy và model đã thật sự trả lời.
+- **Mã thoát:** 0 khi mọi ca đạt; 1 khi có ca không đạt; 2 khi thiếu key hoặc sai tham số; 3 khi hết hạn mức giữa chừng.
+  Hết hạn mức thì script dừng, liệt kê ca chưa chạy hoặc chưa đủ lần chạy, và **không bao giờ tính các ca đó là đạt**.
+- **Kết quả** ghi vào `eval-live-report.md` (không commit), dòng đầu dạng
+  `Live: X/4 ca đạt (đa số 2/3 lần chạy), provider …, model …, ngày … UTC`, kèm số request thật đã gọi.
+  **Script không sửa `docs/scorecard.md`:** người chạy đọc báo cáo rồi tự dán dòng đầu và bảng vào đó.
+- Kết quả đổi theo model và thời điểm: luôn giữ ngày giờ và model khi trích dẫn.
 
 ## Lệch blueprint (đang thiết kế khác, test kiểm hành vi thật)
 

@@ -39,6 +39,9 @@ export const rehearsalVi = {
     toYou: 'gửi bạn',
   },
   diff: {
+    draft: 'Dùng làm nháp',
+    caution: 'Điểm có thể dao động. Hãy xem cách nào nói đúng ý bạn hơn.',
+    identical: 'Hai bản giống nhau. Phản ứng và điểm có thể khác giữa các lần thử.',
     title: 'So sánh hai cách nói',
     loading: 'Đang tải hai nhánh',
     newBetter: 'Câu mới được hơn câu cũ {gap} điểm.',

@@ -214,6 +214,8 @@ describe('RehearsalScreen', () => {
     expect(within(sheet).getByRole('region', { name: 'Câu mới' })).toHaveTextContent('Mình xin lỗi vì trả lời muộn')
     expect(within(sheet).getByRole('region', { name: 'Câu mới' })).toHaveTextContent('[mock] Thôi được.')
     expect(sheet).toHaveTextContent('Câu mới được hơn câu cũ 24 điểm.')
+    await userEvent.click(within(within(sheet).getByRole('region', { name: 'Câu cũ' })).getByRole('button', { name: 'Dùng làm nháp' }))
+    expect(screen.getByLabelText('Tin bạn định gửi')).toHaveValue('thôi mà')
   })
 
   describe('phiên có lưu', () => {

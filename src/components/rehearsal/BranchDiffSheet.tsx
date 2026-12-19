@@ -13,6 +13,7 @@ interface Props {
   chatLang: ChatLang
   /** phiên có lưu đọc từ cây trên server; phiên không lưu trả ngay từ lịch sử trên máy */
   load: () => Promise<BranchComparison>
+  onDraft: (message: string) => void
   onClose: () => void
 }
 
@@ -25,7 +26,7 @@ const CHIP: Record<ReasonTone, string> = {
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
-function Side({ title, side, partnerName, chatLang }: { title: string; side: BranchSide; partnerName: string; chatLang: ChatLang }) {
+function Side({ title, side, partnerName, chatLang, onDraft }: Pick<Props, 'partnerName' | 'chatLang' | 'onDraft'> & { title: string; side: BranchSide }) {
   const uiLang = useUiLang()
   const dict = useDictionary()
   const reasons = displayReasons({ reasonCodes: side.reasonCodes }, { uiLang, chatLang }) ?? []
@@ -41,6 +42,7 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
       </div>
       <p data-content className="self-end rounded-bubble rounded-br-bubble-tail bg-bubble-user px-bubble-x py-2 text-base whitespace-pre-wrap text-on-bubble-user">
         <span className="sr-only">{dict.common.youPrefix}</span>
+        {side.subject && <span className="block font-bold">{side.subject}</span>}
         {side.message}
       </p>
       <div data-content className="flex flex-col items-start gap-1">
@@ -61,12 +63,15 @@ function Side({ title, side, partnerName, chatLang }: { title: string; side: Bra
           ))}
         </ul>
       )}
+      <button type="button" className="min-h-11 self-end rounded-chip bg-primary-soft px-4 text-sm font-bold text-primary hover:bg-primary-soft-hover" onClick={() => onDraft(side.message)}>
+        {dict.rehearsal.diff.draft}
+      </button>
     </section>
   )
 }
 
 /** So sánh nhánh cũ và nhánh mới từ chỗ rẽ: câu A và câu B, nhân vật trả lời gì, được/mất bao nhiêu và vì sao. */
-export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }: Props) {
+export default function BranchDiffSheet({ partnerName, chatLang, load, onDraft, onClose }: Props) {
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; data: BranchComparison }>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const dict = useDictionary()
@@ -83,6 +88,8 @@ export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }
     }
   }, [load, attempt])
 
+  const identical = state.kind === 'ready' && state.data.current.message === state.data.previous.message
+    && (state.data.current.subject ?? '') === (state.data.previous.subject ?? '')
   const gap = state.kind === 'ready' ? state.data.current.delta - state.data.previous.delta : 0
 
   return (
@@ -114,10 +121,11 @@ export default function BranchDiffSheet({ partnerName, chatLang, load, onClose }
       {state.kind === 'ready' && (
         <div className="flex flex-col gap-4">
           <p className="text-base text-ink">
-            {gap > 0 ? fill(t.newBetter, { gap }) : gap < 0 ? fill(t.oldBetter, { gap: Math.abs(gap) }) : t.same}
+            {identical ? t.identical : gap > 0 ? fill(t.newBetter, { gap }) : gap < 0 ? fill(t.oldBetter, { gap: Math.abs(gap) }) : t.same}
           </p>
-          <Side title={t.previous} side={state.data.previous} partnerName={partnerName} chatLang={chatLang} />
-          <Side title={t.current} side={state.data.current} partnerName={partnerName} chatLang={chatLang} />
+          {!identical && <p className="text-sm text-ink-muted">{t.caution}</p>}
+          <Side title={t.previous} side={state.data.previous} partnerName={partnerName} chatLang={chatLang} onDraft={onDraft} />
+          <Side title={t.current} side={state.data.current} partnerName={partnerName} chatLang={chatLang} onDraft={onDraft} />
         </div>
       )}
     </Sheet>

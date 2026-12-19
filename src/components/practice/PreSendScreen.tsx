@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { PRESEND_LIMITS, type ChatLang, type PreSendImpact, type PreSendResponse, type RehearsalChannel, type RehearsalGoal } from '../../../shared/contract'
+import { EMAIL_LIMITS, PRESEND_LIMITS, type ChatLang, type PreSendImpact, type PreSendResponse, type RehearsalChannel, type RehearsalGoal } from '../../../shared/contract'
 import { fill, uiText } from '../../i18n'
 import { errorMessage } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
@@ -8,18 +8,18 @@ import { checkPresend } from '../../lib/rehearsalApi'
 import CountedField from '../dossier/CountedField'
 import SafetyPanel from '../SafetyPanel'
 import ScreenHeader from '../ScreenHeader'
+import GoalPicker from './GoalPicker'
 import ChoiceGroup from '../settings/ChoiceGroup'
 import XRayLegend from '../xray/XRayLegend'
 import XRayText from '../xray/XRayText'
 import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
+  initial?: { message: string; goalType: RehearsalGoal; channel: RehearsalChannel; chatLang: ChatLang }
   onBack: () => void
   /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
   settingsButton?: ReactNode
 }
-
-const GOALS: RehearsalGoal[] = ['apology', 'difficult_talk']
 
 /** Dòng dự báo: màu + ký hiệu + chữ, không chỉ dựa vào màu. */
 const IMPACT_STYLE: Record<PreSendImpact, { icon: string; box: string }> = {
@@ -41,20 +41,20 @@ interface Checked {
  * Kiểm tra tin trước khi gửi thật (v3.0 W3, F60): dán tin nháp → dự báo người nhận cảm thấy gì,
  * soi từng câu, tối đa 2 bản sửa nhẹ giữ giọng. Kết quả nằm ngay dưới form, một cột.
  */
-export default function PreSendScreen({ onBack, settingsButton }: Props) {
+export default function PreSendScreen({ onBack, settingsButton, initial }: Props) {
   const uiLang = useUiLang()
   const dict = uiText(uiLang)
   const text = dict.practice
   const t = dict.practiceUi.presend
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initial?.message ?? '')
   const [context, setContext] = useState('')
-  const [channel, setChannel] = useState<RehearsalChannel>('chat')
-  const [goalType, setGoalType] = useState<RehearsalGoal>('apology')
-  const [chatLang, setChatLang] = useState<ChatLang>(uiLang) // tin nháp thường cùng ngôn ngữ với giao diện, đổi được
+  const [channel, setChannel] = useState<RehearsalChannel>(initial?.channel ?? 'chat')
+  const [goalType, setGoalType] = useState<RehearsalGoal>(initial?.goalType ?? 'apology')
+  const [chatLang, setChatLang] = useState<ChatLang>(initial?.chatLang ?? uiLang)
   const [isChecking, setIsChecking] = useState(false)
   const [error, setError] = useState('')
   const [checked, setChecked] = useState<Checked | null>(null)
-  const [copied, setCopied] = useState<number | null>(null)
+  const [copied, setCopied] = useState<number | 'draft' | null>(null)
   const [copyError, setCopyError] = useState('')
   const [usedNotice, setUsedNotice] = useState('')
   const draftBox = useRef<HTMLDivElement>(null)
@@ -92,7 +92,7 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
     }
   }
 
-  async function copy(suggestion: string, index: number) {
+  async function copy(suggestion: string, index: number | 'draft') {
     setCopyError('')
     try {
       await navigator.clipboard.writeText(suggestion)
@@ -103,6 +103,7 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
   }
 
   function use(suggestion: string) {
+    setCopied(null)
     setDraft(suggestion.slice(0, PRESEND_LIMITS.text))
     setUsedNotice(t.used)
     const field = draftBox.current?.querySelector('textarea')
@@ -115,21 +116,33 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
   const suggestions = result?.suggestions.slice(0, PRESEND_LIMITS.suggestions) ?? []
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4">
-      <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />
-      <p className="text-base text-ink-muted">{t.intro}</p>
+    <div className={initial ? 'flex flex-col gap-4' : 'mx-auto flex min-h-dvh w-full max-w-[600px] flex-col gap-5 px-4 py-4'}>
+      {!initial && <ScreenHeader title={t.title} backLabel={dict.common.backToPicker} onBack={onBack} action={settingsButton} />}
+      <p className="text-base text-ink-muted">{initial ? t.fromPractice : t.intro}</p>
 
       <form onSubmit={handleCheck} className="flex flex-col gap-4">
         <div ref={draftBox}>
           <CountedField
             label={t.draft}
             value={draft}
-            onChange={setDraft}
-            maxLength={PRESEND_LIMITS.text}
+            onChange={(value) => {
+              setDraft(value)
+              setCopied(null)
+              setCopyError('')
+            }}
+            maxLength={initial?.channel === 'email' ? EMAIL_LIMITS.body : PRESEND_LIMITS.text}
+            error={trimmed.length > PRESEND_LIMITS.text ? fill(t.tooLong, { max: PRESEND_LIMITS.text }) : undefined}
             isMultiline
             placeholder={t.draftPlaceholder}
           />
         </div>
+        {canCopy && trimmed && (
+          <button type="button" onClick={() => void copy(draft, 'draft')} className={SECONDARY_BUTTON}>
+            {copied === 'draft' ? dict.common.copied : t.copyDraft}
+          </button>
+        )}
+        {copyError && <p role="alert" className="text-sm font-semibold text-danger">{copyError}</p>}
+        <p aria-live="polite" className="sr-only">{copied !== null ? dict.common.copiedStatus : ''}</p>
         {usedNotice && (
           <p role="status" className="-mt-2 text-sm text-ink-muted">
             {usedNotice}
@@ -149,7 +162,7 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
           options={(['chat', 'email'] as const).map((c) => ({ value: c, label: text.channels[c].label }))}
           onChange={setChannel}
         />
-        <ChoiceGroup label={t.goal} value={goalType} options={GOALS.map((value) => ({ value, label: dict.lab.goals[value] }))} onChange={setGoalType} />
+        <GoalPicker value={goalType} onChange={setGoalType} />
         <ChoiceGroup
           label={t.lang}
           value={chatLang}
@@ -237,14 +250,6 @@ export default function PreSendScreen({ onBack, settingsButton }: Props) {
                   </div>
                 </article>
               ))}
-              {copyError && (
-                <p role="alert" className="text-sm font-semibold text-danger">
-                  {copyError}
-                </p>
-              )}
-              <p aria-live="polite" className="sr-only">
-                {copied !== null ? dict.common.copiedStatus : ''}
-              </p>
             </div>
           )}
         </section>

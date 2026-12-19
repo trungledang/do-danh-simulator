@@ -21,6 +21,7 @@ export interface ChatTurn {
 
 /** Một phía trong bảng so sánh nhánh */
 export interface BranchSide {
+  subject?: string
   message: string
   replies: string[]
   delta: number
@@ -88,6 +89,7 @@ export function turnsFromTree(tree: RehearsalTreeResponse): { opening: string; t
 
 export const sideOfTurn = (t: ChatTurn): BranchSide => ({
   message: t.user,
+  ...(t.subject !== undefined && { subject: t.subject }),
   replies: t.replies,
   delta: t.delta,
   score: t.score,

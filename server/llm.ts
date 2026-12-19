@@ -79,6 +79,12 @@ function mockAutopsy(message: string) {
   }
 }
 
+/** Như prompt thật yêu cầu: tín hiệu mức 2 và lời buộc tội khinh miệt đều kèm câu trích. */
+function mockEvidence(message: string, isSorry: boolean, isRude: boolean) {
+  const signals = isRude ? ['contempt'] : isSorry ? ['responsibility', 'empathy', 'repair'] : []
+  return signals.map((signal) => ({ signal, quote: message }))
+}
+
 export function createMockLlm(): Llm {
   return {
     async generateJson({ message, jsonSchema }) {
@@ -92,7 +98,7 @@ export function createMockLlm(): Llm {
         const isSorry = /xin lỗi|sorry|thương|yêu/i.test(message)
         const isRude = /đồ điên|cút/i.test(message)
         const signals = isRude ? { contempt: true, minimize: true, respect: -1 } : isSorry ? { responsibility: 2, empathy: 2, repair: 2, respect: 1 } : { minimize: true }
-        const evidence = isSorry && !isRude ? ['responsibility', 'empathy', 'repair'].map((signal) => ({ signal, quote: message })) : []
+        const evidence = mockEvidence(message, isSorry, isRude)
         return JSON.stringify({
           safetyCrisis: 'none',
           signals,
@@ -119,9 +125,7 @@ export function createMockLlm(): Llm {
         : sorry
           ? { responsibility: 2, empathy: 2, repair: 2, respect: 1 }
           : { minimize: true }
-      const evidence = sorry && !rude
-        ? ['responsibility', 'empathy', 'repair'].map((signal) => ({ signal, quote: message }))
-        : []
+      const evidence = mockEvidence(message, sorry, rude)
       // W3: lượt email có thêm highlights (để trống: e2e chỉ dựa vào luật code của X-Ray, tất định)
       if (schema.includes('"highlights"')) return JSON.stringify({ safetyCrisis: 'none', signals, evidence, highlights: [], bubbles })
       return JSON.stringify({ safetyCrisis: 'none', signals, evidence, bubbles })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { Dossier, RehearsalChannel, RehearsalMode, RehearsalState } from '../../../shared/contract'
+import type { Dossier, RehearsalChannel, RehearsalGoal, RehearsalMode, RehearsalState } from '../../../shared/contract'
 import { fill, labText, practiceText, uiText } from '../../i18n'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
@@ -8,6 +8,7 @@ import { createDossier, deleteDossier, listDossiers, startRehearsal, updateDossi
 import ConfirmDialog from '../ConfirmDialog'
 import ScreenHeader from '../ScreenHeader'
 import ChannelPicker from '../practice/ChannelPicker'
+import GoalPicker from '../practice/GoalPicker'
 import ModePicker from '../practice/ModePicker'
 import DossierEditorSheet from './DossierEditorSheet'
 import { useUiLang } from '../../lib/uiLang'
@@ -39,6 +40,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
   const [list, setList] = useState<ListState>({ kind: 'loading' })
   const [editing, setEditing] = useState<Editing | null>(null)
   const [toDelete, setToDelete] = useState<Dossier | null>(null)
+  const [goalType, setGoalType] = useState<RehearsalGoal>('apology')
   const [mode, setMode] = useState<RehearsalMode>(defaultMode)
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [startingId, setStartingId] = useState<string | null>(null)
@@ -101,7 +103,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
     setAlert('')
     setStartingId(dossier.id)
     try {
-      onStarted(await startRehearsal({ dossierId: dossier.id, mode, channel }))
+      onStarted(await startRehearsal({ dossierId: dossier.id, mode, channel, ...(goalType !== 'apology' && { goalType }) }))
     } catch (err) {
       handleError(err)
       setStartingId(null)
@@ -152,6 +154,7 @@ export default function PeopleScreen({ onBack, onStarted, onSessionExpired, defa
 
       {dossiers.length > 0 && (
         <>
+          <GoalPicker value={goalType} onChange={setGoalType} />
           <ModePicker value={mode} onChange={setMode} />
           <ChannelPicker value={channel} onChange={setChannel} />
           <ul aria-label={t.list} className="flex flex-col gap-3">

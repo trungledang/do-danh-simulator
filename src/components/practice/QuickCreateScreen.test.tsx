@@ -58,9 +58,10 @@ describe('QuickCreateScreen', () => {
   it('chọn kênh email: "Bắt đầu tập" gửi channel email', async () => {
     setup()
     await describeAndDraft()
+    await userEvent.click(screen.getByText('Nói chuyện khó'))
     await userEvent.click(screen.getByText('Email / Tâm thư'))
     await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu tập' }))
-    expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ character: draft, channel: 'email' }))
+    expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ character: draft, channel: 'email', goalType: 'difficult_talk' }))
   })
 
   it('sửa chi tiết trong Sheet thì nhân vật gửi đi có thay đổi', async () => {

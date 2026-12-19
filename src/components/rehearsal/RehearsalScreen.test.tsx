@@ -481,3 +481,10 @@ it('nút Công cụ có chữ, trong thẻ thư đã gửi có nút rẽ nhánh'
   const action = await screen.findByRole('button', { name: /Thử câu khác/ })
   expect(action.closest('article footer')).toBeTruthy()
 })
+
+it('nói chuyện khó không yêu cầu được tha thứ hoặc làm người kia nguôi giận', () => {
+  setup({ ...guest, goalType: 'difficult_talk', status: 'won', score: 100 })
+  expect(screen.getByRole('progressbar', { name: 'Điểm giao tiếp' })).toBeInTheDocument()
+  expect(screen.getByText('Bạn đã hoàn thành thử thách')).toBeInTheDocument()
+  expect(screen.queryByText(/nguôi|tha thứ/i)).not.toBeInTheDocument()
+})

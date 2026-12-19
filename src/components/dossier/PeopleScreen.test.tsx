@@ -194,9 +194,10 @@ describe('PeopleScreen', () => {
     vi.mocked(startRehearsal).mockResolvedValue(started)
     const { onStarted } = setup()
     await screen.findByRole('heading', { name: 'Lan' })
+    await userEvent.click(screen.getByText('Nói chuyện khó'))
     await userEvent.click(screen.getByText('Tự do'))
     await userEvent.click(screen.getByRole('button', { name: 'Tập với Lan' }))
-    expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'unlimited', channel: 'chat' })
+    expect(startRehearsal).toHaveBeenCalledWith({ dossierId: 'd1', mode: 'unlimited', channel: 'chat', goalType: 'difficult_talk' })
     expect(onStarted).toHaveBeenCalledWith(started)
   })
 

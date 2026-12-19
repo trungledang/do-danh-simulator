@@ -17,9 +17,10 @@ interface Props {
   isHighlighted?: boolean
   /** thay dòng "Lượt x/10" (phòng tập v3: kiên nhẫn hoặc chế độ Tự do) */
   subtitle?: ReactNode
+  label?: string
 }
 
-export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted, subtitle }: Props) {
+export default function ForgivenessBar({ turnsUsed, score, emotion, delta, deltaKey, isHighlighted, subtitle, label }: Props) {
   const style = EMOTIONS[emotion]
   const t = useDictionary().common
   const width = Math.max(0, Math.min(100, score))
@@ -29,7 +30,7 @@ export default function ForgivenessBar({ turnsUsed, score, emotion, delta, delta
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span id="forgiveness-label" className="text-base font-bold text-ink">
-            {t.forgiveness}
+            {label ?? t.forgiveness}
           </span>
           <span className="text-sm font-semibold text-ink-muted">{subtitle ?? fill(t.turnOf, { used: turnsUsed, max: GAME.MAX_TURNS })}</span>
         </div>

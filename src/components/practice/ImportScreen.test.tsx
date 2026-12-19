@@ -124,9 +124,11 @@ describe('ImportScreen', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Sửa tên, cảm xúc, lý do' }))
     const name = within(sheet).getByLabelText('Tên đối phương')
     await userEvent.clear(name)
+    await userEvent.click(within(sheet).getByText('Nói chuyện khó'))
     await userEvent.type(name, 'Bé Lan')
     await userEvent.click(within(sheet).getByRole('button', { name: 'Vào phòng tập' }))
     const req = vi.mocked(startRehearsal).mock.calls[0][0]
+    expect(req.goalType).toBe('difficult_talk')
     expect(req.opening).toBe('Lúc nào cũng bận.')
     expect(req.seed).toHaveLength(2)
     expect(req.character?.name).toBe('Bé Lan')

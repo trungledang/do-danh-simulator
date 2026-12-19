@@ -469,7 +469,10 @@ export default function RehearsalScreen({
             <h1 lang={session.chatLang} className="text-base font-bold break-words text-ink min-[480px]:text-xl">
               {session.partnerName}
             </h1>
-            <span className={`self-start rounded-chip px-1.5 py-0.5 text-sm font-semibold min-[480px]:px-2.5 ${mood.soft} ${mood.text}`}>
+            <span
+              title={dict.common.emotions[session.emotion]}
+              className={`max-w-full self-start truncate rounded-chip px-1.5 py-0.5 text-sm font-semibold whitespace-nowrap min-[480px]:px-2.5 ${mood.soft} ${mood.text}`}
+            >
               {mood.emoji} {dict.common.emotions[session.emotion]}
             </span>
           </div>

@@ -260,9 +260,12 @@ describe('Ca 11: làm theo Quân sư ở lượt 1 (khoá lỗi #30)', () => {
     }
   })
 
-  it('Ca 11: giám khảo chấm nhầm "khinh miệt + hỗn" như lỗi #30 → 0/5 bị block ngay (vẫn bị trừ điểm theo luật mỉa mai)', async () => {
+  it('Ca 11: giám khảo chấm nhầm "khinh miệt + hỗn" như lỗi #30 → 0/5 bị block ngay; buộc tội không trích được câu nào thì không tính', async () => {
     const results = await followAdvisor('misjudge')
     expect(results.filter((r) => r.turn.reasonCodes.includes('INSTANT_BLOCK')).map((r) => r.id)).toEqual([])
-    for (const r of results) expect(r.turn.reasonCodes).toEqual(expect.arrayContaining(['DISRESPECT', 'CONTEMPT']))
+    for (const r of results) {
+      expect(r.turn.reasonCodes).toContain('DISRESPECT')
+      expect(r.turn.reasonCodes).not.toContain('CONTEMPT')
+    }
   })
 })

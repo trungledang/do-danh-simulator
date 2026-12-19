@@ -24,20 +24,20 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 ### Đã lên lịch (v2, đã duyệt 2026-12-12)
 | Mã | Chức năng | Tình trạng | Task |
 |---|---|---|---|
-| F11 | Màn chào, chơi với tư cách khách | 🔨 | V4 |
-| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | 🔨 | V2, V4 |
-| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | 🔨 | V2, V4 |
-| F14 | Quên mật khẩu qua email | 🔨 | V2, V4 |
-| F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | 🔨 | V3, V6 |
-| F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | 🔨 | V5 |
-| F17 | Đổi mật khẩu, xoá tài khoản | 🔨 | V2, V6 |
-| F18 | Lịch sử ván và 6 huy hiệu | 🔨 | V3, V6 |
-| F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | 🔨 | V3 |
-| F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | 🔨 | V3 |
-| F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | 🔨 | V3, V6 |
-| F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | 🔨 | V5 |
-| F33 | Đăng nhập bằng Google | 🔨 | V4b |
-| F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | 🔨 | V4c |
+| F11 | Màn chào, chơi với tư cách khách | ✅ | V4 |
+| F12 | Đăng ký bằng email, xác nhận bằng mã 6 số | ✅ | V2, V4 |
+| F13 | Đăng nhập, đăng xuất, giữ phiên 30 ngày | ✅ | V2, V4 |
+| F14 | Quên mật khẩu qua email | ✅ | V2, V4 |
+| F15 | Hồ sơ: avatar, tên, thống kê, tiến độ từng nhân vật | ✅ | V3, V6 |
+| F16 | Cài đặt: âm thanh, rung, chuyển động, cỡ chữ, độ khó, nhịp trả lời | ✅ | V5 |
+| F17 | Đổi mật khẩu, xoá tài khoản | ✅ | V2, V6 |
+| F18 | Lịch sử ván và 6 huy hiệu | ✅ | V3, V6 |
+| F19 | Server giữ điểm cho người đã đăng nhập (chống gian lận) | ✅ | V3 |
+| F23 | Giới hạn lượt gọi AI theo tài khoản và theo IP | ✅ | V3 |
+| F24 | Chơi tiếp ván dở; khách có hộp xác nhận khi bấm ← | ✅ | V3, V6 |
+| F25 | Hướng dẫn 3 bước trong ván đầu, bỏ qua được | ✅ | V5 |
+| F33 | Đăng nhập bằng Google | ✅ | V4b |
+| F34 | Mỗi màn một địa chỉ, dùng được nút Back của trình duyệt | ✅ | V4c |
 
 ### v3.0: Phòng tập trước khi nhắn thật (theo `V3-REHEARSAL-BLUEPRINT.md`, 2026-12-18)
 Đặt tên đợt là **W0–W5** để không lẫn với task V1–V7 của v2.

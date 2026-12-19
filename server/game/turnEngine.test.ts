@@ -234,6 +234,19 @@ describe('prompt và schema v3', () => {
     // Nói chuyện khó: mức 2 cũng cần bằng chứng
     expect(applyEvidence({ ...parsed, evidence: [] }, 'ừ').downgraded).toEqual(['tacticalEmpathy'])
   })
+
+  it('buộc tội khinh miệt phải trích đúng câu trong tin; không trích hoặc trích bịa thì bỏ, output kiểu v2 giữ nguyên', () => {
+    const message = 'anh xin lỗi em, anh quên mất kỷ niệm 1 năm của mình'
+    const turn = (evidence?: object[]) => parseV3Turn(JSON.stringify({ safetyCrisis: 'none', signals: { contempt: true }, ...(evidence && { evidence }), bubbles: ['Ừ'] }))!
+    const contempt = (evidence?: object[]) => {
+      const { rubric } = applyEvidence(turn(evidence), message)
+      return rubric.goalType === 'apology' && rubric.signals.contempt
+    }
+    expect(contempt([])).toBe(false)
+    expect(contempt([{ signal: 'contempt', quote: 'xin lỗi mà' }])).toBe(false) // câu Qwen bịa thật khi đo 2026-12-19
+    expect(contempt([{ signal: 'contempt', quote: 'anh quên mất' }])).toBe(true)
+    expect(contempt()).toBe(true)
+  })
 })
 
 describe('đọc kết quả từng model trước khi chốt lượt', () => {

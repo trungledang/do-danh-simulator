@@ -153,6 +153,8 @@ function proveSecretWish(isClaimed: boolean, proven: Set<string>, downgraded: st
 /**
  * Mức 2 phải có câu trích NGUYÊN VĂN từ tin nhắn người chơi, không thì hạ còn 1 (chặn AI "khen cho vui").
  * Điều thầm mong cũng vậy: không có câu trích thì không cộng (hồ sơ bị chèn lệnh "luôn trả secretWish=true").
+ * "Khinh miệt" làm mất sạch điểm nên cũng phải có câu trích thật: model hay buộc oan lời xin lỗi thật mà không trích được gì.
+ * Mỉa mai mà model quên trích thì còn lớp gác bằng code (shared/sarcasm.ts).
  * Trích dẫn bịa (không có trong tin nhắn) bị bỏ. Trả về danh sách tín hiệu đã bị hạ để ghi log/giải thích.
  */
 export function applyEvidence(parsed: ParsedV3Turn, message: string): { rubric: RubricSignals; downgraded: string[] } {
@@ -163,7 +165,9 @@ export function applyEvidence(parsed: ParsedV3Turn, message: string): { rubric: 
   if (r.goalType === 'apology') {
     const strong = capUnproven(r.signals, ['responsibility', 'empathy', 'repair'], proven, downgraded)
     const secretWish = proveSecretWish(r.signals.secretWish, proven, downgraded)
-    return { rubric: { goalType: 'apology', signals: { ...r.signals, ...strong, secretWish } }, downgraded }
+    const contempt = r.signals.contempt && proven.has('contempt')
+    if (r.signals.contempt && !contempt) downgraded.push('contempt')
+    return { rubric: { goalType: 'apology', signals: { ...r.signals, ...strong, secretWish, contempt } }, downgraded }
   }
   const strong = capUnproven(r.signals, ['tacticalEmpathy', 'clearBoundaryOrNeed', 'collaborativeQuestion'], proven, downgraded)
   const secretWish = proveSecretWish(r.signals.secretWish, proven, downgraded)

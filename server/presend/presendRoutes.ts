@@ -11,6 +11,7 @@ import type {
 } from '../../shared/contract'
 import { PRESEND_LIMITS } from '../../shared/contract'
 import { detectRobotic } from '../../shared/robotic'
+import { detectSarcasmOrContempt } from '../../shared/sarcasm'
 import { NO_APOLOGY_SIGNALS, NO_DIFFICULT_TALK_SIGNALS, resolveTurn, type RubricSignals, type TurnOutcome } from '../../shared/rules'
 import { buildSafetyNotice, detectCrisis, type CrisisKind } from '../../shared/safety'
 import { buildXRay } from '../../shared/xray'
@@ -122,6 +123,7 @@ export function createPresendRoutes(deps: PresendDeps): Router {
     if (!admit(req, res, 'turns')) return
 
     const isRobotic = detectRobotic(text, { channel, lang }).isRobotic
+    const sarcasm = detectSarcasmOrContempt(text, lang).kind
     const emptyRubric: RubricSignals =
       goalType === 'apology' ? { goalType, signals: NO_APOLOGY_SIGNALS } : { goalType, signals: NO_DIFFICULT_TALK_SIGNALS }
     const judge = (rubric: RubricSignals) =>
@@ -135,7 +137,7 @@ export function createPresendRoutes(deps: PresendDeps): Router {
         secretWishClaimed: true, // không ai biết điều thầm mong của người thật: không cho cộng
         safetyCrisis: false,
         channel,
-        codeChecks: { isRobotic },
+        codeChecks: { isRobotic, sarcasm },
       })
 
     // 2. AI chấm + soi câu + dự báo + bản sửa. Lỗi hay sai dạng thì xuống phần code tự soi.

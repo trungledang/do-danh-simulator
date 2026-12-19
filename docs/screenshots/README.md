@@ -38,3 +38,20 @@ Kịch bản và lời nhân vật đi theo ngôn ngữ cuộc nhắn, không th
 - Ở 1280 px: cột chính của phòng tập chat ≤ 600 px, của phòng tập viết thư ≤ 720 px (ván chat cũ 480 px).
 
 Ca 24 (cùng file) kiểm riêng khung 360×740 tiếng Anh: không tràn ngang ở màn chọn, lối vào phòng tập, cài đặt, phòng tập sau một lượt (mở bằng nút "Conversation language" đang chọn English ở màn chọn) và phân tích sau trận; chip lý do không có chữ chỉ tiếng Việt mới có, không có "dạ/ạ". Ca 24 không lưu ảnh.
+
+## Ảnh đã soát bằng mắt (R1)
+
+Máy làm việc của agent không tải được artifact, nên CI in thêm một bản JPEG nhỏ (chất lượng 55) của mỗi ảnh ra log khi chạy trên pull request (`scripts/printPreviews.mjs`). 8 ảnh dưới đây lấy từ log CI của PR #50 (commit `1d03b8e`), sau khi sửa lỗi ô đang chọn bị rê chuột mất chữ mà lần soát trước bắt được:
+
+| Ảnh | Màn |
+|---|---|
+| `picker-390x844-light-vi.jpg` | Chọn kịch bản, sáng, tiếng Việt |
+| `picker-390x844-dark-en.jpg` | Chọn kịch bản, tối, tiếng Anh (cuộc nhắn tiếng Anh) |
+| `rehearsal-390x844-dark-vi.jpg` | Phòng tập sau một lượt, có mẹo thẻ chiêu |
+| `rehearsal-1280x800-light-en.jpg` | Phòng tập trên máy tính, cột chat 600 px |
+| `email-1280x800-dark-vi.jpg` | Viết thư, soi từng câu đỏ/vàng/xanh |
+| `autopsy-390x844-dark-en.jpg` | Phân tích sau trận |
+| `blocked-390x844-dark-vi.jpg` | Bị block: khung nhập khoá xám |
+| `settings-390x844-light-en.jpg` | Cài đặt, ô đang chọn đọc rõ |
+
+Đã xem 18 trên 56 ảnh, phủ đủ 7 màn ở cả sáng/tối, VI/EN, 390/1280. 38 ảnh còn lại chỉ được kiểm tự động (theme, `lang`, không tràn ngang, độ rộng cột), chưa ai xem.

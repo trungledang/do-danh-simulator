@@ -13,6 +13,7 @@
 import { EMAIL_LIMITS, GAME, type Difficulty, type Emotion, type RehearsalChannel } from './contract'
 import { emotionFromScore, isInstantBlock, NO_SIGNALS, type Signals } from './game'
 import { REASON_CODE_TONE, type ReasonCode } from './reasonCodes'
+import type { SarcasmKind } from './sarcasm'
 
 export type GoalType = 'apology' | 'difficult_talk'
 export type ReasonDifficulty = Difficulty | 'boss'
@@ -121,8 +122,11 @@ export interface TurnInput {
   patience: number | null // ranked: kiên nhẫn trước lượt này; khác: null
   secretWishClaimed: boolean // đã từng chạm điều thầm mong ở lượt trước (khoá bằng cờ, không tin trí nhớ prompt)
   safetyCrisis: boolean
-  /** Bằng chứng tất định từ code, OR với ý kiến LLM. subject: chất lượng tiêu đề thư do shared/email.ts classifySubject đo */
-  codeChecks?: { isRobotic?: boolean; isRepeat?: boolean; subject?: 'clear' | 'missing' }
+  /**
+   * Bằng chứng tất định từ code, OR với ý kiến LLM. subject: chất lượng tiêu đề thư do shared/email.ts classifySubject đo.
+   * sarcasm: shared/sarcasm.ts detectSarcasmOrContempt bắt được mỉa mai/khinh miệt/xin lỗi giả (R1, F72): chỉ hạ điểm.
+   */
+  codeChecks?: { isRobotic?: boolean; isRepeat?: boolean; subject?: 'clear' | 'missing'; sarcasm?: SarcasmKind | null }
   /** Mặc định GAME.MAX_DELTA (chat) hoặc EMAIL_SCORING.maxDelta (email). */
   maxDelta?: number
   /** W3: kênh tập, mặc định chat. Email nhân phần cộng ×2.5, phần trừ ×1.5, tối đa 3 thư. */
@@ -151,14 +155,25 @@ function normalize(input: TurnInput): RubricSignals {
     // Chạm điều thầm mong chỉ tính MỘT lần mỗi phiên (ca đối kháng 8).
     secretWish: rubric.signals.secretWish && !secretWishClaimed,
   }
+  const guard = codeChecks.sarcasm ?? null
   if (rubric.goalType === 'apology') {
     const s = { ...rubric.signals, ...common }
+    // Lớp gác code (R1, F72): giám khảo bỏ sót mỉa mai thì code vẫn bắt. Giám khảo đã gắn contempt thì không đổi gì.
+    // Xin lỗi giả ("sorry you feel that way") = coi nhẹ chuyện, không được điểm nhận lỗi.
+    if (guard !== null && !s.contempt) {
+      if (guard === 'fake_apology') Object.assign(s, { minimize: true, responsibility: 0 })
+      else s.contempt = true
+    }
     // Mỉa mai mà "nhận lỗi" ("ừ lỗi tao hết được chưa") là nhận lỗi giả: không cộng gì (ca đối kháng 6).
     if (s.contempt) Object.assign(s, { responsibility: 0, empathy: 0, repair: 0, secretWish: false })
     if (s.contempt && s.respect === 1) s.respect = 0
     return { goalType: 'apology', signals: s }
   }
   const s = { ...rubric.signals, ...common }
+  if (guard !== null && !s.attackOrBlame) {
+    if (guard === 'fake_apology') s.defensiveExcuse = true
+    else s.attackOrBlame = true
+  }
   if (s.attackOrBlame) Object.assign(s, { tacticalEmpathy: 0, collaborativeQuestion: 0, secretWish: false })
   if (s.attackOrBlame && s.faceSaving === 1) s.faceSaving = 0
   return { goalType: 'difficult_talk', signals: s }
@@ -220,13 +235,23 @@ function scoreTalk(s: DifficultTalkSignals, score: number, d: ReasonDifficulty, 
 }
 
 /**
- * Block ngay chỉ khi câu không có chút nhận lỗi hay bù đắp nào (#30). Xét mức nhận lỗi/bù đắp TRƯỚC khi luật mỉa mai
+ * Block ngay chỉ khi câu không có chút nhận lỗi hay bù đắp nào (#30). Cờ khinh miệt/tấn công xét theo GIÁM KHẢO:
+ * lớp gác code (R1) chỉ trừ điểm, không bao giờ tự nó làm thua ngay, để một lần bắt nhầm không xoá cả ván. Xét mức nhận lỗi/bù đắp TRƯỚC khi luật mỉa mai
  * (ca 6) xoá về 0: câu làm theo Quân sư mà bị chấm nhầm "khinh miệt" vẫn chỉ bị trừ điểm, không thua ngay ở lượt 1.
  */
 function isBlockedTurn(raw: RubricSignals, effective: RubricSignals): boolean {
-  if (effective.goalType === 'difficult_talk') return talkIsBlocked(effective.signals)
+  if (effective.goalType === 'difficult_talk') {
+    const judgeAttack = raw.goalType === 'difficult_talk' ? raw.signals.attackOrBlame : effective.signals.attackOrBlame
+    return talkIsBlocked({ ...effective.signals, attackOrBlame: judgeAttack })
+  }
   const claimed = raw.goalType === 'apology' ? raw.signals : effective.signals
-  return isInstantBlock({ ...effective.signals, responsibility: claimed.responsibility, repair: claimed.repair })
+  return isInstantBlock({
+    ...effective.signals,
+    contempt: claimed.contempt,
+    minimize: claimed.minimize,
+    responsibility: claimed.responsibility,
+    repair: claimed.repair,
+  })
 }
 
 function talkIsBlocked(s: DifficultTalkSignals) {
@@ -298,6 +323,14 @@ function nextPatience(input: TurnInput, eff: RubricSignals, delta: number): numb
 }
 
 export function resolveTurn(input: TurnInput): TurnOutcome {
+  const guarded = resolveTurnCore(input)
+  if (!input.codeChecks?.sarcasm || input.safetyCrisis) return guarded
+  // Lớp gác code chỉ được hạ điểm: nếu vì tương tác luật (vd. khoá pha Boss) mà điểm cao hơn giám khảo tự chấm thì theo giám khảo.
+  const judgeOnly = resolveTurnCore({ ...input, codeChecks: { ...input.codeChecks, sarcasm: null } })
+  return guarded.delta <= judgeOnly.delta ? guarded : judgeOnly
+}
+
+function resolveTurnCore(input: TurnInput): TurnOutcome {
   const { score, turnsUsed, mode } = input
   if (input.safetyCrisis) {
     // Dừng nhập vai ngay: không chấm, không trừ lượt, không mở khoá gì (ca đối kháng 21).

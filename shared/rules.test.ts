@@ -276,3 +276,77 @@ describe('kênh email (W3, F56)', () => {
     expect(chat).toBe(Math.round(8 * 0.8))
   })
 })
+
+describe('resolveTurn: lớp gác mỉa mai bằng code (R1, F72)', () => {
+  const PERFECT_APOLOGY = { responsibility: 2, empathy: 2, repair: 2, respect: 1 } as const
+  const withGuard = (input: TurnInput, sarcasm: 'sarcasm' | 'contempt' | 'fake_apology') => ({
+    ...input,
+    codeChecks: { ...input.codeChecks, sarcasm },
+  })
+
+  it('giám khảo bỏ sót mỉa mai (cho nhận lỗi 2): code gắn contempt → không cộng gì, mã CONTEMPT, delta âm, không block', () => {
+    const judge = resolveTurn(apology(PERFECT_APOLOGY))
+    const out = resolveTurn(withGuard(apology(PERFECT_APOLOGY), 'contempt'))
+    expect(judge.delta).toBeGreaterThan(0)
+    expect(out.delta).toBeLessThan(0)
+    expect(out.reasonCodes).toContain('CONTEMPT')
+    expect(out.reasonCodes.some((c) => c.startsWith('RESPONSIBILITY'))).toBe(false)
+    expect(out.isBlocked).toBe(false)
+  })
+
+  it('giám khảo đã gắn contempt: kết quả y hệt khi không có lớp gác (cả ba loại)', () => {
+    const judged = apology({ responsibility: 2, contempt: true, minimize: true })
+    for (const kind of ['sarcasm', 'contempt', 'fake_apology'] as const) {
+      expect(resolveTurn(withGuard(judged, kind))).toEqual(resolveTurn(judged))
+    }
+  })
+
+  it('xin lỗi giả: nhận lỗi về 0, thêm MINIMIZE; thấu hiểu và bù đắp giám khảo cho vẫn giữ', () => {
+    const out = resolveTurn(withGuard(apology(PERFECT_APOLOGY), 'fake_apology'))
+    expect(out.reasonCodes).toContain('MINIMIZE')
+    expect(out.reasonCodes).toContain('EMPATHY_HIGH')
+    expect(out.reasonCodes.some((c) => c.startsWith('RESPONSIBILITY'))).toBe(false)
+    expect(out.delta).toBeLessThan(resolveTurn(apology(PERFECT_APOLOGY)).delta)
+  })
+
+  it('nói chuyện khó: mỉa mai → ATTACK_OR_BLAME (xoá thấu hiểu, câu hỏi chung), xin lỗi giả → DEFENSIVE_EXCUSE', () => {
+    const good = talk({ tacticalEmpathy: 2, clearBoundaryOrNeed: 2, collaborativeQuestion: 2, faceSaving: 1 })
+    const attack = resolveTurn(withGuard(good, 'sarcasm'))
+    expect(attack.reasonCodes).toContain('ATTACK_OR_BLAME')
+    expect(attack.reasonCodes.some((c) => c.startsWith('TACTICAL_EMPATHY'))).toBe(false)
+    expect(attack.isBlocked).toBe(false)
+    expect(resolveTurn(withGuard(good, 'fake_apology')).reasonCodes).toContain('DEFENSIVE_EXCUSE')
+  })
+
+  it('không bao giờ nâng điểm và không tự nó làm thua ngay: mọi tổ hợp tín hiệu × độ khó × điểm × kênh × loại', () => {
+    const levels = [0, 1, 2] as const
+    let checked = 0
+    for (const responsibility of levels)
+      for (const empathy of levels)
+        for (const repair of levels)
+          for (const respect of [-1, 0, 1] as const)
+            for (const contempt of [false, true])
+              for (const minimize of [false, true])
+                for (const difficulty of ['easy', 'medium', 'hard', 'boss'] as const)
+                  for (const score of [10, 35, 60, 85])
+                    for (const channel of ['chat', 'email'] as const)
+                      for (const kind of ['sarcasm', 'contempt', 'fake_apology'] as const) {
+                        const input = apology(
+                          { responsibility, empathy, repair, respect, contempt, minimize, trigger: respect === -1 && empathy === 0 },
+                          { difficulty, score, channel, mode: 'ranked', patience: 5 },
+                        )
+                        const judge = resolveTurn(input)
+                        const out = resolveTurn(withGuard(input, kind))
+                        expect(out.delta).toBeLessThanOrEqual(judge.delta)
+                        if (out.isBlocked) expect(judge.isBlocked).toBe(true)
+                        checked++
+                      }
+    expect(checked).toBeGreaterThan(10_000)
+  })
+
+  it('khủng hoảng: lớp gác không đụng tới (vẫn dừng nhập vai, không chấm)', () => {
+    const out = resolveTurn(withGuard({ ...apology(PERFECT_APOLOGY), safetyCrisis: true }, 'contempt'))
+    expect(out.status).toBe('halted_safety')
+    expect(out.reasonCodes).toEqual(['SAFETY_CRISIS'])
+  })
+})

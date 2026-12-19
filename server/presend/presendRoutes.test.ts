@@ -130,6 +130,13 @@ describe('POST /api/presend: tác động do code tính', () => {
     expect(r.highlights).toEqual([expect.objectContaining({ tone: 'red', kind: 'blame', paragraph: 1, source: 'code' })])
   })
 
+  it('R1: AI chấm "xin lỗi được chưa" như lời xin lỗi hoàn hảo → code bắt mỉa mai, vẫn risky, có CONTEMPT', async () => {
+    const r = (await presend(app(), { text: 'ừ lỗi em hết, xin lỗi được chưa' })).body as PreSendResponse
+    expect(r.impact).toBe('risky')
+    expect(r.reasonCodes).toContain('CONTEMPT')
+    expect(r.reasonCodes.some((c) => c.startsWith('RESPONSIBILITY'))).toBe(false)
+  })
+
   it('AI khen "gửi ngay" nhưng tín hiệu là coi nhẹ → risky (code quyết, không theo lời AI)', async () => {
     ai.fake.signals = { ...ZERO, minimize: true }
     ai.fake.forecast = 'Tuyệt vời, gửi ngay đi!'

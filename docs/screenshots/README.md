@@ -41,7 +41,7 @@ Ca 24 (cùng file) kiểm riêng khung 360×740 tiếng Anh: không tràn ngang 
 
 ## Ảnh đã soát bằng mắt (R1)
 
-Máy làm việc của agent không tải được artifact, nên CI in thêm một bản JPEG nhỏ (chất lượng 55) của mỗi ảnh ra log khi chạy trên pull request (`scripts/printPreviews.mjs`). 8 ảnh dưới đây lấy từ log CI của PR #50 (commit `1d03b8e`), sau khi sửa lỗi ô đang chọn bị rê chuột mất chữ mà lần soát trước bắt được:
+Máy làm việc của agent không tải được artifact, nên CI in thêm một bản JPEG nhỏ (chất lượng 55) của mỗi ảnh ra log khi chạy trên pull request (`scripts/printPreviews.mjs`). Các ảnh dưới đây lấy từ log CI của PR #52 (commit `2c87e96`, main sau PR #51 cộng bản sửa chip cảm xúc):
 
 | Ảnh | Màn |
 |---|---|
@@ -53,5 +53,6 @@ Máy làm việc của agent không tải được artifact, nên CI in thêm m�
 | `autopsy-390x844-dark-en.jpg` | Phân tích sau trận |
 | `blocked-390x844-dark-vi.jpg` | Bị block: khung nhập khoá xám |
 | `settings-390x844-light-en.jpg` | Cài đặt, ô đang chọn đọc rõ |
+| `email-390x844-light-vi.jpg` | Viết thư trên điện thoại, chip cảm xúc một dòng |
 
-Đã xem 18 trên 56 ảnh, phủ đủ 7 màn ở cả sáng/tối, VI/EN, 390/1280. 38 ảnh còn lại chỉ được kiểm tự động (theme, `lang`, không tràn ngang, độ rộng cột), chưa ai xem.
+Đã xem đủ 56/56 ảnh của main (sau PR #51): 7 màn ở cả sáng/tối, VI/EN, 390/1280. Hai lỗi bắt được qua soát ảnh đều đã sửa: ô đang chọn bị rê chuột mất chữ, chip cảm xúc gãy hai dòng ở 390px.

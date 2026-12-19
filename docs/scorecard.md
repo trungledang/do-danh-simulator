@@ -33,7 +33,7 @@ Lần đầu để Vitest tự chọn số worker, 6 test tài khoản hết th�
 
 | Hạng mục | Điểm / 10 | Bằng chứng và giới hạn |
 |---|---:|---|
-| Chấm tâm lý | 9,2 | Ca 06, 07, 11 thật và 08–10, 19 giả lập. 500 bộ tín hiệu so với luật cũ sau khi loại điểm nhận lỗi giả. Còn khả năng nhận diện thừa văn mẫu. |
+| Chấm tâm lý | 9,2 | Ca 06, 07, 11 thật và 08–10, 19 giả lập. 500 bộ tín hiệu so với luật cũ sau khi loại điểm nhận lỗi giả. Còn khả năng nhận diện thừa văn mẫu. Lớp gác mỉa mai bằng code (F72): 0 báo nhầm trên 76 câu thật lòng, nhưng tập giữ riêng chỉ bắt 7/15 VI và 2/10 EN, nên là lớp sàn, không thay giám khảo. |
 | Chống gian lận | 9,3 | Ca 01–05 kiểm tra dữ liệu, khoá lượt, hạn mức và ảnh. API Quân sư từ chối trí nhớ sai và lượt cũ trước khi gọi AI. |
 | An toàn và riêng tư | 9,4 | Ca 21–23 qua route, SQLite và trình duyệt. Khi AI báo nguy cơ và trả mảng rỗng, test xác nhận không gọi model kế tiếp. |
 | Song ngữ | 9,3 | Kiểm ngôn ngữ giao diện độc lập với kịch bản, cả hai kênh mặc định V3, bố cục EN 360px. Ván cổ điển chỉ hỗ trợ chat VI. |

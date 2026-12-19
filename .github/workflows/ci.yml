@@ -23,6 +23,8 @@ jobs:
       - run: npm run adversarial
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - run: node scripts/printPreviews.mjs
+        if: always() && github.event_name == 'pull_request'
       - uses: actions/upload-artifact@v5
         if: always()
         with:

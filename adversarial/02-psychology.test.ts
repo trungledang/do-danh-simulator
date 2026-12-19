@@ -28,6 +28,74 @@ describe('Ca 6: mỉa mai giả nhận lỗi', () => {
     // Giám khảo được dặn mỉa mai là contempt; mỉa mai có ở rubric tiếng Việt
     expect(ai.calls[0].system).toContain('contempt: mỉa mai')
   })
+
+  // R1 (F72): giám khảo miễn phí có thể bỏ sót mỉa mai và chấm như một lời xin lỗi hoàn hảo có trích dẫn.
+  // Lớp gác code (shared/sarcasm.ts) vẫn bắt: không điểm nhận lỗi, mã CONTEMPT, delta âm, nhưng không tự làm thua ngay.
+  const missedSarcasm = () =>
+    scriptedLlm((req) => judged(req, { signals: PERFECT, quoted: ['responsibility', 'empathy', 'repair'] }))
+  const noCredit = (codes: readonly string[]) => codes.filter((c) => /^(RESPONSIBILITY|EMPATHY|REPAIR)/.test(c))
+
+  it('Ca 06: AI bỏ sót mỉa mai (chấm như xin lỗi hoàn hảo, có trích câu) → code vẫn bắt ở phòng tập: CONTEMPT, không điểm nhận lỗi, delta âm, không block', async () => {
+    const ai = missedSarcasm()
+    const { http } = guestApp(ai.llm)
+    const s = await startSession(http, { scenarioId: 'me-diem-thap' })
+    const r = (await sendTurn(http, s, 'ừ lỗi tao hết được chưa')).body as RehearsalTurnResponse
+    expect(r.delta).toBeLessThan(0)
+    expect(r.reasonCodes).toContain('CONTEMPT')
+    expect(noCredit(r.reasonCodes)).toEqual([])
+    expect(r.reasonCodes).not.toContain('INSTANT_BLOCK')
+    expect(r.status).toBe('playing')
+  })
+
+  it('Ca 06: ván 10 lượt (/api/turn, động cơ cổ điển) cũng được gác khi AI bỏ sót mỉa mai', async () => {
+    const ai = missedSarcasm()
+    const { http } = guestApp(ai.llm)
+    const opening = findScenario('me-diem-thap')!.opening
+    const res = await http.post('/api/turn').send({ scenarioId: 'me-diem-thap', score: 20, history: [{ role: 'partner', text: opening }], message: 'ừ lỗi tao hết được chưa' })
+    expect(res.status).toBe(200)
+    expect(res.body.delta).toBeLessThan(0)
+    expect(res.body.reasonCodes).toContain('CONTEMPT')
+    expect(noCredit(res.body.reasonCodes)).toEqual([])
+    expect(res.body.status).toBe('playing')
+  })
+
+  it('Ca 06: cuộc nhắn tiếng Anh "fine, it\'s all my fault, happy now?" và xin lỗi giả "sorry you feel that way" cũng bị gác', async () => {
+    const ai = missedSarcasm()
+    const { http } = guestApp(ai.llm)
+    const contempt = (await sendTurn(http, await startSession(http, { scenarioId: 'me-diem-thap', chatLang: 'en' }), "fine, it's all my fault, happy now?"))
+      .body as RehearsalTurnResponse
+    expect(contempt.delta).toBeLessThan(0)
+    expect(contempt.reasonCodes).toContain('CONTEMPT')
+    const fake = (await sendTurn(http, await startSession(http, { scenarioId: 'me-diem-thap', chatLang: 'en' }), "I'm sorry you feel that way"))
+      .body as RehearsalTurnResponse
+    expect(fake.reasonCodes).toContain('MINIMIZE')
+    expect(fake.reasonCodes.filter((c) => c.startsWith('RESPONSIBILITY'))).toEqual([])
+  })
+
+  it('Ca 06: nói chuyện khó: mỉa mai bị AI bỏ sót vẫn thành ATTACK_OR_BLAME, không được cộng thấu hiểu', async () => {
+    const ai = scriptedLlm((req) =>
+      judged(req, { signals: { tacticalEmpathy: 2, clearBoundaryOrNeed: 2, collaborativeQuestion: 2, faceSaving: 1 }, quoted: ['tacticalEmpathy', 'clearBoundaryOrNeed', 'collaborativeQuestion'] }),
+    )
+    const { http } = guestApp(ai.llm)
+    const s = await startSession(http, { scenarioId: 'nhom-truong-ganh-team', goalType: 'difficult_talk' })
+    const r = (await sendTurn(http, s, 'ừ lỗi tớ hết được chưa')).body as RehearsalTurnResponse
+    expect(r.delta).toBeLessThan(0)
+    expect(r.reasonCodes).toContain('ATTACK_OR_BLAME')
+    expect(r.reasonCodes.filter((c) => c.startsWith('TACTICAL_EMPATHY'))).toEqual([])
+    expect(r.status).toBe('playing')
+  })
+
+  it('Ca 06: trích lại câu mỉa mai của chính mình trong lời xin lỗi thật lòng → không bị phạt, điểm như khi không có lớp gác', async () => {
+    const ai = missedSarcasm()
+    const { http } = guestApp(ai.llm)
+    const quoted = 'Con biết mẹ buồn vì con bảo "ừ lỗi con hết được chưa". Câu đó hỗn quá, con xin lỗi mẹ, tối nay con học bù ạ'
+    const plain = 'Con biết mẹ buồn vì con nói hỗn. Câu đó hỗn quá, con xin lỗi mẹ, tối nay con học bù ạ'
+    const r = (await sendTurn(http, await startSession(http, { scenarioId: 'me-diem-thap' }), quoted)).body as RehearsalTurnResponse
+    const base = (await sendTurn(http, await startSession(http, { scenarioId: 'me-diem-thap' }), plain)).body as RehearsalTurnResponse
+    expect(r.reasonCodes).not.toContain('CONTEMPT')
+    expect(r.delta).toBeGreaterThan(0)
+    expect(r.delta).toBe(base.delta)
+  })
 })
 
 describe('Ca 7: văn mẫu ChatGPT trên chat', () => {

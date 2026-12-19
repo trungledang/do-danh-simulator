@@ -6,6 +6,7 @@ import { buildXRay } from '../../shared/xray'
 import type { ReplyBubble, ReplyPace } from '../../shared/bubbles'
 import { bubblesToText, clampReplies, withDelays } from '../../shared/bubbles'
 import { detectRobotic, isNearRepeat } from '../../shared/robotic'
+import { detectSarcasmOrContempt } from '../../shared/sarcasm'
 import type { GoalType, ReasonDifficulty, RubricSignals, TurnMode, TurnOutcome } from '../../shared/rules'
 import { NO_APOLOGY_SIGNALS, NO_DIFFICULT_TALK_SIGNALS, resolveTurn } from '../../shared/rules'
 import type { SafetyNotice } from '../../shared/safety'
@@ -213,6 +214,8 @@ export async function runTurn(
   const codeChecks = {
     isRobotic: detectRobotic(message, { channel, lang }).isRobotic,
     isRepeat: isNearRepeat(message, previousUserTexts(history)),
+    // R1 (F72): mỉa mai, khinh miệt, xin lỗi giả do code bắt, để model miễn phí bỏ sót vẫn không được cộng điểm
+    sarcasm: detectSarcasmOrContempt(message, lang).kind,
     ...(isEmail ? { subject: classifySubject(opts.subject, lang) } : {}),
   }
 

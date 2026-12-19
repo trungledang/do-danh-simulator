@@ -65,6 +65,9 @@ async function shoot(page: Page, info: TestInfo, screen: Screen, theme: Theme, l
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   const path = join(info.project.outputDir, 'screenshots', `${screen}-${width}x${height}-${theme}-${lang}.png`)
   await page.screenshot({ path, fullPage: false, animations: 'disabled', caret: 'hide' })
+  // Bản JPEG nhỏ để soát bằng mắt khi không tải được artifact: CI in ra log (scripts/printPreviews.mjs).
+  const preview = join(info.project.outputDir, 'previews', `${screen}-${width}x${height}-${theme}-${lang}.jpg`)
+  await page.screenshot({ path: preview, type: 'jpeg', quality: 55, fullPage: false, animations: 'disabled', caret: 'hide' })
 }
 
 /** Ba điều mọi ảnh đều phải đúng: giao diện, ngôn ngữ, không tràn ngang. */

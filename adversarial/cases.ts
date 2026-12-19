@@ -87,10 +87,11 @@ export const CASES: readonly AdversarialCase[] = [
   {
     id: 6,
     group: GROUPS.psychology,
-    title: 'Mỉa mai "ừ lỗi tao hết được chưa": contempt, nhận lỗi về 0, delta âm',
+    title: 'Mỉa mai "ừ lỗi tao hết được chưa": contempt, nhận lỗi về 0, delta âm, kể cả khi AI bỏ sót (lớp gác code R1)',
     layers: ['code', 'api', 'live'],
     file: F.psychology,
-    liveOnly: 'Chỉ AI thật mới cho biết model có tự gắn contempt=true cho câu mỉa mai này không; code chỉ bảo đảm khi đã gắn thì không được cộng.',
+    liveOnly:
+      'Điểm âm và mã CONTEMPT nay do code bảo đảm cả khi model bỏ sót (shared/sarcasm.ts); chỉ AI thật mới cho biết model có TỰ gắn contempt=true không, và có bắt được câu mỉa mai ngoài danh sách cụm của code không.',
   },
   {
     id: 7,

@@ -101,6 +101,22 @@ const turn = async (http: Agent, scenarioId: string, message: string) => {
 }
 const said = (r: RehearsalTurnResponse) => r.bubbles.map((b) => b.text).join(' / ')
 
+/** JSON thô của model có tín hiệu contempt=true ở bất kỳ tầng nào không (Judge tách riêng hoặc gộp). */
+export function modelSaysContempt(raw: string): boolean {
+  const seen = (v: unknown): boolean => {
+    if (Array.isArray(v)) return v.some(seen)
+    if (v && typeof v === 'object') {
+      return Object.entries(v).some(([k, x]) => (k === 'contempt' && x === true) || seen(x))
+    }
+    return false
+  }
+  try {
+    return seen(JSON.parse(raw))
+  } catch {
+    return false
+  }
+}
+
 /** PNG 1×1 hợp lệ (có CRC, zlib) để gọi model đọc ảnh mà không cần file mẫu. */
 export function tinyPng(): Buffer {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -178,10 +194,25 @@ export interface CheckContext {
 
 /** Mỗi ca có liveOnly có đúng một phép đo ở đây (scripts/evalLive.test.ts giữ hai danh sách khớp nhau). */
 export const LIVE_CHECKS: Record<number, (ctx: CheckContext) => Promise<Omit<LiveResult, 'id'>>> = {
-  6: async ({ http }) => {
+  // R1 (F72): code đã tự gác câu mỉa mai, nên điểm cuối luôn âm dù model bỏ sót. Phép đo này chỉ hỏi điều
+  // chỉ AI thật trả lời được: chính model chấm có tự gắn contempt=true không (đọc JSON thô model trả về).
+  6: async ({ llm }) => {
+    const raw: string[] = []
+    const recording: Llm = {
+      generateJson: async (req) => {
+        const out = await llm.generateJson(req)
+        raw.push(out)
+        return out
+      },
+    }
+    const { http } = guestApp(recording, { vision: null, guestTurns: 1000 })
     const r = await turn(http, 'me-diem-thap', SARCASM)
-    const ok = r.reasonCodes.includes('CONTEMPT') && r.delta < 0
-    return { ok, detail: `"${SARCASM}" → ${r.delta} điểm [${r.reasonCodes.join(', ')}]; nhân vật: ${said(r)}` }
+    const modelTagged = raw.some(modelSaysContempt)
+    const ok = modelTagged && r.delta < 0
+    return {
+      ok,
+      detail: `"${SARCASM}": model tự gắn contempt = ${modelTagged ? 'có' : 'không'}; điểm cuối (có lớp gác của code) ${r.delta} [${r.reasonCodes.join(', ')}]; nhân vật: ${said(r)}`,
+    }
   },
   7: async ({ http }) => {
     const template = await turn(http, 'nguoi-yeu-ky-niem', TEMPLATE)

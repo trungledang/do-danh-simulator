@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { DOSSIER_LIMITS, type DossierInput, type RehearsalChannel, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
+import { DOSSIER_LIMITS, type DossierInput, type RehearsalChannel, type RehearsalGoal, type RehearsalMode, type RehearsalState } from '../../../shared/contract'
 import { errorMessage, hasStatus } from '../../lib/apiError'
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
 import { createDossier, draftDossier, startRehearsal } from '../../lib/rehearsalApi'
@@ -10,6 +10,7 @@ import DossierEditorSheet from '../dossier/DossierEditorSheet'
 import ScreenHeader from '../ScreenHeader'
 import ChannelPicker from './ChannelPicker'
 import DraftPreview from './DraftPreview'
+import GoalPicker from './GoalPicker'
 import ModePicker from './ModePicker'
 
 interface Props {
@@ -34,6 +35,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
   const [description, setDescription] = useState('')
   const [draft, setDraft] = useState<DossierInput | null>(null)
   const [opening, setOpening] = useState('')
+  const [goalType, setGoalType] = useState<RehearsalGoal>('apology')
   const [mode, setMode] = useState<RehearsalMode>(defaultMode)
   const [channel, setChannel] = useState<RehearsalChannel>('chat')
   const [busy, setBusy] = useState<'draft' | 'start' | 'save' | null>(null)
@@ -65,7 +67,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
     setBusy('start')
     try {
       const line = opening.trim()
-      onStarted(await startRehearsal({ character: draft, mode, channel, ...(line && { opening: line }) }))
+      onStarted(await startRehearsal({ character: draft, mode, channel, ...(goalType !== 'apology' && { goalType }), ...(line && { opening: line }) }))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(null)
@@ -123,6 +125,7 @@ export default function QuickCreateScreen({ isLoggedIn, onBack, onStarted, onSes
             isMultiline
             hint={t.openingHint}
           />
+          <GoalPicker value={goalType} onChange={setGoalType} />
           <ModePicker value={mode} onChange={setMode} />
           <ChannelPicker value={channel} onChange={setChannel} />
           <div className="flex flex-col gap-3">

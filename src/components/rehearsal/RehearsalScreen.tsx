@@ -176,6 +176,7 @@ export default function RehearsalScreen({
   const isEmail = session.channel === 'email'
   const maxLength = isEmail ? EMAIL_LIMITS.body : GAME.MAX_MESSAGE_LENGTH
   const busy = phase !== 'idle'
+  const isTalk = session.goalType === 'difficult_talk'
   const isOver = session.status !== 'playing'
   const isPaused = safety !== null
   const langs = { uiLang, chatLang: session.chatLang } as const
@@ -476,6 +477,7 @@ export default function RehearsalScreen({
           {settingsButton}
         </div>
         <ForgivenessBar
+          label={isTalk ? t.talkScore : undefined}
           turnsUsed={session.turnIndex}
           score={session.score}
           emotion={session.emotion}
@@ -565,7 +567,7 @@ export default function RehearsalScreen({
               className={`flex flex-col gap-2 rounded-card px-4 py-4 shadow-card ${session.status === 'won' ? 'bg-emotion-happy-soft' : 'bg-card'}`}
             >
               <h2 id="rehearsal-result" className="text-base font-bold break-words text-ink min-[480px]:text-xl">
-                {session.status === 'won' ? fill(t.won, { name: session.partnerName }) : session.status === 'lost' ? fill(t.lost, { name: session.partnerName }) : t.halted}
+                {session.status === 'won' ? isTalk ? t.talkWon : fill(t.won, { name: session.partnerName }) : session.status === 'lost' ? isTalk ? t.talkLost : fill(t.lost, { name: session.partnerName }) : t.halted}
               </h2>
               {secretWish && (
                 <p className="text-base text-ink">

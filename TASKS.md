@@ -82,6 +82,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F43 Chặn thưởng lặp trên hai kênh, bảo vệ lời nhắc giới hạn lịch sự.
 
+- [x] F74 Chọn mục tiêu (xin lỗi, nói chuyện khó) ở tạo nhanh, nhập ảnh và hồ sơ người quen. Nói chuyện khó dùng "Điểm giao tiếp" và câu kết quả riêng, không nói chuyện tha thứ.
+
 ### V3 · Live và giao diện (2026-12-19)
 
 - [x] F45 Thử tiếp khi output hỏng, giữ ưu tiên an toàn.

@@ -70,7 +70,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 // ───────────────── Bản chuẩn hoá có ánh xạ về văn bản gốc ─────────────────
 // Để so khớp không phân biệt hoa thường (và dấu, nếu fold) mà vẫn trả về span đúng nguyên văn.
-interface TextView {
+export interface TextView {
   text: string
   starts: number[] // starts[k]: vị trí trong văn bản gốc của ký tự (code unit) thứ k
   ends: number[]
@@ -78,7 +78,7 @@ interface TextView {
 
 const CLUSTER = /\P{M}\p{M}*|\p{M}+/gu
 
-function buildView(raw: string, fold: boolean): TextView {
+export function buildView(raw: string, fold: boolean): TextView {
   let text = ''
   const starts: number[] = []
   const ends: number[] = []
@@ -114,7 +114,7 @@ function buildView(raw: string, fold: boolean): TextView {
   return { text, starts, ends }
 }
 
-function sliceOriginal(raw: string, view: TextView, start: number, end: number): string {
+export function sliceOriginal(raw: string, view: TextView, start: number, end: number): string {
   if (end <= start) return ''
   return raw.slice(view.starts[start], view.ends[end - 1])
 }

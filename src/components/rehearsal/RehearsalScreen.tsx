@@ -127,11 +127,13 @@ export default function RehearsalScreen({
   const [secretWish, setSecretWish] = useState<string | undefined>()
   const [fork, setFork] = useState<Fork | null>(null)
   const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
-  const [draft, setDraft] = useState<string | null>(null)
-  function openDraft(message: string) {
+  const [draft, setDraft] = useState<{ source: string; message: string; subject?: string } | null>(null)
+  /** Chữ đang sửa theo từng câu gốc: đóng Sheet rồi mở lại vẫn còn. Chỉ giữ trong bộ nhớ của phiên. */
+  const editedDrafts = useRef(new Map<string, string>())
+  function openDraft(message: string, subject?: string) {
     setIsToolsOpen(false)
     setLoadComparison(null)
-    setDraft(message)
+    setDraft({ source: message, message: editedDrafts.current.get(message) ?? message, subject })
   }
   /** W4: công cụ tập và phân tích sau trận mở trong Sheet */
   const [hint, setHint] = useState<HintResponse | 'loading' | 'failed' | null>(null)
@@ -700,7 +702,7 @@ export default function RehearsalScreen({
       {isToolsOpen && (
         <LabToolsSheet
           uiLang={uiLang}
-          onDraft={lastTurn && canAnalyze && !isPaused && session.status !== 'halted_safety' ? () => openDraft(lastTurn.user) : undefined}
+          onDraft={lastTurn && canAnalyze && !isPaused && session.status !== 'halted_safety' ? () => openDraft(lastTurn.user, lastTurn.subject) : undefined}
           canAnalyze={canAnalyze}
           onAnalyze={openAutopsy}
           onNotebook={isLoggedIn ? () => {
@@ -738,7 +740,8 @@ export default function RehearsalScreen({
       {draft !== null && (
         <Sheet title={dict.practiceUi.presend.title} onClose={() => setDraft(null)}>
           <PreSendScreen
-            initial={{ message: draft, channel: session.channel, goalType: session.goalType, chatLang: session.chatLang }}
+            initial={{ message: draft.message, subject: draft.subject, channel: session.channel, goalType: session.goalType, chatLang: session.chatLang }}
+            onDraftChange={(text) => editedDrafts.current.set(draft.source, text)}
             onBack={() => setDraft(null)}
           />
         </Sheet>

@@ -15,8 +15,10 @@ import XRayText from '../xray/XRayText'
 import { useUiLang } from '../../lib/uiLang'
 
 interface Props {
-  initial?: { message: string; goalType: RehearsalGoal; channel: RehearsalChannel; chatLang: ChatLang }
+  initial?: { message: string; subject?: string; goalType: RehearsalGoal; channel: RehearsalChannel; chatLang: ChatLang }
   onBack: () => void
+  /** phòng tập giữ chữ đang sửa để lỡ đóng Sheet rồi mở lại không mất (F75) */
+  onDraftChange?: (text: string) => void
   /** nút ⚙️ ở góc phải (W4: tới Panic Clear trong 2 lần chạm) */
   settingsButton?: ReactNode
 }
@@ -41,7 +43,7 @@ interface Checked {
  * Kiểm tra tin trước khi gửi thật (v3.0 W3, F60): dán tin nháp → dự báo người nhận cảm thấy gì,
  * soi từng câu, tối đa 2 bản sửa nhẹ giữ giọng. Kết quả nằm ngay dưới form, một cột.
  */
-export default function PreSendScreen({ onBack, settingsButton, initial }: Props) {
+export default function PreSendScreen({ onBack, settingsButton, initial, onDraftChange }: Props) {
   const uiLang = useUiLang()
   const dict = uiText(uiLang)
   const text = dict.practice
@@ -54,7 +56,7 @@ export default function PreSendScreen({ onBack, settingsButton, initial }: Props
   const [isChecking, setIsChecking] = useState(false)
   const [error, setError] = useState('')
   const [checked, setChecked] = useState<Checked | null>(null)
-  const [copied, setCopied] = useState<number | 'draft' | null>(null)
+  const [copied, setCopied] = useState<number | 'draft' | 'subject' | null>(null)
   const [copyError, setCopyError] = useState('')
   const [usedNotice, setUsedNotice] = useState('')
   const draftBox = useRef<HTMLDivElement>(null)
@@ -92,7 +94,7 @@ export default function PreSendScreen({ onBack, settingsButton, initial }: Props
     }
   }
 
-  async function copy(suggestion: string, index: number | 'draft') {
+  async function copy(suggestion: string, index: number | 'draft' | 'subject') {
     setCopyError('')
     try {
       await navigator.clipboard.writeText(suggestion)
@@ -102,9 +104,14 @@ export default function PreSendScreen({ onBack, settingsButton, initial }: Props
     }
   }
 
+  function changeDraft(value: string) {
+    setDraft(value)
+    onDraftChange?.(value)
+  }
+
   function use(suggestion: string) {
     setCopied(null)
-    setDraft(suggestion.slice(0, PRESEND_LIMITS.text))
+    changeDraft(suggestion.slice(0, PRESEND_LIMITS.text))
     setUsedNotice(t.used)
     const field = draftBox.current?.querySelector('textarea')
     field?.focus()
@@ -121,12 +128,25 @@ export default function PreSendScreen({ onBack, settingsButton, initial }: Props
       <p className="text-base text-ink-muted">{initial ? t.fromPractice : t.intro}</p>
 
       <form onSubmit={handleCheck} className="flex flex-col gap-4">
+        {initial?.subject && (
+          <div className="flex items-center gap-2 rounded-card bg-surface-low px-4 py-2">
+            <p className="min-w-0 flex-1 break-words text-base text-ink">
+              <span className="block text-sm text-ink-muted">{t.subject}</span>
+              {initial.subject}
+            </p>
+            {canCopy && (
+              <button type="button" onClick={() => void copy(initial.subject ?? '', 'subject')} className={TEXT_BUTTON}>
+                {copied === 'subject' ? dict.common.copied : t.copySubject}
+              </button>
+            )}
+          </div>
+        )}
         <div ref={draftBox}>
           <CountedField
             label={t.draft}
             value={draft}
             onChange={(value) => {
-              setDraft(value)
+              changeDraft(value)
               setCopied(null)
               setCopyError('')
             }}

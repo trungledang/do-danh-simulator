@@ -90,6 +90,8 @@ export const practiceUiEn = {
   },
   presend: {
     copyDraft: 'Copy my draft',
+    subject: 'Subject line',
+    copySubject: 'Copy subject',
     fromPractice: 'Make it sound like you. Select Check to send this draft for another AI review.',
     tooLong: 'You can copy the full text. Shorten it to {max} characters to check it.',
     latest: 'Edit and copy my last message',

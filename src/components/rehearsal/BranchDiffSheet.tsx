@@ -13,7 +13,7 @@ interface Props {
   chatLang: ChatLang
   /** phiên có lưu đọc từ cây trên server; phiên không lưu trả ngay từ lịch sử trên máy */
   load: () => Promise<BranchComparison>
-  onDraft: (message: string) => void
+  onDraft: (message: string, subject?: string) => void
   onClose: () => void
 }
 
@@ -63,7 +63,7 @@ function Side({ title, side, partnerName, chatLang, onDraft }: Pick<Props, 'part
           ))}
         </ul>
       )}
-      <button type="button" className="min-h-11 self-end rounded-chip bg-primary-soft px-4 text-sm font-bold text-primary hover:bg-primary-soft-hover" onClick={() => onDraft(side.message)}>
+      <button type="button" className="min-h-11 self-end rounded-chip bg-primary-soft px-4 text-sm font-bold text-primary hover:bg-primary-soft-hover" onClick={() => onDraft(side.message, side.subject)}>
         {dict.rehearsal.diff.draft}
       </button>
     </section>

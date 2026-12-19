@@ -45,8 +45,9 @@ test('dỗ tệ: điểm giảm và bị block', async ({ page }) => {
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20')
   await expect(page.getByRole('list', { name: /vì sao được\/mất điểm/i }).first()).toContainText('Coi nhẹ chuyện')
 
+  // R1 (F72): "làm quá thế" là gạt cảm xúc của mẹ đi; lớp gác của code bắt là khinh miệt dù AI giả không gắn,
+  // nên điểm về 0 và bị block ngay lượt 2 (trước đây phải tới lượt 3).
   await send(page, 'làm quá thế')
-  await send(page, 'thôi đi ngủ đây')
 
   await expect(page.getByRole('heading', { name: /block/i })).toBeVisible({ timeout: 15_000 })
 })

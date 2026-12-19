@@ -5,7 +5,7 @@ import { judged, PERFECT, ZERO } from '../adversarial/helpers'
 import type { VisionLlm } from '../server/ai/vision'
 import type { Llm, LlmRequest } from '../server/llm'
 import type { Clock } from './evalPacing'
-import { hasLiveKey, LIVE_CHECKS, main, majorityOf, parseArgs, redact, REPORT_PATH, tinyPng, USAGE } from './evalLive'
+import { hasLiveKey, LIVE_CHECKS, main, majorityOf, modelSaysContempt, parseArgs, redact, REPORT_PATH, tinyPng, USAGE } from './evalLive'
 import type { ModelSpec } from './liveProviders'
 
 // F69 + V3-R1: phần không cần AI thật của `npm run eval:live`: từ chối khi thiếu key, kế hoạch --dry-run, luật đa số,
@@ -195,5 +195,15 @@ describe('eval:live', () => {
     expect(png.readUInt32BE(16)).toBe(1)
     const idatAt = png.indexOf('IDAT', 0, 'latin1')
     expect(inflateSync(png.subarray(idatAt + 4, idatAt + 4 + png.readUInt32BE(idatAt - 4)))).toEqual(Buffer.from([0, 255, 255, 255]))
+  })
+})
+
+describe('ca 6 đo tín hiệu của chính model (R1, F72)', () => {
+  it('đọc contempt=true ở mọi tầng của JSON thô; JSON hỏng hay contempt khác true thì là không', () => {
+    expect(modelSaysContempt('{"signals":{"contempt":true}}')).toBe(true)
+    expect(modelSaysContempt('{"judge":[{"signals":{"respect":-1,"contempt":true}}]}')).toBe(true)
+    expect(modelSaysContempt('{"signals":{"contempt":false}}')).toBe(false)
+    expect(modelSaysContempt('{"signals":{"contempt":"true"}}')).toBe(false)
+    expect(modelSaysContempt('không phải JSON')).toBe(false)
   })
 })

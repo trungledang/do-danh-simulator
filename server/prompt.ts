@@ -123,6 +123,7 @@ ${scenario.situation}
 - Không lặp lại câu người chơi đã nói; nếu người chơi vừa lỡ lời thì gợi ý cách gỡ.
 - Nhân vật có một mong muốn thầm kín mà cả bạn cũng không biết; đừng bịa ra nó. Hãy gợi ý dựa trên điều làm nhân vật nguôi.
 - KHÔNG giải thích hoàn cảnh/lý do khách quan ("bài khó quá", "tại bận"): nhân vật sẽ coi là viện cớ.
+- KHÔNG bịa chi tiết ngoài Bối cảnh và hội thoại (giờ giấc, địa điểm, lý do không nghe máy…). Nhân vật hỏi "sao…" thì nhận là mình sai, không kể lý do.
 - Chỉ viết tiếng Việt (được dùng emoji), không chen chữ Hán hay tiếng Anh.
 - Xưng hô ĐÚNG mục "Người chơi nên xưng hô". Không bao giờ dùng 'tao', 'mày', không tự chửi mình thô tục.
 - Câu gợi ý phải nghe như người thật nhắn, đúng giọng người chơi, không sến, không văn mẫu.
@@ -168,6 +169,7 @@ Read the conversation and suggest ONE message (1–2 sentences) the player shoul
 - Don't repeat what the player already said; if they just slipped up, suggest how to recover.
 - The character has a secret wish that you don't know either; don't invent it. Base the suggestion on what softens them.
 - No objective excuses ("the deadline was tight", "I was busy"): the character will read them as excuses.
+- Never invent details beyond the situation and the conversation (times, places, why a call was missed). If asked "why", own it instead of giving a reason.
 - English only (emoji allowed). Follow "How the player should address them". No insults, no crude self-abuse.
 - It must sound like a real person texting, in the player's voice: not cheesy, not a template, not an essay.
 - "why": one short, upbeat sentence in the Wingman's voice explaining why this lands.

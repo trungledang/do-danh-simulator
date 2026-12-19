@@ -105,3 +105,8 @@ Cuộn xuống đáy hội thoại có thể làm mất đầu thư. Khi thư tr
 
 ## Lặp lời xin lỗi vẫn tăng điểm
 Phạt lặp bằng một số cố định vẫn cho phép cộng lại lời hứa và điều thầm mong. Trong phòng tập, chặn phần thưởng trùng trước khi tính điểm, bao gồm tiêu đề email. Nhắc lại giới hạn lịch sự chỉ tiêu một lượt.
+
+## Groq strict trả key theo chữ cái, câu xin lỗi tốt chỉ được vài điểm
+- Triệu chứng: câu nhận lỗi cụ thể vẫn ra `RESPONSIBILITY_PARTIAL`, `evidence` rỗng. Chỉ thấy với AI thật.
+- Nguyên nhân: Groq bỏ qua thứ tự `properties` và sinh key theo chữ cái, nên `bubbles` viết trước `signals`.
+- Cách sửa: `orderSchema`/`restoreKeys` trong `server/llm.ts`. Schema mới cần thứ tự thì dựa vào lớp này, và kiểm bằng JSON thô của model.

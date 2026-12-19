@@ -84,7 +84,7 @@ kế hoạch mà không gọi AI nào: `npm run eval:live -- --dry-run`.
 | PowerShell | `$env:GEMINI_API_KEY='...'; $env:EVAL_PROVIDER='gemini'; npm run eval:live` | `$env:GROQ_API_KEY='...'; $env:EVAL_PROVIDER='groq'; npm run eval:live` |
 
 Chỉ chạy một ca: thêm `-- --case 6` (nhiều ca: `-- --case 6,7`). Bỏ trống `EVAL_PROVIDER` và đặt cả hai key thì dùng
-chuỗi như server (qwen → Gemini → gpt-oss).
+chuỗi như server (Gemini → qwen → gpt-oss).
 
 - **Thời gian dự kiến:** Gemini ~6 phút (8 request/phút), Groq ~11 phút (4 request/phút), chưa tính thời gian chờ khi
   nhà cung cấp trả 429. Script in số request và số phút trước khi gọi request đầu tiên.

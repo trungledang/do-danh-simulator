@@ -44,6 +44,21 @@ describe('createGroqLlm', () => {
     expect(body.response_format).toMatchObject({ type: 'json_schema', json_schema: { strict: true, schema: REQ.jsonSchema } })
   })
 
+  it('schema nhiều key: gửi key có số để Groq sinh đúng thứ tự chấm → diễn, nhận về thì trả lại tên gốc', async () => {
+    const jsonSchema = { type: 'object', properties: { signals: { type: 'object' }, evidence: { type: 'array' }, bubbles: { type: 'array' } }, required: ['signals', 'evidence', 'bubbles'], additionalProperties: false }
+    const { impl, calls } = fakeFetch([
+      { status: 200, content: '{"p00_signals":{"p01_giu":1},"p01_evidence":[],"p02_bubbles":["Hừ"]}' },
+      { status: 200, content: '{"p00_signals":' },
+    ])
+    const llm = createGroqLlm('k', 'qwen/qwen3.8-27b', impl)
+    expect(JSON.parse(await llm.generateJson({ ...REQ, jsonSchema }))).toEqual({ signals: { p01_giu: 1 }, evidence: [], bubbles: ['Hừ'] })
+    const sent = (calls[0].body.response_format as { json_schema: { schema: { properties: object; required: string[] } } }).json_schema.schema
+    expect(Object.keys(sent.properties)).toEqual(['p00_signals', 'p01_evidence', 'p02_bubbles'])
+    expect(Object.keys(sent.properties).sort()).toEqual(Object.keys(sent.properties))
+    expect(sent.required).toEqual(['p00_signals', 'p01_evidence', 'p02_bubbles'])
+    expect(await llm.generateJson({ ...REQ, jsonSchema })).toBe('{"p00_signals":')
+  })
+
   it('qwen tắt suy luận (bật thì JSON hỏng: json_validate_failed)', async () => {
     const { impl, calls } = fakeFetch([{ status: 200, content: '{}' }])
     await createGroqLlm('k', 'qwen/qwen3.8-27b', impl).generateJson(REQ)
@@ -99,13 +114,13 @@ describe('createLlmFromEnv chọn provider', () => {
     const llm = createLlmFromEnv({ LLM_MODE: 'mock', GROQ_API_KEY: 'k' })
     expect(await llm.generateJson({ ...REQ, message: 'xin lỗi' })).toContain('[mock]')
   })
-  it('thứ tự chuỗi: qwen → Gemini → gpt-oss', () => {
+  it('thứ tự chuỗi: Gemini → qwen → gpt-oss', () => {
     const logs: string[] = []
     const orig = console.log
     console.log = (m: string) => void logs.push(m)
     createLlmFromEnv({ GROQ_API_KEY: 'g', GEMINI_API_KEY: 'k' })
     console.log = orig
-    expect(logs[0]).toBe('[llm] chuỗi model: qwen/qwen3.8-27b → gemini-3.1-flash-lite → openai/gpt-oss-120b → openai/gpt-oss-20b')
+    expect(logs[0]).toBe('[llm] chuỗi model: gemini-3.1-flash-lite → qwen/qwen3.8-27b → openai/gpt-oss-120b → openai/gpt-oss-20b')
   })
 
   it('không có key nào thì dùng mock', async () => {

@@ -50,7 +50,7 @@ Lấy cảm hứng từ **哄哄模拟器** (Trung Quốc, 2024: 700.000 ngườ
    │  1. validate: tin 1..500 ký tự, điểm 0..100, đếm lượt từ history (không tin FE)
    │  2. ghép system prompt: hồ sơ nhân vật + bối cảnh + điểm hiện tại
    ▼
- Chuỗi LLM dự phòng  ── qwen3.8-27b (Groq) → Gemini 3.1 Flash Lite → Gemini 3 Flash Preview → gpt-oss-120b → gpt-oss-20b
+ Chuỗi LLM dự phòng  ── Gemini 3.1 Flash Lite → Gemini 3 Flash Preview → qwen3.8-27b (Groq) → gpt-oss-120b → gpt-oss-20b
    │  model nào lỗi hoặc hết quota thì tự chuyển model sau
    │  output là JSON theo schema: { signals: {...10 tín hiệu...}, reply: "..." }
    ▼

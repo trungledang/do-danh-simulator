@@ -31,7 +31,7 @@ export const PROVIDER_LABEL: Readonly<Record<ProviderId, string>> = Object.freez
 /** Mỗi request trong một lượt phiên tập phải xong trước trần 45 giây của server, kể cả thời gian chờ thử lại. */
 export const CALL_BUDGET_MS = TURN_LLM_TIMEOUT_MS - 5_000
 
-/** Chuỗi chat như createLlmFromEnv: model Groq đầu → Gemini (chính, dự phòng) → các model Groq còn lại. */
+/** Chuỗi chat như createLlmFromEnv: Gemini (chính, dự phòng) → các model Groq. */
 export function chatChainSpecs(env: Env): ModelSpec[] {
   const only = env.LLM_PROVIDER
   const groqModels = env.GROQ_API_KEY && only !== 'gemini' ? (env.GROQ_MODELS ? env.GROQ_MODELS.split(',').map((m) => m.trim()) : GROQ_MODELS) : []
@@ -41,7 +41,7 @@ export function chatChainSpecs(env: Env): ModelSpec[] {
     env.GEMINI_API_KEY && only !== 'groq'
       ? [geminiModel, FALLBACK_MODEL].filter((m, i, all) => all.indexOf(m) === i).map((model) => ({ provider: 'gemini', model }))
       : []
-  return [...groq.slice(0, 1), ...gemini, ...groq.slice(1)]
+  return [...gemini, ...groq]
 }
 
 /** Chuỗi đọc ảnh như createVisionFromEnv: hai model Gemini, rồi Groq khi có chỉ định GROQ_VISION_MODEL. */

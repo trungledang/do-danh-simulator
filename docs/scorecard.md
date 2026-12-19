@@ -27,6 +27,15 @@ Lần đầu để Vitest tự chọn số worker, 6 test tài khoản hết th�
 
 **Kiểm tra thêm ngoài kịch bản chấm.** Ba câu mỉa mai yêu cầu đều đã có trong prompt. Hai câu còn lại “anh sai rồi vừa lòng em chưa” và “thôi xin lỗi được chưa” lần lượt −25 và −30, đều có CONTEMPT. Với hai câu mới ngoài ví dụ, “Rồi rồi, anh sai tất, em hả dạ chưa?” bị trừ 25, còn câu nhận lỗi vì giấu bài kiểm tra kèm hẹn sửa bài được cộng 14. Qwen cũng gắn ROBOTIC_TONE cho câu mỉa mai mới, một dấu hiệu chấm thừa cần theo dõi.
 
+## Đo lại sau khi gộp nhánh (R2, 19/12/2026 tối)
+
+| Lượt đo `eval:live`, mỗi ca 3 lần | Ca 06 | Ca 07 | Ca 11 | Ca 15 | Ca 16 | Kết quả |
+|---|---|---|---|---|---|---|
+| 20:58, qwen đứng đầu chuỗi | 3/3 | 2/3 | **1/3** | 3/3 | 3/3 | 4/5 |
+| 21:37, Gemini đứng đầu, ép thứ tự key Groq, Quân sư không bịa chi tiết | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 5/5 |
+
+Lượt sau gồm 48 request, đều do Gemini 3.1 Flash Lite trả lời, nên **chưa chứng minh chất lượng khi rơi xuống qwen hay gpt-oss**. So sánh hai giám khảo và nguyên nhân ở [DECISIONS.md](../DECISIONS.md), mục R2. Các số bên trên mục này là của bản trước khi gộp.
+
 ## Tự chấm theo phạm vi nghiệm thu
 
 Điểm phản ánh đánh giá của người thực hiện, không phải tỷ lệ chính xác thống kê. Dùng 9,2 khi đạt các ca chức năng nhưng mẫu thật còn hẹp, 9,3–9,5 khi còn có kiểm chứng độc lập bằng trình duyệt, cơ sở dữ liệu hoặc nhiều lớp kiểm tra hồi quy.

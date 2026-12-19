@@ -11,7 +11,7 @@ import {
 } from '../llm'
 
 // ProviderRouter (v3.0 W0, blueprint §4.1 và §6.7): chọn model theo gói, không để route hay luật game biết model nào.
-// - free: chuỗi xoay vòng miễn phí hiện có (Groq → Gemini → gpt-oss), MỘT lần gọi "chấm rồi nhập vai".
+// - free: chuỗi xoay vòng miễn phí hiện có (Gemini → qwen → gpt-oss), MỘT lần gọi "chấm rồi nhập vai".
 // - pro: chuỗi trả phí nếu có cấu hình (PRO_*), tách Judge (lạnh) và Actor (nóng) thành hai lần gọi.
 // - BYOK: người dùng pro tự mang key; key chỉ sống trong request, KHÔNG lưu, KHÔNG log.
 

@@ -115,10 +115,10 @@ describe('thử lại khi nhà cung cấp quá tải', () => {
   it('chuỗi: model đầu lỗi thì model sau trả lời, báo cáo ghi đúng model đã trả lời và tổng request thật', async () => {
     const { ctx } = setup()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const byModel: Record<string, Llm> = { 'qwen/qwen3.8-27b': sequence([fail(400)]).llm, [DEFAULT_MODEL]: sequence(['ok']).llm }
+    const byModel: Record<string, Llm> = { [DEFAULT_MODEL]: sequence([fail(400)]).llm, [FALLBACK_MODEL]: sequence(['ok']).llm }
     const { llm } = buildLiveLlm({ GROQ_API_KEY: 'k', GEMINI_API_KEY: 'g' }, ctx, { createModel: (spec) => byModel[spec.model] ?? sequence([fail(500)]).llm })
     expect(await llm.generateJson(REQ)).toBe('ok')
-    expect([...ctx.stats.run.used]).toEqual([DEFAULT_MODEL])
+    expect([...ctx.stats.run.used]).toEqual([FALLBACK_MODEL])
     expect(totalCalls(ctx.stats)).toBe(2)
   })
 })

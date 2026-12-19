@@ -170,12 +170,36 @@ export function createFallbackLlm(chain: { name: string; llm: Llm }[], onSuccess
   }
 }
 
+// Groq strict sinh key theo thứ tự CHỮ CÁI (đo 2026-12-19 với qwen: bubbles → evidence → safetyCrisis → signals), nên nhân vật
+// diễn trước khi chấm và evidence thường rỗng. Đánh số key tầng ngoài để giữ thứ tự của schema, nhận về thì bỏ số.
+const ORDER_PREFIX = /^p\d{2}_/
+
+function orderSchema(schema: unknown): { schema: unknown; isOrdered: boolean } {
+  const s = schema as { properties?: Record<string, unknown>; required?: string[] } | null
+  const keys = Object.keys(s?.properties ?? {})
+  if (!s?.properties || keys.length < 2) return { schema, isOrdered: false }
+  const named = new Map(keys.map((key, i) => [key, `p${String(i).padStart(2, '0')}_${key}`]))
+  const properties = Object.fromEntries(keys.map((key) => [named.get(key)!, s.properties![key]]))
+  return { schema: { ...s, properties, ...(s.required && { required: s.required.map((key) => named.get(key) ?? key) }) }, isOrdered: true }
+}
+
+function restoreKeys(raw: string): string {
+  try {
+    const data: unknown = JSON.parse(raw)
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return raw
+    return JSON.stringify(Object.fromEntries(Object.entries(data).map(([key, value]) => [key.replace(ORDER_PREFIX, ''), value])))
+  } catch {
+    return raw // JSON hỏng: để bước kiểm phía sau loại và thử model kế
+  }
+}
+
 async function callGroq(
   fetchImpl: typeof fetch,
   apiKey: string,
   model: string,
   { system, history, message, jsonSchema, temperature }: LlmRequest,
 ): Promise<string> {
+  const ordered = jsonSchema ? orderSchema(jsonSchema) : null
   const res = await fetchImpl(GROQ_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -188,8 +212,8 @@ async function callGroq(
         ...history.map((m) => ({ role: m.role === 'model' ? 'assistant' : 'user', content: m.text })),
         { role: 'user', content: message },
       ],
-      response_format: jsonSchema
-        ? { type: 'json_schema', json_schema: { name: 'output', strict: true, schema: jsonSchema } }
+      response_format: ordered
+        ? { type: 'json_schema', json_schema: { name: 'output', strict: true, schema: ordered.schema } }
         : { type: 'json_object' },
     }),
     signal: AbortSignal.timeout(20_000),
@@ -198,10 +222,11 @@ async function callGroq(
     throw Object.assign(new Error(`groq ${res.status}`), { status: res.status })
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-  return data.choices?.[0]?.message?.content ?? ''
+  const content = data.choices?.[0]?.message?.content ?? ''
+  return ordered?.isOrdered ? restoreKeys(content) : content
 }
 
-// Chuỗi model theo key có sẵn: model Groq đầu tiên → Gemini → các model Groq còn lại.
+// Chuỗi model theo key có sẵn: Gemini → các model Groq.
 // GROQ_MODELS (phân tách dấu phẩy) để đổi danh sách Groq.
 // LLM_PROVIDER=groq|gemini để chỉ dùng một bên. Không có key -> mock.
 export function createLlmFromEnv(env: Record<string, string | undefined> = process.env, onSuccess?: ModelSuccess): Llm {
@@ -218,8 +243,8 @@ export function createLlmFromEnv(env: Record<string, string | undefined> = proce
   const geminiModel = env.GEMINI_MODEL || DEFAULT_MODEL
   const gemini =
     env.GEMINI_API_KEY && only !== 'groq' ? [{ name: geminiModel, llm: createGeminiLlm(env.GEMINI_API_KEY, geminiModel, FALLBACK_MODEL, onSuccess) }] : []
-  // Thứ tự theo chất lượng tiếng Việt đo được: qwen > Gemini > gpt-oss (chỉ để chữa cháy).
-  chain.push(...groq.slice(0, 1), ...gemini, ...groq.slice(1))
+  // Đo lại 2026-12-19 trên tin có nhãn (DECISIONS.md): Gemini chấm đúng hơn và ít lỗi hơn qwen; gpt-oss chỉ để chữa cháy.
+  chain.push(...gemini, ...groq)
   if (chain.length === 0) {
     console.warn('[llm] không có API key -> dùng mock LLM')
     return createMockLlm()

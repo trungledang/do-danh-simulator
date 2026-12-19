@@ -82,7 +82,7 @@ describe('eval:live', () => {
     expect(out).toContain('Ca 11: 10 request/lần × 3 = 30')
     expect(out).toContain('Ca 15: 1 request/lần (0 chat + 1 đọc ảnh) × 3 = 3')
     expect(out).toContain('Ca 16: 2 request/lần (0 chat + 2 đọc ảnh) × 3 = 6')
-    expect(out).toContain('Sẽ gọi khoảng 48 request (Groq 39, Gemini 9), mất khoảng 11 phút ở 4 request/phút (Groq), 8 request/phút (Gemini).')
+    expect(out).toContain('Sẽ gọi khoảng 48 request (Gemini 48), mất khoảng 6 phút ở 8 request/phút (Gemini).')
     expect(out).not.toContain('[vision]')
     expect(createModel).not.toHaveBeenCalled()
     expect(report).toBeUndefined()
@@ -176,7 +176,7 @@ describe('eval:live', () => {
     expect(printed.some((l) => l.includes('[llm]'))).toBe(true)
     // Ca 16 không cần chat: chuỗi đọc ảnh lỗi → 503 "dán chữ" ngay, nên vẫn đạt
     expect(out).toContain('→ Ca 16: ✓ đạt (3/3 lần đạt)')
-    expect(out).toMatch(/Live: 1\/5 ca đạt .*provider Groq \+ Gemini, model chưa có model nào trả lời/)
+    expect(out).toMatch(/Live: 1\/5 ca đạt .*provider Gemini \+ Groq, model chưa có model nào trả lời/)
   })
 
   it('mỗi ca có phần "chỉ AI thật" trong danh mục có đúng một phép đo, không thừa không thiếu', () => {

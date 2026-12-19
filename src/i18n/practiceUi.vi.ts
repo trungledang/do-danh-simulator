@@ -89,6 +89,10 @@ export const practiceUiVi = {
     subtext: 'Ẩn ý',
   },
   presend: {
+    copyDraft: 'Chép nháp của tôi',
+    fromPractice: 'Sửa lại bằng giọng của bạn. Bấm Kiểm tra để gửi bản nháp này cho AI xem lại.',
+    tooLong: 'Bạn có thể chép nguyên bài. Để kiểm tra, rút gọn còn {max} ký tự.',
+    latest: 'Sửa và chép câu vừa tập',
     title: 'Kiểm tra tin trước khi gửi',
     intro: 'Dán tin bạn định gửi thật. AI đoán người nhận sẽ cảm thấy gì, chỉ câu nào nên sửa, và gợi ý bản sửa nhẹ vẫn giữ giọng của bạn.',
     draft: 'Tin bạn định gửi',

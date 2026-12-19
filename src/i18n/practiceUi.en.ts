@@ -89,6 +89,10 @@ export const practiceUiEn = {
     subtext: 'Between the lines',
   },
   presend: {
+    copyDraft: 'Copy my draft',
+    fromPractice: 'Make it sound like you. Select Check to send this draft for another AI review.',
+    tooLong: 'You can copy the full text. Shorten it to {max} characters to check it.',
+    latest: 'Edit and copy my last message',
     title: 'Check a message before sending',
     intro: "Paste the message you're about to send. The AI guesses how they'll feel, points out lines to fix, and suggests light edits that still sound like you.",
     draft: "Message you're about to send",

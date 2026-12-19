@@ -35,6 +35,7 @@ import PlaybookSheet from '../lab/PlaybookSheet'
 import PlaybookTip from '../lab/PlaybookTip'
 import SafetyPanel from '../SafetyPanel'
 import BranchDiffSheet from './BranchDiffSheet'
+import PreSendScreen from '../practice/PreSendScreen'
 import EmailCard from './EmailCard'
 import EmailComposer from './EmailComposer'
 import { useUiLang } from '../../lib/uiLang'
@@ -126,6 +127,12 @@ export default function RehearsalScreen({
   const [secretWish, setSecretWish] = useState<string | undefined>()
   const [fork, setFork] = useState<Fork | null>(null)
   const [loadComparison, setLoadComparison] = useState<(() => Promise<BranchComparison>) | null>(null)
+  const [draft, setDraft] = useState<string | null>(null)
+  function openDraft(message: string) {
+    setIsToolsOpen(false)
+    setLoadComparison(null)
+    setDraft(message)
+  }
   /** W4: công cụ tập và phân tích sau trận mở trong Sheet */
   const [hint, setHint] = useState<HintResponse | 'loading' | 'failed' | null>(null)
   const hintId = useRef(0)
@@ -693,6 +700,7 @@ export default function RehearsalScreen({
       {isToolsOpen && (
         <LabToolsSheet
           uiLang={uiLang}
+          onDraft={lastTurn && canAnalyze && !isPaused && session.status !== 'halted_safety' ? () => openDraft(lastTurn.user) : undefined}
           canAnalyze={canAnalyze}
           onAnalyze={openAutopsy}
           onNotebook={isLoggedIn ? () => {
@@ -725,7 +733,15 @@ export default function RehearsalScreen({
       )}
 
       {loadComparison && (
-        <BranchDiffSheet partnerName={session.partnerName} chatLang={session.chatLang} load={loadComparison} onClose={() => setLoadComparison(null)} />
+        <BranchDiffSheet partnerName={session.partnerName} chatLang={session.chatLang} load={loadComparison} onDraft={openDraft} onClose={() => setLoadComparison(null)} />
+      )}
+      {draft !== null && (
+        <Sheet title={dict.practiceUi.presend.title} onClose={() => setDraft(null)}>
+          <PreSendScreen
+            initial={{ message: draft, channel: session.channel, goalType: session.goalType, chatLang: session.chatLang }}
+            onBack={() => setDraft(null)}
+          />
+        </Sheet>
       )}
     </div>
   )

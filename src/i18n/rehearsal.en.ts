@@ -40,6 +40,9 @@ export const rehearsalEn = {
     toYou: 'wrote to you',
   },
   diff: {
+    draft: 'Use as draft',
+    caution: 'Scores can vary. Choose the wording that best expresses what you mean.',
+    identical: 'Identical drafts. Reactions and scores can vary across attempts.',
     title: 'Compare both versions',
     loading: 'Loading both versions',
     newBetter: 'The new line scored {gap} points more than the old one.',

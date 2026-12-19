@@ -84,6 +84,8 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 
 - [x] F74 Chọn mục tiêu (xin lỗi, nói chuyện khó) ở tạo nhanh, nhập ảnh và hồ sơ người quen. Nói chuyện khó dùng "Điểm giao tiếp" và câu kết quả riêng, không nói chuyện tha thứ.
 
+- [x] F75 Đưa câu vừa tập hoặc một nhánh so sánh sang bản nháp để tự sửa, chép, và kiểm tra khi người dùng bấm. Hai nhánh giống hệt thì không kết luận bản nào hơn.
+
 ### V3 · Live và giao diện (2026-12-19)
 
 - [x] F45 Thử tiếp khi output hỏng, giữ ưu tiên an toàn.

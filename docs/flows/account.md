@@ -7,7 +7,7 @@ flowchart TD
   M -->|không hoặc server lỗi| G{localStorage: đã chọn khách?}
   G -->|rồi| K[Chọn kịch bản, có nút Đăng nhập]
   G -->|chưa| W[Màn chào]
-  W -->|Chơi với tư cách khách| K
+  W -->|Chơi ngay, không cần tài khoản| K
   W -->|Tạo tài khoản| R[Đăng ký]
   W -->|Đăng nhập| L[Đăng nhập]
   R -->|POST /auth/register, gửi mã| V[Nhập mã 6 số]

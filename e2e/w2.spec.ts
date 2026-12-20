@@ -48,7 +48,7 @@ test('người đã đăng nhập: tạo hồ sơ, sửa, tập với người �
 
 test('khách nhập ảnh chụp: che ảnh, thẻ xác nhận, Đổi vai, vào phòng tập và chơi một lượt', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
   await page.getByRole('button', { name: /nhập ảnh chụp chat/i }).click()
   await expect(page).toHaveURL(/\/practice\/import$/)
   await expect(page.getByText('Ảnh chỉ gửi qua AI để đọc ngữ cảnh, không lưu trên server của Dỗ Dành.')).toBeVisible()

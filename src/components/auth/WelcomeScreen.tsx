@@ -1,5 +1,5 @@
 import { SCENARIOS } from '../../../shared/scenarios'
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../lib/buttonStyles'
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { useDictionary } from '../../lib/uiLang'
 
 interface Props {
@@ -49,16 +49,16 @@ export default function WelcomeScreen({ onRegister, onLogin, onPlayAsGuest }: Pr
       </ul>
 
       <div className="flex flex-col gap-3">
-        <button type="button" onClick={onRegister} className={PRIMARY_BUTTON}>
-          {t.common.register}
-        </button>
-        <button type="button" onClick={onLogin} className={SECONDARY_BUTTON}>
-          {t.common.login}
-        </button>
-        <button type="button" onClick={onPlayAsGuest} className="min-h-11 rounded-chip text-base font-semibold text-ink transition-colors hover:bg-surface-high">
+        <button type="button" onClick={onPlayAsGuest} className={PRIMARY_BUTTON}>
           {t.common.playAsGuest}
         </button>
-        <p className="text-center text-sm text-ink-muted">{t.game.welcome.guestNote}</p>
+        <p className="-mt-1 text-center text-sm text-ink-muted">{t.game.welcome.guestNote}</p>
+        <button type="button" onClick={onRegister} className={SECONDARY_BUTTON}>
+          {t.common.register}
+        </button>
+        <button type="button" onClick={onLogin} className={TEXT_BUTTON}>
+          {t.common.login}
+        </button>
       </div>
     </main>
   )

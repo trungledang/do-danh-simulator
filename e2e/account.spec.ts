@@ -26,7 +26,8 @@ test('khách chơi hết một ván: không tạo ván trên server, không có 
     if (/\/api\/(games|me\/|auth)/.test(req.url())) savedGameCalls.push(req.url())
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
+  await page.getByRole('button', { name: /^tuỳ chọn /i }).click()
   await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /mẹ/i }).click()
   await playTurns(page, 'Con xin lỗi mẹ, con sẽ sửa ngay', 4)
@@ -58,6 +59,7 @@ test('tài khoản: đăng ký, thắng một ván, tải lại, đăng xuất, 
   await page.getByLabel('Mã 6 số').fill(readLastCode(email))
 
   // Tải lại giữa ván: vẫn đăng nhập, vẫn đúng ván
+  await page.getByRole('button', { name: /^tuỳ chọn /i }).click()
   await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /mẹ thấy điểm/i }).click()
   await playTurns(page, 'Con xin lỗi mẹ', 1)
@@ -89,7 +91,7 @@ test('tài khoản: đăng ký, thắng một ván, tải lại, đăng xuất, 
 
 test('cài đặt giữ nguyên sau khi tải lại trang', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
   await page.getByRole('button', { name: 'Cài đặt' }).click()
   await page.locator('label', { hasText: 'Lớn' }).click()
   await page.keyboard.press('Escape')

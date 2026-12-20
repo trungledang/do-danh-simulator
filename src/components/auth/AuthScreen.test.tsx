@@ -131,7 +131,7 @@ describe('đăng nhập', () => {
 
   it('có lối chơi khách và lối sang tạo tài khoản', async () => {
     const { onPlayAsGuest } = setup('login')
-    await click('Chơi với tư cách khách')
+    await click('Chơi ngay, không cần tài khoản')
     expect(onPlayAsGuest).toHaveBeenCalled()
     await click('Tạo tài khoản')
     expect(screen.getByRole('heading', { name: 'Tạo tài khoản' })).toBeInTheDocument()

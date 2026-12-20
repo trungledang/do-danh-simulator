@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { Scenario } from "../../shared/contract";
 import type { ChatLang, Difficulty, RehearsalChannel } from "../../shared/contract";
 import { getScenarios } from "../lib/api";
@@ -22,7 +22,7 @@ interface Props {
   defaultLevel?: Difficulty | null;
   /** ván đang dở, nằm trên danh sách */
   resumeCard?: ReactNode;
-  /** v3.0 W2: lối vào phòng tập với người thật, đặt trước danh sách kịch bản */
+  /** v3.0 W2: lối vào phòng tập với người thật, đặt sau danh sách kịch bản (R3, F76: người mới chơi được ngay) */
   practiceSection?: ReactNode;
   /**
    * Mở phòng tập với kịch bản này. Có thì hiện nút chọn kênh: kênh "Email / Tâm thư" (v3.0 W3) luôn vào đây.
@@ -58,6 +58,7 @@ export default function ScenarioPicker({
   const levels = t.practice.difficulties;
   const [channel, setChannel] = useState<RehearsalChannel>("chat");
   const [classic, setClassic] = useState(false);
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const canPlayClassic = lang === "vi" && channel === "chat";
   const [state, setState] = useState<State>({ kind: "loading" });
   // null = theo nhân vật; chọn Dễ/Vừa/Khó thì ghi đè cho mọi kịch bản
@@ -68,6 +69,18 @@ export default function ScenarioPicker({
     setShownDefault(defaultLevel);
     setLevel(defaultLevel);
   }
+  const optionsId = useId();
+  // Đang gập vẫn phải thấy ván sắp mở kiểu gì
+  const summary = [
+    level ? levels[level] : t.common.difficultyAuto,
+    ...(onSelectRehearsal
+      ? [
+          ...(lang !== uiLang ? [t.practice.dossierLangs[lang]] : []),
+          channel === "email" ? text.email : t.practice.channels.chat.label,
+          ...(canPlayClassic && classic ? [text.classic] : []),
+        ]
+      : []),
+  ].join(" · ");
   const effective = (sc: Scenario): Difficulty =>
     level ?? sc.difficulty ?? "medium";
 
@@ -121,7 +134,6 @@ export default function ScenarioPicker({
         </p>
       </header>
 
-      {practiceSection}
       {resumeCard}
 
       <section aria-labelledby="pick-title" className="flex flex-col gap-3">
@@ -129,58 +141,75 @@ export default function ScenarioPicker({
           {text.title}
         </h2>
 
-        <div
-          role="radiogroup"
-          aria-label={text.difficulty}
-          className="grid grid-cols-[auto_1fr_1fr_1fr] gap-1"
-        >
-          {([null, "easy", "medium", "hard"] as const).map((d) => (
-            <button
-              key={d ?? "auto"}
-              type="button"
-              role="radio"
-              aria-checked={level === d}
-              onClick={() => setLevel(d)}
-              className={`min-h-11 rounded-chip px-2 text-sm font-semibold transition-colors ${
-                level === d
-                  ? "bg-primary text-on-primary shadow-press"
-                  : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
-              }`}
-            >
-              {d ? levels[d] : t.common.difficultyAuto}
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            aria-expanded={isOptionsOpen}
+            aria-controls={optionsId}
+            onClick={() => setIsOptionsOpen((open) => !open)}
+            className="flex min-h-11 items-center gap-2 rounded-input bg-surface-high px-3 text-left text-sm font-semibold text-ink-muted transition-colors hover:bg-primary-soft hover:text-primary"
+          >
+            <span className="shrink-0 text-ink">{text.options}</span>{" "}
+            <span className="min-w-0 flex-1 truncate">{summary}</span>
+            <span aria-hidden="true" className={`shrink-0 transition-transform ${isOptionsOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {isOptionsOpen && (
+            <div id={optionsId} className="flex flex-col gap-2">
+              <div
+                role="radiogroup"
+                aria-label={text.difficulty}
+                className="grid grid-cols-[auto_1fr_1fr_1fr] gap-1"
+              >
+                {([null, "easy", "medium", "hard"] as const).map((d) => (
+                  <button
+                    key={d ?? "auto"}
+                    type="button"
+                    role="radio"
+                    aria-checked={level === d}
+                    onClick={() => setLevel(d)}
+                    className={`min-h-11 rounded-chip px-2 text-sm font-semibold transition-colors ${
+                      level === d
+                        ? "bg-primary text-on-primary shadow-press"
+                        : "bg-surface-high text-ink-muted hover:bg-primary-soft hover:text-primary"
+                    }`}
+                  >
+                    {d ? levels[d] : t.common.difficultyAuto}
+                  </button>
+                ))}
+              </div>
 
-        {onSelectRehearsal && (
-          <div className="flex flex-col gap-1">
-            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[1.1fr_1fr]">
-              {onChatLangChange && (
-                <ChoiceGroup
-                  compact
-                  label={text.chatLang}
-                  hint={text.chatLangHints[lang]}
-                  value={lang}
-                  options={(["vi", "en"] as const).map((l) => ({ value: l, label: t.practice.dossierLangs[l] }))}
-                  onChange={(l) => { setClassic(false); onChatLangChange(l); }}
-                />
+              {onSelectRehearsal && (
+                <div className="flex flex-col gap-1">
+                  <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[1.1fr_1fr]">
+                    {onChatLangChange && (
+                      <ChoiceGroup
+                        compact
+                        label={text.chatLang}
+                        hint={text.chatLangHints[lang]}
+                        value={lang}
+                        options={(["vi", "en"] as const).map((l) => ({ value: l, label: t.practice.dossierLangs[l] }))}
+                        onChange={(l) => { setClassic(false); onChatLangChange(l); }}
+                      />
+                    )}
+                    <ChoiceGroup
+                      compact
+                      label={t.practiceUi.entry.channel}
+                      value={channel}
+                      options={(["chat", "email"] as const).map((c) => ({ value: c, label: c === "email" ? text.email : t.practice.channels.chat.label }))}
+                      onChange={(c) => { setClassic(false); setChannel(c); }}
+                    />
+                  </div>
+                  {canPlayClassic && (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-1 text-sm font-semibold text-ink-muted">
+                      <input type="checkbox" checked={classic} onChange={(e) => setClassic(e.target.checked)} className="size-5 accent-primary" />
+                      {text.classic}
+                    </label>
+                  )}
+                </div>
               )}
-              <ChoiceGroup
-                compact
-                label={t.practiceUi.entry.channel}
-                value={channel}
-                options={(["chat", "email"] as const).map((c) => ({ value: c, label: c === "email" ? text.email : t.practice.channels.chat.label }))}
-                onChange={(c) => { setClassic(false); setChannel(c); }}
-              />
             </div>
-            {canPlayClassic && (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-1 text-sm font-semibold text-ink-muted">
-                <input type="checkbox" checked={classic} onChange={(e) => setClassic(e.target.checked)} className="size-5 accent-primary" />
-                {text.classic}
-              </label>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         {state.kind === "loading" && (
           <div
@@ -263,6 +292,7 @@ export default function ScenarioPicker({
         )}
       </section>
 
+      {practiceSection}
     </div>
   );
 }

@@ -71,20 +71,27 @@ beforeEach(async () => {
 })
 
 const pickMom = async () => {
+  await openOptions()
   await userEvent.click(await screen.findByRole('checkbox', { name: /10 lượt|10 turns/i }))
   await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
 }
 const sayTo = (text: string) => userEvent.type(screen.getByRole('textbox', { name: /tin nhắn/i }), `${text}{Enter}`)
 
+/** R3 (F76): độ khó, ngôn ngữ, kênh và ván cổ điển nằm trong nút "Tuỳ chọn", mặc định gập. Đang mở thì thôi. */
+async function openOptions() {
+  const button = await screen.findByRole('button', { name: /^(tuỳ chọn|options) /i })
+  if (button.getAttribute('aria-expanded') === 'false') await userEvent.click(button)
+}
+
 describe('vào game', () => {
   it('lần đầu: màn chào, chọn khách thì chơi luôn và lần sau không hỏi lại', async () => {
     const { unmount } = render(<App />)
     expect(await screen.findByRole('button', { name: 'Tạo tài khoản' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /chơi với tư cách khách/i }))
-    expect(screen.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /chơi ngay/i }))
+    expect(screen.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
     unmount()
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
   })
 
   it('/api/me lỗi: vào chơi như khách, không mời đăng nhập', async () => {
@@ -97,7 +104,7 @@ describe('vào game', () => {
   it('server tắt tài khoản: bỏ qua màn chào', async () => {
     vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: false })
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đăng nhập' })).not.toBeInTheDocument()
   })
 
@@ -111,7 +118,7 @@ describe('vào game', () => {
     await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau-123{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Hồ sơ của Phở Bò' }))
     await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
-    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /chơi ngay/i })).toBeInTheDocument()
     expect(hasChosenGuest()).toBe(false)
   })
 
@@ -131,7 +138,7 @@ describe('khách chơi', () => {
 
   it('khách cũ: mở đầu ở màn chọn kịch bản', async () => {
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
   })
 
   it('chọn kịch bản thì sang màn chat, bấm quay lại thì về màn chọn', async () => {
@@ -224,7 +231,7 @@ describe('địa chỉ trang và nút Back của trình duyệt', () => {
       history.go(delta)
       await arrived
     })
-  const pickTitle = () => screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })
+  const pickTitle = () => screen.findByRole('heading', { name: 'Chọn người để dỗ' })
 
   it('địa chỉ đổi theo màn; Back và Forward đi đúng màn', async () => {
     render(<App />)
@@ -235,7 +242,7 @@ describe('địa chỉ trang và nút Back của trình duyệt', () => {
     await goBrowser(-1)
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
     await goBrowser(-1)
-    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /chơi ngay/i })).toBeInTheDocument()
     expect(location.pathname).toBe('/welcome')
     await goBrowser(1)
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
@@ -326,6 +333,7 @@ describe('cài đặt', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Khó' }))
     expect(document.documentElement).toHaveAttribute('data-text-size', 'large')
     await userEvent.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+    await openOptions()
     expect(screen.getByRole('radio', { name: 'Khó' })).toHaveAttribute('aria-checked', 'true') // hàng độ khó ở màn chọn
     unmount()
     render(<App />)
@@ -453,6 +461,7 @@ describe('cài đặt W4: giao diện, kiểu chat, ngôn ngữ, cách tập m�
     localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, defaultMode: 'unlimited' }))
     vi.mocked(startRehearsal).mockReturnValue(new Promise(() => {}))
     render(<App />)
+    await openOptions()
     await userEvent.click(await screen.findByText('Email'))
     await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
     expect(startRehearsal).toHaveBeenCalledWith(expect.objectContaining({ mode: 'unlimited', channel: 'email' }))
@@ -587,7 +596,7 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     expect(location.pathname).toBe('/practice/quick')
     expect(screen.getByRole('heading', { name: 'Tạo nhanh bằng một câu' })).toBeInTheDocument()
     await goBrowser(-1)
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /nhập ảnh chụp chat/i }))
     expect(location.pathname).toBe('/practice/import')
   })
@@ -612,6 +621,7 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     rememberGuest()
     vi.mocked(startRehearsal).mockResolvedValue({ ...saved, sessionId: undefined, token: 't0', memory: [], isEphemeral: true, channel: 'email', patience: 3, patienceMax: 3, scenarioId: 's1', partnerName: 'Mẹ', opening: 'Con ra đây.' })
     render(<App />)
+    await openOptions()
     await userEvent.click(await screen.findByText('Email'))
     await userEvent.click(await screen.findByRole('button', { name: /mẹ thấy điểm/i }))
     expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: 's1', difficulty: 'medium', mode: 'ranked', channel: 'email' })
@@ -631,7 +641,7 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     render(<App />)
     expect(await screen.findByLabelText('Tin bạn định gửi')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Quay lại chọn kịch bản' }))
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
   })
 
   it('tải lại phiên có lưu: đọc nhánh đang chọn từ server', async () => {
@@ -668,7 +678,7 @@ describe('phòng tập với người thật (v3.0 W2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rời phòng tập' }))
     expect(screen.getByRole('dialog', { name: 'Bỏ phiên tập này?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Bỏ phiên tập' }))
-    expect(await screen.findByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
   })
 })
 
@@ -710,8 +720,10 @@ describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
     vi.mocked(startRehearsal).mockResolvedValue(enState)
     render(<App />)
     await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    await openOptions()
     expect(langGroup().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked() // mặc định theo ngôn ngữ giao diện
     expect(getScenarios).toHaveBeenLastCalledWith('vi')
+    await openOptions()
     await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
     expect(getScenarios).toHaveBeenLastCalledWith('en')
     await userEvent.click(await screen.findByRole('button', { name: /mum saw the 3\.5/i }))
@@ -727,8 +739,10 @@ describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
     vi.mocked(startRehearsal).mockReturnValue(new Promise(() => {}))
     render(<App />)
     await screen.findByRole('button', { name: /mum saw the 3\.5/i })
+    await openOptions()
     expect(langGroup().getByRole('radio', { name: 'English' })).toBeChecked()
     expect(getScenarios).toHaveBeenLastCalledWith('en')
+    await openOptions()
     await userEvent.click(screen.getByText('Email'))
     await userEvent.click(screen.getByRole('button', { name: /mum saw the 3\.5/i }))
     expect(startRehearsal).toHaveBeenCalledWith({ scenarioId: 's1', difficulty: 'medium', mode: 'unlimited', channel: 'email', chatLang: 'en' })
@@ -739,6 +753,7 @@ describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
     localStorage.setItem('do-danh:settings', JSON.stringify({ ...DEFAULT_SETTINGS, uiLang: 'en' }))
     render(<App />)
     await screen.findByRole('button', { name: /mum saw the 3\.5/i })
+    await openOptions()
     await userEvent.click(langGroup().getByRole('radio', { name: 'Vietnamese' }))
     await pickMom()
     expect(location.pathname).toMatch(/^\/play\//)
@@ -750,19 +765,22 @@ describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
     rememberGuest()
     render(<App />)
     await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    await openOptions()
     await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
     await userEvent.click(screen.getByRole('button', { name: /tạo nhanh 1 câu/i }))
     expect(location.pathname).toBe('/practice/quick')
     await goBrowser(-1)
     expect(await screen.findByRole('button', { name: /mum saw the 3\.5/i })).toBeInTheDocument()
+    await openOptions()
     expect(langGroup().getByRole('radio', { name: 'Tiếng Anh' })).toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'Cài đặt' }))
     await userEvent.click(screen.getByRole('button', { name: 'Xoá sạch dữ liệu trên máy này' }))
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Xoá sạch dữ liệu trên máy này?' })).getByRole('button', { name: 'Xoá sạch' }))
-    expect(await screen.findByRole('button', { name: /chơi với tư cách khách/i })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /chơi với tư cách khách/i }))
+    expect(await screen.findByRole('button', { name: /chơi ngay/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /chơi ngay/i }))
     expect(await screen.findByRole('button', { name: /mẹ thấy điểm/i })).toBeInTheDocument()
+    await openOptions()
     expect(langGroup().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked()
   })
 
@@ -771,10 +789,11 @@ describe('ngôn ngữ cuộc nhắn ở màn kịch bản (W5, F40)', () => {
     vi.mocked(startRehearsal).mockRejectedValue(new Error('AI đang bận, thử lại sau.'))
     render(<App />)
     await screen.findByRole('button', { name: /mẹ thấy điểm/i })
+    await openOptions()
     await userEvent.click(langGroup().getByRole('radio', { name: 'Tiếng Anh' }))
     await userEvent.click(await screen.findByRole('button', { name: /mum saw the 3\.5/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('AI đang bận')
-    expect(screen.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
   })
 })
 

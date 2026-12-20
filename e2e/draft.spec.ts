@@ -6,7 +6,7 @@ const REPLY_TIMEOUT = 15_000
 test('khách tập nói chuyện khó qua thư, đưa thư sang bản nháp, sửa, lỡ đóng rồi mở lại vẫn còn', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
   await page.getByRole('button', { name: /tạo nhanh 1 câu/i }).click()
   await page.getByLabel('Bạn muốn tập nói chuyện với ai?').fill('chị Hoa, sếp mình, giận vì mình từ chối làm cuối tuần')
   await page.getByRole('button', { name: 'Tạo nhân vật' }).click()

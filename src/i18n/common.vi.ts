@@ -29,7 +29,7 @@ export const commonVi = {
   /** aria-valuetext của thanh điểm: "45/100, Đang giận" */
   scoreValue: '{score}/100, {emotion}',
   tagline: 'Phòng tập trước khi nhắn thật',
-  playAsGuest: 'Chơi với tư cách khách',
+  playAsGuest: 'Chơi ngay, không cần tài khoản',
   login: 'Đăng nhập',
   register: 'Tạo tài khoản',
   copy: 'Chép',

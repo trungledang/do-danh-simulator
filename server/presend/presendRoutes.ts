@@ -131,7 +131,7 @@ export function createPresendRoutes(deps: PresendDeps): Router {
         rubric,
         difficulty: 'medium',
         score: NEUTRAL_SCORE,
-        turnsUsed: 0,
+        turnsUsed: 1, // không phải tin đầu phòng tập: dự báo đúng mức nặng thật, không có "cảnh cáo cuối" (F77)
         mode: 'unlimited',
         patience: null,
         secretWishClaimed: true, // không ai biết điều thầm mong của người thật: không cho cộng

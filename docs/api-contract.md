@@ -139,6 +139,7 @@ Kiểu dữ liệu ở `shared/contract.ts` (mục "v3.0 W3"). Giới hạn ở 
 | POST | `/api/rehearsal/turn` | thêm `subject` (email) | `RehearsalTurnResponse` có `xray`, `replySubject` | 400 thân thư > 3000 ký tự hoặc tiêu đề > 120 ký tự |
 | POST | `/api/presend` | `PreSendRequest` | `PreSendResponse` | 400 · 429 |
 
+- **Tin đầu** (R3, F77): câu quá đáng, tụt hết điểm hoặc hết kiên nhẫn ở `turnIndex` 0 không làm thua: `score` còn tối đa 5, `status` vẫn `playing`, `reasonCodes` có `LAST_WARNING` thay cho `INSTANT_BLOCK`. Từ tin thứ hai luật block như cũ. Ván cổ điển không có ngoại lệ này.
 - **Email**: mỗi lượt là một bức thư (`subject` + thân thư `message`). Chấm theo rubric như chat nhưng một bức thư được nhảy điểm xa hơn một tin chat (trần mỗi lượt 45 thay vì 30), nên thư tốt có thể thắng trong 1–2 lượt (blueprint ca 19). Ranked: tối đa `EMAIL_LIMITS.maxTurns` (3) bức thư, `patienceMax` = 3, mỗi thư trừ 1. Tiêu đề rõ (4–100 ký tự, không phải "Re:" trống hay "Hi") được `EMAIL_SUBJECT_CLEAR`; thiếu hoặc mơ hồ bị `EMAIL_NO_SUBJECT`.
 - Body của `/api/rehearsal/turn` được tới 300KB (phiên không lưu gửi lại cửa sổ trí nhớ tới 25 tin, mỗi tin tới 3000 ký tự ở kênh email); mỗi tin trong `memory` ≤ 3000 ký tự. Các route khác vẫn 50KB.
 - Nhân vật trả lời bằng một thư (`reply`, ≤ 900 ký tự, `bubbles` có đúng 1 phần tử) kèm `replySubject` ("Re: " + tiêu đề người chơi, không nhân đôi "Re:"; không có tiêu đề thì "Re: Thư của bạn" / "Re: Your email").

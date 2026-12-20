@@ -62,7 +62,7 @@ Là người chơi, tôi gõ tin nhắn và nhận phản hồi kèm thay đổi
 - Phần cộng nhân với **hệ số tiếp nhận**: 0.6 khi score < 30 · 0.8 khi < 70 · 1.0 khi ≥ 70 (đang càng giận càng khó dỗ, "flooding").
 - `delta` kẹp −30..30; `score` mới = `clamp(score + delta, 0, 100)`.
 - **Độ khó theo nhân vật** (`DIFFICULTY`): Dễ (Khánh, Cô Phượng) bắt đầu 40, cộng ×1.1, trừ ×0.8 · Vừa (Mẹ) 30, ×1, ×1 · Khó (Linh, Thầy Minh) 25, cộng ×0.85, trừ ×1.3. Dỗ hoàn hảo cần ≥3 / ≥4 / ≥5 lượt (có test).
-- **Câu quá đáng = block ngay:** khinh miệt kèm (coi nhẹ hoặc hỗn hoặc chạm điều ghét) thì điểm về 0 và thua luôn, có reason `✗ Quá đáng: bị block ngay 🚫`.
+- **Câu quá đáng = block ngay:** khinh miệt kèm (coi nhẹ hoặc hỗn hoặc chạm điều ghét) thì điểm về 0 và thua luôn, có reason `✗ Quá đáng: bị block ngay 🚫`. Riêng tin đầu ở phòng tập chỉ bị cảnh cáo cuối, còn 5 điểm (R3, F77).
 - `emotion` suy ra từ điểm: <20 furious · <45 angry · <70 sulky · <95 softening · ≥95 happy.
 - Trạng thái: `won` nếu score ≥ 100; `lost` nếu score ≤ 0 hoặc đã dùng 10 lượt.
 - Mỗi lượt trả về `reasons` (✓ cộng, ~ trung tính, ✗ trừ) để người chơi hiểu vì sao.

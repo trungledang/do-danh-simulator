@@ -4,6 +4,7 @@ import { PATIENCE } from '../../../shared/rules'
 import { fill, labText, practiceText, uiText, type UiLang } from '../../i18n'
 import { ApiRequestError, hasStatus } from '../../lib/apiError'
 import { buildAutopsyRequest } from '../../lib/autopsy'
+import { findScenario } from '../../../shared/scenarios'
 import { isBlockedEnding } from '../../lib/blocked'
 import { ICON_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from '../../lib/buttonStyles'
 import { EMOTIONS } from '../../lib/emotion'
@@ -422,6 +423,7 @@ export default function RehearsalScreen({
   const lastTurn = turns.at(-1)
   const isRevealing = busy || (lastTurn !== undefined && lastTurn.shown < lastTurn.replies.length)
   // W4: bị block (câu quá đáng, điểm về 0) thì khung nhập thành thanh khoá; "Thử câu khác" ở tin trên vẫn dùng được.
+  const situation = findScenario(session.scenarioId, session.chatLang)?.situation
   const isBlocked = !isRevealing && isBlockedEnding({ status: session.status, score: session.score, reasonCodes: lastTurn?.reasonCodes }, 'rehearsal')
 
   // W4 (F65): phiên không lưu vào tài khoản được chép vào kho riêng tư trên máy sau mỗi lượt đã hiện xong, để đọc lại.
@@ -509,6 +511,12 @@ export default function RehearsalScreen({
 
       <ol ref={threadRef} aria-label={dict.common.conversation}
         className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 ${isEmail ? 'gap-5 pt-6' : 'gap-3 pt-4'}`}>
+        {/* R3 (F78): kịch bản có sẵn thì kể bối cảnh trước, người chơi mới biết mình đã làm gì sai */}
+        {situation && (
+          <li lang={session.chatLang} className="mx-auto max-w-[90%] rounded-card bg-surface-high px-4 py-2 text-center text-sm text-ink-muted">
+            {situation}
+          </li>
+        )}
         {context.length > 0 && (
           <>
             <li className="mx-auto rounded-chip bg-surface-high px-3 py-1 text-sm text-ink-muted">{t.contextStart}</li>

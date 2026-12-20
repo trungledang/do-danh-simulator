@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RehearsalNode, RehearsalState, RehearsalTreeResponse, RehearsalTurnResponse } from '../../../shared/contract'
+import { findScenario } from '../../../shared/scenarios'
 import { ApiRequestError } from '../../lib/apiError'
 import { privacyVault } from '../../lib/privacyVault'
 import { getAutopsy } from '../../lib/labApi'
@@ -83,6 +84,18 @@ describe('RehearsalScreen', () => {
     expect(screen.getByText('Có gì thì nói đi.')).toBeInTheDocument()
     expect(screen.getByText('Kiên nhẫn 10/12')).toBeInTheDocument()
     expect(screen.getByText('Kiên nhẫn còn 10 trên 12')).toBeInTheDocument()
+  })
+
+  it('R3 (F78): kịch bản có sẵn hiện bối cảnh ở cả hai kênh và hai ngôn ngữ; nhân vật tự tạo thì không có', () => {
+    for (const channel of ['chat', 'email'] as const) {
+      for (const chatLang of ['vi', 'en'] as const) {
+        const { unmount } = render(<RehearsalScreen start={{ state: { ...guest, scenarioId: 'me-diem-thap', channel, chatLang }, opening: 'Alo' }} onBack={() => {}} pacing={fast} />)
+        expect(screen.getByText(findScenario('me-diem-thap', chatLang)!.situation)).toHaveAttribute('lang', chatLang)
+        unmount()
+      }
+    }
+    setup()
+    expect(within(screen.getByRole('list', { name: 'Cuộc trò chuyện' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('chế độ Tự do không có kiên nhẫn, không có giới hạn lượt', () => {

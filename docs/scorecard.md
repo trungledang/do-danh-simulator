@@ -69,3 +69,5 @@ Tin được viết và gắn nhãn trước khi chạy, qua route thật, Gemin
 | Câu dở làm thua ngay ở tin đầu | 8/12 | 0/8 |
 
 Ván đầy đủ: trước khi sửa, Mẹ thắng sau 7 tin, Linh dừng ở 65 và Khánh ở 61 sau 8 tin. Sau khi sửa, thầy Minh đạt 86 sau 7 tin, còn hai ván mở bằng câu hỗn là Linh và cô Phượng gỡ từ 5 lên 26 và 55.
+
+`eval:live` sau khi sửa (21:21): **4/5 ca**. Ca 06, 07, 11, 16 đều 3/3. Ca 15 (đọc ảnh) chỉ 1/3, hai lần kia API trả 503. Chạy lại riêng ca 15 lúc 21:29 thì đạt 5/5. Đợt này không sửa phần đọc ảnh, log của lần trượt không được giữ lại nên chưa rõ nguyên nhân. Khi trượt, người chơi được mời dán chữ thay cho ảnh.

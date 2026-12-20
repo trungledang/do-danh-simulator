@@ -152,6 +152,14 @@ export function createGroqLlm(apiKey: string, model: string, fetchImpl: typeof f
   return { generateJson: (req) => callGroq(fetchImpl, apiKey, model, req) }
 }
 
+/** Nhãn lỗi cho log: chỉ mã số hoặc tên loại, không in thông báo thô của nhà cung cấp. */
+function failureLabel(err: unknown): string {
+  const { status, name, message } = (err ?? {}) as { status?: number; name?: string; message?: string }
+  if (status) return String(status)
+  if (name === 'TimeoutError' || name === 'AbortError') return 'quá giờ'
+  return message === 'output hỏng' ? message : 'output hoặc kết nối'
+}
+
 // Thử lần lượt; lỗi bất kỳ (quota 429, quá tải 503, JSON hỏng 400, timeout) -> model tiếp theo.
 export function createFallbackLlm(chain: { name: string; llm: Llm }[], onSuccess?: ModelSuccess): Llm {
   return {
@@ -166,7 +174,7 @@ export function createFallbackLlm(chain: { name: string; llm: Llm }[], onSuccess
           return raw
         } catch (err) {
           lastErr = err
-          console.warn(`[llm] ${name} lỗi (${(err as { status?: number })?.status ?? 'output hoặc kết nối'}) -> thử model sau`)
+          console.warn(`[llm] ${name} lỗi (${failureLabel(err)}) -> thử model sau`)
         }
       }
       throw lastErr

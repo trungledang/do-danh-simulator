@@ -110,3 +110,13 @@ Phạt lặp bằng một số cố định vẫn cho phép cộng lại lời h
 - Triệu chứng: câu nhận lỗi cụ thể vẫn ra `RESPONSIBILITY_PARTIAL`, `evidence` rỗng. Chỉ thấy với AI thật.
 - Nguyên nhân: Groq bỏ qua thứ tự `properties` và sinh key theo chữ cái, nên `bubbles` viết trước `signals`.
 - Cách sửa: `orderSchema`/`restoreKeys` trong `server/llm.ts`. Schema mới cần thứ tự thì dựa vào lớp này, và kiểm bằng JSON thô của model.
+
+## Phòng tập không kể bối cảnh, người chơi không biết mình đã làm gì sai
+- Triệu chứng: vào chat từ màn chọn chỉ thấy câu mắng mở đầu. Mọi test đều xanh, chỉ thấy khi mở app thật.
+- Nguyên nhân: bối cảnh chỉ vẽ ở `ChatScreen`. Khi phòng tập thành mặc định, phần này không được mang sang.
+- Cách sửa: `RehearsalScreen` lấy bối cảnh bằng `findScenario(scenarioId, chatLang)`. Đổi màn mặc định thì so từng phần hiển thị với màn cũ.
+
+## Log `[llm] gemini-3.1-flash-lite lỗi (quá giờ)`
+- Triệu chứng: thỉnh thoảng một lượt chậm hơn hẳn. Đo 2026-12-20: 7 lần quá giờ khi chơi 40 tin.
+- Nguyên nhân: Gemini không trả lời trong 8 giây (`abortSignal` ở `server/llm.ts`) nên chuỗi tự thử lại hoặc sang model sau. Người chơi chỉ thấy chậm.
+- Cách sửa: không cần sửa nếu lẻ tẻ. Dồn dập thì kiểm tra mạng và hạn mức.

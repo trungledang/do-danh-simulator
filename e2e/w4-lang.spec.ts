@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function openAsGuest(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
 }
 
 test('đổi giao diện sang English: màn chọn kịch bản, phòng tập và cài đặt là tiếng Anh, tải lại vẫn giữ, đổi về được', async ({ page }) => {
@@ -25,14 +25,14 @@ test('đổi giao diện sang English: màn chọn kịch bản, phòng tập v�
   await expect(settings).toBeHidden()
 
   // Màn chọn kịch bản và lối vào phòng tập
-  await expect(page.getByRole('heading', { name: 'Or try a sample scenario' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pick someone to win back' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Practice with real people' })).toBeVisible()
   await expect(page.getByRole('button', { name: /start with one line/i })).toBeVisible()
 
   // Tải lại vẫn giữ (khách lưu trên máy)
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('heading', { name: 'Or try a sample scenario' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pick someone to win back' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Practice with real people' })).toBeVisible()
 
   // Đổi về tiếng Việt: tên ngôn ngữ luôn viết bằng chính nó nên vẫn tìm được
@@ -42,6 +42,6 @@ test('đổi giao diện sang English: màn chọn kịch bản, phòng tập v�
   await expect(caiDat).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
   await caiDat.getByRole('button', { name: 'Đóng cài đặt' }).click()
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tập với người thật' })).toBeVisible()
 })

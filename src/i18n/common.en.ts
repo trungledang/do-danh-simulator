@@ -28,7 +28,7 @@ export const commonEn = {
   turnOf: 'Turn {used}/{max}',
   scoreValue: '{score}/100, {emotion}',
   tagline: 'Rehearse before you hit send',
-  playAsGuest: 'Play as a guest',
+  playAsGuest: 'Play now, no account needed',
   login: 'Sign in',
   register: 'Create account',
   copy: 'Copy',

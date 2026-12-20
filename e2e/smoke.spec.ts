@@ -9,7 +9,7 @@ test('trang chủ mở được và API sống', async ({ page, request }) => {
 
 test('chọn chơi khách thì lần sau vào thẳng màn chọn kịch bản', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
 })

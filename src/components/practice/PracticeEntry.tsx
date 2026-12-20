@@ -50,11 +50,9 @@ export default function PracticeEntry({ isLoggedIn, onQuickCreate, onImport, onP
         {[
           { emoji: '✍️', title: text.quickTitle, hint: text.quickHint, onClick: onQuickCreate },
           { emoji: '📸', title: text.importTitle, hint: text.importHint, onClick: onImport },
-        ].map((item, i) => (
+        ].map((item) => (
           <button type="button" key={item.title} onClick={item.onClick} title={item.hint}
-            className={`flex min-h-24 flex-col items-start gap-2 rounded-input px-3 py-3 text-left font-bold text-balance shadow-press transition-colors active:translate-y-1 active:shadow-none ${
-              i === 0 ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'bg-primary-soft text-primary hover:bg-primary-soft-hover'
-            }`}>
+            className="flex min-h-24 flex-col items-start gap-2 rounded-input bg-primary-soft px-3 py-3 text-left font-bold text-balance text-primary shadow-press transition-colors hover:bg-primary-soft-hover active:translate-y-1 active:shadow-none">
             <span aria-hidden="true" className="text-2xl">{item.emoji}</span>
             {item.title}
           </button>

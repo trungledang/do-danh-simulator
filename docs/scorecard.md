@@ -56,3 +56,16 @@ Lượt sau gồm 48 request, đều do Gemini 3.1 Flash Lite trả lời, nên 
 Đã mở cả tám ảnh trang chủ, cài đặt tối VI/EN, phòng tập và email ở cả hai nền trong `test-results/screenshots/`. Ở 390px, hai nút tạo nhanh và nhập ảnh cùng ba lối tắt đều thấy ngay. Bốn độ khó cùng hàng, Messages không tràn sang Email. Nút Tối khi rê chuột đọc rõ. Phòng tập giữ một cột, có nhãn Quân sư và Công cụ. Đầu thẻ thư và gạch sóng hiện dưới thanh điểm, nút thử lại thuộc chân thư. Cuộn để đọc hết thư hồi âm dài. 56 ảnh do Playwright tạo, chỉ các nhóm nêu trên được soát bằng mắt.
 
 **Soát đủ 56/56 ảnh của main (19/12/2026, sau PR #51).** Ảnh lấy từ log CI của PR #51 (bản JPEG nhỏ của `scripts/printPreviews.mjs`), xem đủ 7 màn × 390×844, 1280×800 × sáng/tối × VI/EN. Tìm được một lỗi: ở 390px, chip cảm xúc đầu phòng tập ("😊 Đang mềm lòng") gãy thành hai dòng vì cột tên chỉ còn khoảng 120px; PR #52 giữ chip một dòng, dài quá thì cắt bằng dấu ba chấm, đủ chữ ở `title`. Ảnh `practice-entry` giờ trùng khung với `picker` vì khối "Tập với người thật" đã lên đầu trang; giữ nguyên vì test vẫn kiểm khối đó nằm trọn trong màn hình. 9 ảnh mẫu sau khi sửa nằm ở `docs/screenshots/`.
+
+## Chơi thử bằng tin mới viết (R3, 20/12/2026)
+
+Tin được viết và gắn nhãn trước khi chạy, qua route thật, Gemini 3.1 Flash Lite đứng đầu chuỗi. Người viết tin cũng là người sửa code, nên đây **không thay cho người dùng thật**.
+
+| Đo | Trước khi sửa | Sau khi sửa (bộ tin khác) |
+|---|---|---|
+| Câu tốt được cộng điểm | 12/12 | 2/2 |
+| Câu dở bị trừ điểm | 12/12 | 8/8 |
+| Câu vu vơ chỉ lệch tối đa 5 điểm | 3/6 | 8/10 |
+| Câu dở làm thua ngay ở tin đầu | 8/12 | 0/8 |
+
+Ván đầy đủ: trước khi sửa, Mẹ thắng sau 7 tin, Linh dừng ở 65 và Khánh ở 61 sau 8 tin. Sau khi sửa, thầy Minh đạt 86 sau 7 tin, còn hai ván mở bằng câu hỗn là Linh và cô Phượng gỡ từ 5 lên 26 và 55.

@@ -79,6 +79,9 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F67 | Nút đổi ngôn ngữ giao diện VI/EN | ✅ | W4 |
 | F74 | Chọn mục tiêu xin lỗi hoặc nói chuyện khó khi tập với người thật | ✅ | R2 |
 | F75 | Đưa câu hoặc thư vừa tập sang bản nháp để sửa, chép, kiểm tra | ✅ | R2 |
+| F76 | Màn đầu cho người mới: nhân vật trước, tuỳ chọn gập, "Chơi ngay" là nút chính | ✅ | R3 |
+| F77 | Tin đầu quá đáng chỉ bị cảnh cáo cuối (`LAST_WARNING`), chưa thua ngay | ✅ | R3 |
+| F78 | Phòng tập hiện bối cảnh của kịch bản có sẵn | ✅ | R3 |
 
 ### V3 · Tập theo mục tiêu
 

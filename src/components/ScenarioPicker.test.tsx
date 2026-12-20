@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
@@ -25,6 +25,12 @@ const three = [mk(1), mk(2), mk(3)]
 beforeEach(() => {
   getScenariosMock.mockReset()
 })
+
+/** R3 (F76): độ khó, ngôn ngữ, kênh và ván cổ điển nằm trong nút "Tuỳ chọn", mặc định gập. Đang mở thì thôi. */
+async function openOptions() {
+  const button = await screen.findByRole('button', { name: /^(tuỳ chọn|options) /i })
+  if (button.getAttribute('aria-expanded') === 'false') await userEvent.click(button)
+}
 
 describe('ScenarioPicker', () => {
   it('đang tải: hiện trạng thái loading', () => {
@@ -58,6 +64,7 @@ describe('ScenarioPicker', () => {
     const onSelect = vi.fn()
     const onSelectRehearsal = vi.fn()
     render(<ScenarioPicker onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
+    await openOptions()
     expect(screen.getByRole('radio', { name: 'Tin nhắn' })).toBeChecked() // mặc định vẫn là tin nhắn
     await userEvent.click(screen.getByText('Email'))
     await userEvent.click(screen.getByRole('radio', { name: 'Vừa' }))
@@ -70,6 +77,7 @@ describe('ScenarioPicker', () => {
     getScenariosMock.mockResolvedValue(three)
     render(<ScenarioPicker onSelect={() => {}} />)
     await screen.findByRole('button', { name: /kịch bản 2/i })
+    await openOptions()
     expect(screen.queryByRole('radio', { name: 'Email' })).not.toBeInTheDocument()
   })
 
@@ -77,6 +85,7 @@ describe('ScenarioPicker', () => {
     getScenariosMock.mockResolvedValue(three)
     const onSelect = vi.fn()
     render(<ScenarioPicker onSelect={onSelect} />)
+    await openOptions()
     await userEvent.click(screen.getByRole('radio', { name: 'Khó' }))
     expect(screen.getByRole('radio', { name: 'Khó' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(await screen.findByRole('button', { name: /kịch bản 2/i }))
@@ -123,6 +132,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('mặc định theo ngôn ngữ giao diện: giao diện tiếng Việt chọn sẵn "Tiếng Việt" và tải danh sách tiếng Việt', async () => {
     render(<Controlled />)
     expect(await screen.findAllByRole('button', { name: /kịch bản \d/i })).toHaveLength(3)
+    await openOptions()
     expect(group().getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked()
     expect(getScenariosMock).toHaveBeenCalledWith('vi')
     expect(screen.getByText('Nhân vật nhắn với bạn bằng tiếng Việt.')).toBeInTheDocument()
@@ -135,6 +145,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
       </UiLangContext>,
     )
     expect(await screen.findByRole('button', { name: /scenario 1/i })).toBeInTheDocument()
+    await openOptions()
     expect(group().getByRole('radio', { name: 'English' })).toBeChecked()
     expect(getScenariosMock).toHaveBeenCalledWith('en')
     expect(getScenariosMock).not.toHaveBeenCalledWith('vi')
@@ -143,6 +154,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('chọn "Tiếng Anh": tải lại danh sách tiếng Anh, tên và câu mở đầu gắn lang="en", có dòng báo mở trong phòng tập', async () => {
     render(<Controlled />)
     await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    await openOptions()
     await userEvent.click(group().getByRole('radio', { name: 'Tiếng Anh' }))
     expect(getScenariosMock).toHaveBeenLastCalledWith('en')
     expect(await screen.findByText('Scenario 1')).toHaveAttribute('lang', 'en')
@@ -154,6 +166,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
     render(<Controlled />)
     await screen.findAllByRole('button', { name: /kịch bản \d/i })
     getScenariosMock.mockImplementation(() => new Promise(() => {}))
+    await openOptions()
     await userEvent.click(group().getByRole('radio', { name: 'Tiếng Anh' }))
     expect(screen.getByRole('status', { name: /đang tải/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /kịch bản \d/i })).not.toBeInTheDocument()
@@ -163,6 +176,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
     const onSelect = vi.fn()
     const onSelectRehearsal = vi.fn()
     render(<Controlled initial="en" onSelect={onSelect} onSelectRehearsal={onSelectRehearsal} />)
+    await openOptions()
     await userEvent.click(screen.getByRole('radio', { name: 'Khó' }))
     await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
     expect(onSelectRehearsal).toHaveBeenCalledWith({ ...enOne, difficulty: 'hard' }, 'chat')
@@ -172,6 +186,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('kịch bản tiếng Anh ở kênh thư: onSelectRehearsal với "email"', async () => {
     const onSelectRehearsal = vi.fn()
     render(<Controlled initial="en" onSelectRehearsal={onSelectRehearsal} />)
+    await openOptions()
     await userEvent.click(screen.getByText('Email'))
     await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
     expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }), 'email')
@@ -180,10 +195,12 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('dùng được bằng bàn phím: đứng ở nút chọn, phím mũi tên đổi sang "Tiếng Anh"', async () => {
     render(<Controlled />)
     await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    await openOptions()
     const vietnamese = group().getByRole('radio', { name: 'Tiếng Việt' })
     vietnamese.focus()
     expect(vietnamese).toHaveFocus()
     await userEvent.keyboard('{ArrowRight}')
+    await openOptions()
     expect(group().getByRole('radio', { name: 'Tiếng Anh' })).toBeChecked()
     expect(getScenariosMock).toHaveBeenLastCalledWith('en')
   })
@@ -191,12 +208,14 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
   it('nút chọn ngôn ngữ cao ít nhất 44px (min-h-11) như mọi nút chọn khác', async () => {
     render(<Controlled />)
     await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    await openOptions()
     expect(group().getByText('Tiếng Anh')).toHaveClass('min-h-11')
   })
 
   it('không có onChatLangChange thì không có nút chọn ngôn ngữ cuộc nhắn (danh sách theo giao diện)', async () => {
     render(<ScenarioPicker onSelect={() => {}} onSelectRehearsal={() => {}} />)
     await screen.findAllByRole('button', { name: /kịch bản \d/i })
+    await openOptions()
     expect(screen.queryByRole('group', { name: /ngôn ngữ cuộc nhắn/i })).not.toBeInTheDocument()
     expect(getScenariosMock).toHaveBeenCalledWith('vi')
   })
@@ -206,6 +225,7 @@ describe('ScenarioPicker: ngôn ngữ cuộc nhắn (W5, F40)', () => {
     render(<ScenarioPicker onSelect={onSelect} chatLang="en" onChatLangChange={() => {}} />)
     await userEvent.click(await screen.findByRole('button', { name: /scenario 1/i }))
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', chatLang: 'en' }))
+    await openOptions()
     expect(screen.queryByRole('group', { name: /ngôn ngữ cuộc nhắn/i })).not.toBeInTheDocument()
   })
 })
@@ -219,7 +239,31 @@ it('mặc định VI vào phòng tập, chỉ mở ván cũ khi chọn 10 lượ
   await userEvent.click(card)
   expect(onSelectRehearsal).toHaveBeenCalledWith(expect.objectContaining({ id: 's2' }), 'chat')
   expect(onSelect).not.toHaveBeenCalled()
+  await openOptions()
   await userEvent.click(screen.getByRole('checkbox', { name: /10 lượt/i }))
   await userEvent.click(card)
   expect(onSelect).toHaveBeenCalledOnce()
+})
+
+it('R3 (F76): người mới thấy nhân vật trước, công cụ sau; tuỳ chọn gập lại nhưng vẫn nói đang chọn gì', async () => {
+  getScenariosMock.mockResolvedValue(three)
+  render(<ScenarioPicker onSelect={() => {}} onSelectRehearsal={() => {}} onChatLangChange={() => {}} practiceSection={<p>công cụ tập</p>} />)
+  const card = await screen.findByRole('button', { name: /kịch bản 1/i })
+  expect(card.compareDocumentPosition(screen.getByText('công cụ tập'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  const options = screen.getByRole('button', { name: /^tuỳ chọn /i })
+  expect(options).toHaveAttribute('aria-expanded', 'false')
+  expect(options).toHaveTextContent('Theo nhân vật · Tin nhắn')
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+
+  await userEvent.click(options)
+  await userEvent.click(screen.getByRole('radio', { name: 'Khó' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: /10 lượt/i }))
+  await userEvent.click(options)
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  expect(options).toHaveTextContent('Khó · Tin nhắn · Ván cổ điển · 10 lượt')
+
+  // cuộc nhắn khác ngôn ngữ giao diện thì phải nói ra
+  cleanup()
+  render(<ScenarioPicker onSelect={() => {}} onSelectRehearsal={() => {}} chatLang="en" onChatLangChange={() => {}} />)
+  expect(await screen.findByRole('button', { name: /^tuỳ chọn /i })).toHaveTextContent('Theo nhân vật · Tiếng Anh · Tin nhắn')
 })

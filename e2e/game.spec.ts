@@ -7,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test'
 // Điểm khởi đầu theo độ khó: Mẹ (vừa) 30 · Linh, Thầy (khó) 25 · Khánh, Cô Phượng (dễ) 40.
 async function openAsGuest(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
+  await page.getByRole('button', { name: /^tuỳ chọn /i }).click()
   await page.getByRole('checkbox', { name: /10 lượt/i }).check()
 }
 
@@ -90,7 +91,7 @@ test('địa chỉ đổi theo màn, nút Back của trình duyệt không làm 
   await expect(page.getByText(/lượt 1\/10/i)).toBeVisible()
   await page.goBack()
   await page.getByRole('button', { name: 'Bỏ ván' }).click()
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
   await expect(page).toHaveURL(/:\d+\/$/)
 })
 

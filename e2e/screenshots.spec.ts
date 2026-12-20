@@ -49,12 +49,18 @@ function scenarioTitle(id: string, lang: ChatLang): string {
   return title
 }
 
+/** R3 (F76): độ khó, ngôn ngữ, kênh và ván cổ điển nằm trong nút "Tuỳ chọn". */
+async function openOptions(page: Page, uiLang: UiLang) {
+  await page.getByRole('button', { name: new RegExp(`^${uiText(uiLang).game.picker.options} `) }).click()
+}
+
 /**
  * W5 (F40): nút "Ngôn ngữ cuộc nhắn" ở màn kịch bản, mặc định theo ngôn ngữ giao diện. Ván chat 10 lượt chỉ có
  * tiếng Việt; kịch bản tiếng Anh mở phòng tập. Chờ danh sách của ngôn ngữ đó tải xong.
  */
 async function pickChatLang(page: Page, uiLang: UiLang, chatLang: ChatLang) {
   const dict = uiText(uiLang)
+  await openOptions(page, uiLang)
   const group = page.getByRole('group', { name: dict.game.picker.chatLang })
   await group.getByText(dict.practice.dossierLangs[chatLang], { exact: true }).click()
   await expect(group.getByRole('radio', { name: dict.practice.dossierLangs[chatLang], exact: true })).toBeChecked()
@@ -175,7 +181,10 @@ for (const viewport of VIEWPORTS) {
           await shoot(page, info, 'picker', theme, lang)
 
           const entry = page.getByRole('region', { name: uiText(lang).practiceUi.entry.title })
-          await expect(entry).toBeInViewport({ ratio: 1 })
+          // R3 (F76): mở ra là thấy ngay nhân vật để bấm, các nút chọn đang gập
+          await expect(page.getByRole('button', { name: scenarioTitle('nguoi-yeu-ky-niem', lang) })).toBeInViewport({ ratio: 1 })
+          await expect(page.getByRole('radio')).toHaveCount(0)
+          await openOptions(page, lang)
           const chips = page.getByRole('radiogroup', { name: uiText(lang).game.picker.difficulty }).getByRole('radio')
           await expect(chips).toHaveCount(4)
           const options = page.locator('fieldset input[type=radio] + span')
@@ -183,7 +192,8 @@ for (const viewport of VIEWPORTS) {
             el.clientHeight >= 44 && el.clientWidth >= 44 && el.scrollWidth <= el.clientWidth
           ))).toBe(true)
           expect(new Set(await chips.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top))).size).toBe(1)
-          await expect(entry).toBeInViewport()
+          await entry.scrollIntoViewIfNeeded()
+          await expect(entry).toBeInViewport({ ratio: 1 })
           await checkLayout(page, theme, lang)
           await shoot(page, info, 'practice-entry', theme, lang)
         })
@@ -286,6 +296,7 @@ test('Ca 24: không tràn khung ở 360px (EN)', async ({ page }) => {
 
   // Kịch bản tiếng Anh chọn ngay ở màn kịch bản (W5, F40): "Conversation language" mặc định theo giao diện (English),
   // kênh tin nhắn mở phòng tập với chatLang en (h1 lang="en")
+  await openOptions(page, 'en')
   const chatLang = page.getByRole('group', { name: dict.game.picker.chatLang })
   await expect(chatLang.getByRole('radio', { name: dict.practice.dossierLangs.en, exact: true })).toBeChecked()
   await chatLang.scrollIntoViewIfNeeded()

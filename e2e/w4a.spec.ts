@@ -30,8 +30,8 @@ const VAULT_DB = 'do-danh-vault' // src/lib/privacyVault.ts
 
 async function openAsGuest(page: Page) {
   await page.goto('/')
-  await page.getByRole('button', { name: /chơi với tư cách khách/i }).click()
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await page.getByRole('button', { name: /chơi ngay/i }).click()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
 }
 
 /** Khách vào phòng tập (không phải ván chat 10 lượt cũ) qua "Tạo nhanh bằng một câu". */
@@ -132,12 +132,13 @@ test('giao diện Tối: đổi trong cài đặt thì <html> có data-theme="da
 
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('heading', { name: 'Hoặc tập nhanh với tình huống mẫu' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeVisible()
   expect(await background()).toBe(dark)
 })
 
 test('bị block trong ván chat: khung nhập thành thanh khoá "Bạn không thể nhắn tin cho người này", rồi sang kết quả', async ({ page }) => {
   await openAsGuest(page)
+  await page.getByRole('button', { name: /^tuỳ chọn /i }).click()
   await page.getByRole('checkbox', { name: /10 lượt/i }).check()
   await page.getByRole('button', { name: /khánh|nhóm trưởng/i }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')

@@ -40,6 +40,7 @@ export const en = {
     SAFETY_CRISIS: '🆘 Pausing the roleplay to check on you',
     EMAIL_SUBJECT_CLEAR: '✓ Clear subject line',
     EMAIL_NO_SUBJECT: '✗ Missing or vague subject line',
+    LAST_WARNING: '✗ Last warning: one more like that and you are blocked',
   },
   respectByChatLang: {
     vi: { RESPECT_HIGH: '✓ Respectful forms of address', DISRESPECT: '✗ Disrespectful forms of address' },

@@ -110,6 +110,12 @@ export const EMAIL_PATIENCE = Object.freeze({ start: EMAIL_LIMITS.maxTurns, max:
 /** Kiên nhẫn khởi đầu và tối đa của chế độ Thử thách theo kênh. */
 export const patienceFor = (channel: RehearsalChannel = 'chat') => (channel === 'email' ? EMAIL_PATIENCE : PATIENCE)
 
+/**
+ * R3 (F77): tin đầu tiên của phòng tập không làm thua ngay. Câu quá đáng hoặc tụt hết điểm thì còn đúng chừng này
+ * và nhận LAST_WARNING; từ tin thứ hai luật block như cũ. Ván cổ điển không đổi.
+ */
+export const FIRST_TURN_FLOOR = 5
+
 const receptivity = (score: number) => (score < 30 ? 0.6 : score < 70 ? 0.8 : 1)
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -287,7 +293,7 @@ const LEVEL = {
 /** Mã lý do theo thứ tự cố định: điều thầm mong, ✓, ~, ✗. Mảng đóng băng. */
 export function buildRubricReasonCodes(
   rubric: RubricSignals,
-  opts: { isBlocked?: boolean; isPrematureRepair?: boolean; subject?: 'clear' | 'missing' } = {},
+  opts: { isBlocked?: boolean; isLastWarning?: boolean; isPrematureRepair?: boolean; subject?: 'clear' | 'missing' } = {},
 ): readonly ReasonCode[] {
   const out: ReasonCode[] = []
   const s = rubric.signals
@@ -322,6 +328,7 @@ export function buildRubricReasonCodes(
   if (s.repeat) out.push('REPEAT')
   if (s.trigger) out.push('TRIGGER')
   if (opts.isBlocked) out.push('INSTANT_BLOCK')
+  if (opts.isLastWarning) out.push('LAST_WARNING')
   const rank = { wish: 0, safety: 0, good: 1, neutral: 2, bad: 3 } as const
   // sort ổn định: giữ thứ tự trong cùng nhóm
   return Object.freeze(out.map((c, i) => ({ c, i })).sort((x, y) => rank[REASON_CODE_TONE[x.c]] - rank[REASON_CODE_TONE[y.c]] || x.i - y.i).map((x) => x.c))
@@ -366,7 +373,9 @@ function resolveTurnCore(input: TurnInput): TurnOutcome {
     }
   }
   const effective = normalize(input)
-  const isBlocked = isBlockedTurn(input.rubric, effective)
+  const isTooFar = isBlockedTurn(input.rubric, effective)
+  const isFirstTurn = mode !== 'classic' && turnsUsed === 0
+  const isBlocked = isTooFar && !isFirstTurn
   const channel = input.channel ?? 'chat'
   const scored =
     effective.goalType === 'apology'
@@ -377,9 +386,15 @@ function resolveTurnCore(input: TurnInput): TurnOutcome {
   // Tiêu đề là điểm phẳng, không nhân theo độ khó hay kênh: chỉ là phép lịch sự của một bức thư.
   const raw = scored.raw + (subject === 'clear' ? EMAIL_SCORING.subjectClear : subject === 'missing' ? EMAIL_SCORING.subjectMissing : 0)
   const maxDelta = input.maxDelta ?? (channel === 'email' ? EMAIL_SCORING.maxDelta : GAME.MAX_DELTA)
-  const delta = isBlocked ? -score : clamp(Math.round(Number.isFinite(raw) ? raw : 0), -maxDelta, maxDelta)
-  const newScore = isBlocked ? GAME.LOSE_SCORE : clamp(score + delta, GAME.LOSE_SCORE, GAME.WIN_SCORE)
-  const patience = nextPatience(input, effective, delta)
+  const scoredDelta = clamp(Math.round(Number.isFinite(raw) ? raw : 0), -maxDelta, maxDelta)
+  const floor = isFirstTurn ? Math.min(score, FIRST_TURN_FLOOR) : GAME.LOSE_SCORE
+  const isScoreGone = isTooFar || score + scoredDelta <= GAME.LOSE_SCORE
+  const newScore = isTooFar ? floor : clamp(score + scoredDelta, floor, GAME.WIN_SCORE)
+  // Cảnh cáo thì con số hiện ra phải khớp với điểm thật sự bị trừ
+  const delta = isBlocked ? -score : isFirstTurn && isScoreGone ? newScore - score : scoredDelta
+  const drained = nextPatience(input, effective, delta)
+  const isLastWarning = isFirstTurn && (isScoreGone || drained === 0)
+  const patience = isLastWarning && drained !== null ? Math.max(1, drained) : drained
   let status: V3Status = 'playing'
   if (newScore >= GAME.WIN_SCORE) status = 'won'
   else if (newScore <= GAME.LOSE_SCORE) status = 'lost'
@@ -393,7 +408,7 @@ function resolveTurnCore(input: TurnInput): TurnOutcome {
     patience,
     secretWishClaimed: input.secretWishClaimed || effective.signals.secretWish,
     effective,
-    reasonCodes: buildRubricReasonCodes(effective, { isBlocked, isPrematureRepair: isPremature, subject }),
+    reasonCodes: buildRubricReasonCodes(effective, { isBlocked, isLastWarning, isPrematureRepair: isPremature, subject }),
     isBlocked,
     isPrematureRepair: isPremature,
   }

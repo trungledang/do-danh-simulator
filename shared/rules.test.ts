@@ -4,6 +4,7 @@ import {
   NO_APOLOGY_SIGNALS,
   EMAIL_PATIENCE,
   EMAIL_SCORING,
+  FIRST_TURN_FLOOR,
   NO_DIFFICULT_TALK_SIGNALS,
   PATIENCE,
   REASON_DIFFICULTY,
@@ -34,6 +35,41 @@ function lcg(seed: number) {
   let x = seed
   return () => (x = (x * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32
 }
+
+describe('R3 (F77): tin đầu của phòng tập không làm thua ngay', () => {
+  const tooFar = { contempt: true, minimize: true, trigger: true }
+  const ranked = { mode: 'ranked', patience: 10, score: 25, difficulty: 'hard' } as const
+
+  it('tin đầu quá đáng: còn đúng mức sàn, chip cảnh cáo thay cho block, số trừ khớp điểm còn lại', () => {
+    const out = resolveTurn(apology(tooFar, ranked))
+    expect(out).toMatchObject({ status: 'playing', isBlocked: false, score: FIRST_TURN_FLOOR, delta: FIRST_TURN_FLOOR - 25 })
+    expect(out.reasonCodes).toContain('LAST_WARNING')
+    expect(out.reasonCodes).not.toContain('INSTANT_BLOCK')
+  })
+
+  it('tin đầu không quá đáng nhưng trừ hết điểm cũng chỉ bị cảnh cáo', () => {
+    const out = resolveTurn(apology({ excuse: true, minimize: true, trigger: true }, ranked))
+    expect(out).toMatchObject({ status: 'playing', score: FIRST_TURN_FLOOR })
+    expect(out.reasonCodes).toContain('LAST_WARNING')
+  })
+
+  it('từ tin thứ hai, câu quá đáng vẫn bị block như cũ', () => {
+    const out = resolveTurn(apology(tooFar, { ...ranked, turnsUsed: 1, score: FIRST_TURN_FLOOR }))
+    expect(out).toMatchObject({ status: 'lost', isBlocked: true, score: 0 })
+    expect(out.reasonCodes).toContain('INSTANT_BLOCK')
+  })
+
+  it('thư đầu quá đáng không rút cạn 3 lượt kiên nhẫn; nói chuyện khó và chế độ tự do cũng được cảnh cáo', () => {
+    expect(resolveTurn(apology(tooFar, { ...ranked, channel: 'email', patience: EMAIL_PATIENCE.start }))).toMatchObject({ status: 'playing', patience: 1 })
+    const attack = talk({ attackOrBlame: true, faceSaving: -1 }, { ...ranked, mode: 'unlimited', patience: null })
+    expect(resolveTurn(attack)).toMatchObject({ status: 'playing', score: FIRST_TURN_FLOOR, patience: null })
+  })
+
+  it('câu dở vừa phải không bị gắn cảnh cáo; ván cổ điển vẫn block ngay tin đầu', () => {
+    expect(resolveTurn(apology({ excuse: true }, ranked)).reasonCodes).not.toContain('LAST_WARNING')
+    expect(resolveTurn(apology(tooFar))).toMatchObject({ status: 'lost', isBlocked: true })
+  })
+})
 
 describe('tương thích v2: rubric xin lỗi, chế độ classic', () => {
   it('3 mức độ khó đầu trùng y v2', () => {
@@ -185,7 +221,7 @@ describe('chế độ lượt', () => {
   })
 
   it('ranked: hết kiên nhẫn mà chưa thắng thì thua', () => {
-    expect(resolveTurn(apology({ responsibility: 1 }, { mode: 'ranked', patience: 1, score: 50 })).status).toBe('lost')
+    expect(resolveTurn(apology({ responsibility: 1 }, { mode: 'ranked', patience: 1, score: 50, turnsUsed: 9 })).status).toBe('lost')
   })
 
   it('unlimited: lượt thứ 50 vẫn chơi tiếp, không có kiên nhẫn', () => {
@@ -262,7 +298,11 @@ describe('kênh email (W3, F56)', () => {
     const strong = resolveTurn(email(PERFECT, { score: 40 }))
     expect(strong.delta).toBeGreaterThanOrEqual(PATIENCE.strongTurnDelta)
     expect(strong.patience).toBe(EMAIL_PATIENCE.start - 1)
-    expect(resolveTurn(email({ contempt: true, trigger: true }, { score: 90 })).patience).toBe(0)
+    expect(resolveTurn(email({ contempt: true, trigger: true }, { score: 90, turnsUsed: 1 })).patience).toBe(0)
+    // R3 (F77): thư đầu tệ tới mấy cũng còn một cơ hội, dù điểm đang cao
+    const first = resolveTurn(email({ contempt: true, trigger: true }, { score: 90 }))
+    expect(first).toMatchObject({ patience: 1, status: 'playing' })
+    expect(first.reasonCodes).toContain('LAST_WARNING')
     const third = resolveTurn(email({ responsibility: 1 }, { score: 40, patience: 1, turnsUsed: 2 }))
     expect(third).toMatchObject({ patience: 0, status: 'lost' })
   })

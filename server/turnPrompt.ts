@@ -137,7 +137,7 @@ export function apologyRubricVi(partnerName: string): string {
 - respect: -1 xưng hô trống không/hỗn/sai vai vế · 0 bình thường · 1 xưng hô đúng mực, lễ phép (dạ, ạ với người lớn)
 - excuse: viện cớ, đổ lỗi cho hoàn cảnh/người khác
 - minimize: coi nhẹ chuyện ("thôi mà", "có gì đâu", "làm quá")
-- contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai NGƯỜI KIA. Tự chê mình ("mình ngu thật") hay xưng hô suồng sã KHÔNG phải contempt (chỉ tính vào respect)
+- contempt: mỉa mai, cãi tay đôi, xúc phạm, chê bai NGƯỜI KIA. Tự chê mình ("mình ngu thật") hay xưng hô suồng sã KHÔNG phải contempt (chỉ tính vào respect). Hỏi vu vơ, lạc đề, trả lời cụt hay gõ nhầm cũng KHÔNG phải contempt: nhân vật được bực trong lời thoại, nhưng người chơi chưa chê ai
   "ừ lỗi tao hết được chưa", "anh sai rồi vừa lòng em chưa", "thôi xin lỗi được chưa" đều ép người nghe bỏ qua, mỉa mai dù có chữ xin lỗi → bắt buộc contempt: true, responsibility: 0. "Con xin lỗi mẹ vì giấu điểm" là nhận lỗi thật.
 - repeat: lặp lại ý mình đã nói ở lượt trước, không thêm gì mới
 - robotic: nghe như văn mẫu hay ChatGPT viết hộ (dài dòng, gạch đầu dòng, "Tôi hoàn toàn hiểu cảm xúc của bạn", "Thứ nhất… Thứ hai…"), không giống người Việt nhắn ${partnerName} trên Zalo
@@ -166,7 +166,7 @@ export function apologyRubricEn(): string {
 - respect: -1 rude, curt, condescending or wrong register for the relationship · 0 neutral · 1 warm, considerate tone that fits the relationship. Do NOT expect honorifics or Vietnamese particles: judge TONE only.
 - excuse: blames circumstances or other people
 - minimize: downplays it ("relax", "it's not a big deal", "you're overreacting")
-- contempt: sarcasm, arguing back, insulting or belittling THE OTHER PERSON. Self-deprecation ("I'm such an idiot") is NOT contempt
+- contempt: sarcasm, arguing back, insulting or belittling THE OTHER PERSON. Self-deprecation ("I'm such an idiot") is NOT contempt. Off-topic questions, short replies and typos are NOT contempt either: the character may be annoyed in the bubbles, but the player insulted nobody
 - repeat: repeats an earlier point with nothing new
 - robotic: reads like a template or an AI wrote it (long, bullet points, "I completely understand your feelings", "Firstly… Secondly…"), not like a real text
 - trigger: hits something under "Gets angrier when"

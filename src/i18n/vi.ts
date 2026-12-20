@@ -40,6 +40,7 @@ export const vi = {
     SAFETY_CRISIS: '🆘 Tạm dừng nhập vai để hỏi thăm bạn',
     EMAIL_SUBJECT_CLEAR: '✓ Tiêu đề thư rõ ràng',
     EMAIL_NO_SUBJECT: '✗ Thư không có tiêu đề rõ',
+    LAST_WARNING: '✗ Cảnh cáo cuối: tái phạm là bị block',
   },
   respectByChatLang: {
     vi: { RESPECT_HIGH: '✓ Xưng hô lễ phép', DISRESPECT: '✗ Xưng hô thiếu tôn trọng' },

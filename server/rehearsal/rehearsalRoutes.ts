@@ -24,14 +24,13 @@ import { emotionFromScore } from '../../shared/game'
 import { patienceFor, startScoreForReason } from '../../shared/rules'
 import { findScenario } from '../../shared/scenarios'
 import type { AccountContext } from '../account/context'
-import { createAdmit } from '../billing/admit'
+import { createAdmit, type AiLimiters } from '../billing/admit'
 import type { EntitlementService } from '../billing/entitlements'
 import type { TurnLlms } from '../game/turnEngine'
 import { askAdvisor } from '../game/gameMaster'
 import { runTurn } from '../game/turnEngine'
 import type { Llm } from '../llm'
 import { getPersona, type PersonaProfile } from '../personas'
-import type { RateLimiter } from '../rateLimiter'
 import type { NewTurnNode, StoredDossier, TurnNode } from '../store'
 import { parseChatLang, parseEmailBody, parseEmailSubject, parseMessage, parseScenarioId } from '../validate'
 import { buildCharacter, checkDossierInput, checkOpening, checkSeed, seedSummary } from './character'
@@ -56,7 +55,7 @@ export interface RehearsalDeps {
   llm: Llm | TurnLlms
   account: AccountContext | null
   entitlements: EntitlementService
-  limits: { aiByUser: RateLimiter; aiByGuestIp: RateLimiter }
+  limits: AiLimiters
   secret: Buffer
   now: () => number
 }

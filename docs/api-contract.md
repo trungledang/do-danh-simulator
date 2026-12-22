@@ -43,6 +43,7 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 
 ## Tài khoản (v2, thêm 2026-12-12)
 - `GET /api/me` luôn trả 200. `user: null` là khách. `accountsEnabled: false` nghĩa là server đang tắt phần tài khoản (`ACCOUNTS_ENABLED=false` hoặc DB lỗi): FE ẩn mọi lối vào đăng nhập, game chạy như v1.
+- `publicDemo: true` (F79, thêm 2026-12-22) chỉ có khi server chạy bản dùng thử công khai (`PUBLIC_DEMO=true`): FE hiện lời báo riêng tư một lần trước khi dùng. Không có khoá này = chạy bình thường.
 - Giới hạn độ dài, thời hạn mã và danh sách avatar nằm trong `ACCOUNT` và `AVATARS` (`shared/contract.ts`). Kiểm tra dữ liệu dùng chung FE và BE ở `shared/account.ts`.
 
 | Method | Path | Body | 200 | Lỗi riêng |
@@ -99,6 +100,7 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 - `turnIndex` là số lượt đã chơi FE đang thấy. Lệch với server là 409 (tab khác đã chơi tiếp).
 - Trí nhớ cuộn: tới lượt 12 server gộp 10 lượt cũ vào tóm tắt, `memory` chỉ còn 2 lượt gần nhất.
 - Hạn mức ngày theo gói (khách 60, free 200, pro không giới hạn, đổi bằng `QUOTA_*`): hết thì 429 + `Retry-After` tới 0h giờ Việt Nam. AI lỗi (502) không trừ lượt.
+- Ngân sách chung của cả trang (F79, bản dùng thử, `AI_DAILY_BUDGET`): mọi route gọi AI (cả `/api/turn`, `/api/hint`) trả 429 + `Retry-After` khi cả trang đã dùng hết số lượt trong 24 giờ gần nhất, hoặc trong khoảng 1 phút sau khi nhà cung cấp AI báo hết quota. `error` nói rõ đây là giới hạn chung của bản dùng thử, không phải người dùng nhắn nhanh.
 - Có `safety` thì nhân vật dừng nhập vai: điểm, `turnIndex`, `patience`, `token` giữ nguyên, không trừ hạn mức, không lưu.
 - `/api/turn` và `/api/hint` của v2 không bị hạn mức ngày (chỉ giới hạn theo phút như cũ).
 

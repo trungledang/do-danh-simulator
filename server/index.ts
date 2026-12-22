@@ -2,6 +2,8 @@ import { createGoogleVerifierFromEnv } from './account/googleVerifier'
 import { createMailerFromEnv } from './account/mailer'
 import { createApp, DEFAULT_AI_LIMITS } from './app'
 import { createProviderRouterFromEnv } from './ai/providerRouter'
+import { createSiteGuard, readDailyBudget } from './demo/siteGuard'
+import { resolveWebDir } from './demo/webStatic'
 import { createStoreFromEnv } from './store'
 
 try {
@@ -24,6 +26,10 @@ const app = createApp({
     guestIp: Number(process.env.AI_LIMIT_GUEST_IP || DEFAULT_AI_LIMITS.guestIp),
   },
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  // F79: chạy công khai (xem docs/deploy.md)
+  isPublicDemo: process.env.PUBLIC_DEMO === 'true',
+  siteGuard: createSiteGuard({ dailyBudget: readDailyBudget(process.env.AI_DAILY_BUDGET) }),
+  webDir: resolveWebDir(),
 })
 app.listen(port, () => {
   console.log(`[api] http://localhost:${port}`)

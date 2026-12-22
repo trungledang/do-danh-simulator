@@ -45,6 +45,17 @@ export const commonEn = {
   genericError: 'Something went wrong, try again.',
   networkError: "Can't reach the server. Check your connection and try again.",
   sessionExpired: "You've been signed out. Sign in again to keep playing.",
+  demo: {
+    title: 'Before you try it',
+    intro: 'This is a free demo running on free-tier AI. A few things to know first:',
+    sentToAi: 'What you type, and any chat or screenshot you paste, is sent to Google (Gemini) or Groq AI to score and reply.',
+    freeTier:
+      "On the free tier, Google may use that content to improve its products, and Google's human reviewers may read it. Don't send anything you wouldn't want a stranger to read; hide names, phone numbers and addresses before pasting.",
+    noAccount:
+      'This demo has no accounts and does not save your practice on the server. History stays in your browser only and is deleted after the time set in Settings.',
+    who: "For people aged 18 and over, and not for use while in the EU, UK or Switzerland (Gemini free-tier terms). The whole site has a daily AI limit.",
+    accept: 'Got it, start the demo',
+  },
   emotions: {
     furious: 'Furious',
     angry: 'Angry',

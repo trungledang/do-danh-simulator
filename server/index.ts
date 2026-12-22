@@ -13,7 +13,11 @@ try {
 }
 
 const port = Number(process.env.PORT ?? 3001)
-const store = createStoreFromEnv()
+// F79: bản dùng thử công khai luôn tắt tài khoản. Lời báo riêng tư hứa "không lưu cuộc tập lên server",
+// và ổ đĩa của host miễn phí mất dữ liệu SQLite khi deploy lại.
+const isPublicDemo = process.env.PUBLIC_DEMO === 'true'
+if (isPublicDemo) console.log('[demo] PUBLIC_DEMO=true -> chỉ chơi khách, không mở SQLite')
+const store = isPublicDemo ? null : createStoreFromEnv()
 const app = createApp({
   // v3.0 W0: route chưa biết gói nên mọi người đi luồng free; W1 chọn theo EntitlementService.
   llm: createProviderRouterFromEnv().forTier('free').combined,
@@ -27,7 +31,7 @@ const app = createApp({
   },
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   // F79: chạy công khai (xem docs/deploy.md)
-  isPublicDemo: process.env.PUBLIC_DEMO === 'true',
+  isPublicDemo,
   siteGuard: createSiteGuard({ dailyBudget: readDailyBudget(process.env.AI_DAILY_BUDGET) }),
   webDir: resolveWebDir(),
 })

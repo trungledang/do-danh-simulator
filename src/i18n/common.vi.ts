@@ -47,6 +47,18 @@ export const commonVi = {
   genericError: 'Có lỗi xảy ra, thử lại nhé.',
   networkError: 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại nhé.',
   sessionExpired: 'Phiên đăng nhập đã hết hạn, đăng nhập lại để chơi tiếp.',
+  /** F79: lời báo một lần trước khi dùng bản dùng thử công khai (PUBLIC_DEMO). Nói thật, không hứa quá điều code làm. */
+  demo: {
+    title: 'Trước khi dùng thử',
+    intro: 'Đây là bản dùng thử miễn phí, chạy bằng AI gói miễn phí. Đọc nhanh mấy điều này nhé:',
+    sentToAi: 'Chữ bạn gõ, đoạn chat và ảnh chụp bạn dán đều được gửi tới AI của Google (Gemini) hoặc Groq để chấm và trả lời.',
+    freeTier:
+      'Ở gói miễn phí, Google có thể dùng nội dung đó để cải thiện sản phẩm, và người duyệt của Google có thể đọc. Đừng gửi điều bạn không muốn người lạ đọc; che tên, số điện thoại, địa chỉ trước khi dán.',
+    noAccount:
+      'Bản này không có tài khoản và không lưu cuộc tập lên server. Lịch sử chỉ nằm trong trình duyệt của bạn, tự xoá theo hạn trong Cài đặt.',
+    who: 'Chỉ dành cho người từ 18 tuổi, và không dùng khi đang ở EU, Anh hoặc Thuỵ Sĩ (theo điều khoản gói miễn phí của Gemini). Cả trang có giới hạn lượt AI mỗi ngày.',
+    accept: 'Mình hiểu, vào dùng thử',
+  },
   emotions: {
     furious: 'Đang điên',
     angry: 'Đang giận',

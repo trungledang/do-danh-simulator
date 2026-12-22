@@ -46,6 +46,15 @@ describe('bản dùng thử: ngân sách AI chung', () => {
   })
 })
 
+describe('bản dùng thử: kiểm TRUST_PROXY', () => {
+  it('/api/debug/ip chỉ có khi bật, trả IP mà giới hạn lượt đang dùng', async () => {
+    expect((await request(createApp({ llm: createMockLlm() })).get('/api/debug/ip')).status).toBe(404)
+    const app = createApp({ llm: createMockLlm(), isIpDebug: true, trustProxy: 2 })
+    const res = await request(app).get('/api/debug/ip').set('X-Forwarded-For', '198.51.100.7, 203.0.113.9, 10.0.0.1')
+    expect(res.body.ip).toBe('203.0.113.9')
+  })
+})
+
 describe('bản dùng thử: một server phát cả giao diện', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dodanh-web-'))
   mkdirSync(path.join(dir, 'assets'))

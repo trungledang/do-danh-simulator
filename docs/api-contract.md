@@ -44,6 +44,7 @@ Lỗi 4xx hoặc 5xx thì FE **không** trừ lượt và giữ nguyên điểm.
 ## Tài khoản (v2, thêm 2026-12-12)
 - `GET /api/me` luôn trả 200. `user: null` là khách. `accountsEnabled: false` nghĩa là server đang tắt phần tài khoản (`ACCOUNTS_ENABLED=false` hoặc DB lỗi): FE ẩn mọi lối vào đăng nhập, game chạy như v1.
 - `publicDemo: true` (F79, thêm 2026-12-22) chỉ có khi server chạy bản dùng thử công khai (`PUBLIC_DEMO=true`): FE hiện lời báo riêng tư một lần trước khi dùng. Không có khoá này = chạy bình thường.
+- `GET /api/debug/ip` (F79) chỉ có khi `DEBUG_CLIENT_IP=true`: trả `{ ip, forwardedFor }` mà giới hạn lượt đang dùng, để kiểm `TRUST_PROXY` sau khi deploy. Tắt thì 404.
 - Giới hạn độ dài, thời hạn mã và danh sách avatar nằm trong `ACCOUNT` và `AVATARS` (`shared/contract.ts`). Kiểm tra dữ liệu dùng chung FE và BE ở `shared/account.ts`.
 
 | Method | Path | Body | 200 | Lỗi riêng |

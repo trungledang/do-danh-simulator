@@ -65,6 +65,8 @@ export interface AppDeps {
   isPublicDemo?: boolean
   /** ngân sách AI chung của cả trang (F79); thiếu = không giới hạn */
   siteGuard?: SiteGuard
+  /** true = mở GET /api/debug/ip để kiểm TRUST_PROXY sau khi deploy (F79). Tắt sau khi kiểm xong */
+  isIpDebug?: boolean
   /** thư mục bản build của FE để phát cùng /api (F79); thiếu = chỉ API */
   webDir?: string | null
 }
@@ -98,6 +100,9 @@ export function createApp(appDeps: AppDeps) {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true })
   })
+
+  // F79: chỉ khi DEBUG_CLIENT_IP=true. Trả đúng IP server đang dùng để giới hạn lượt, để chủ trang so với IP thật của mình.
+  if (deps.isIpDebug) app.get('/api/debug/ip', (req, res) => void res.json({ ip: req.ip ?? '', forwardedFor: req.ips }))
 
   // ?lang=en trả bản viết bản địa tiếng Anh (v3.0 W0, F40); không gửi hoặc giá trị lạ = tiếng Việt như v2.
   app.get('/api/scenarios', (req, res) => {

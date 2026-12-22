@@ -32,6 +32,7 @@ const app = createApp({
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   // F79: chạy công khai (xem docs/deploy.md)
   isPublicDemo,
+  isIpDebug: process.env.DEBUG_CLIENT_IP === 'true',
   siteGuard: createSiteGuard({ dailyBudget: readDailyBudget(process.env.AI_DAILY_BUDGET) }),
   webDir: resolveWebDir(),
 })

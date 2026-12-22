@@ -260,6 +260,15 @@ Bộ ca đối kháng blueprint §7 chạy được ở máy, sửa lỗi nó b�
 - [x] F72: lớp gác mỉa mai/khinh miệt/xin lỗi giả bằng code (`shared/sarcasm.ts`, DECISIONS.md R1): bộ dò + bộ tin có nhãn (0 chặn nhầm trên 76 tin thật lòng; tập giữ riêng viết sau khi chốt luật bắt được 7/15 VI, 2/10 EN, nên đây là sàn đỡ dưới model chấm, không thay model). `resolveTurn` nhận `codeChecks.sarcasm` (chỉ hạ điểm, không tự block), nối vào `/api/presend` và `runTurn` (ván 10 lượt và phòng tập). Ca 6 qua route với model chấm bỏ sót câu mỉa mai vẫn ra điểm âm và CONTEMPT. `eval:live` ca 6 giờ đọc JSON thô để hỏi đúng điều chỉ AI thật trả lời được: chính model có tự gắn contempt không.
 - [x] F73: `npm run eval:live` chạy được trên key miễn phí Gemini/Groq (`scripts/evalPacing.ts`, `scripts/liveProviders.ts`): giới hạn tốc độ (Gemini 8, Groq 4 request/phút, `EVAL_RPM` đổi được), thử lại có chờ theo Retry-After, mỗi ca 3 lần và đạt khi ≥ 2/3, hết hạn mức thì thoát mã 3 và không tính ca chưa chạy, `--dry-run` in kế hoạch không cần key (khoảng 45 request, 11 phút), báo cáo `eval-live-report.md`. Chưa chạy với key thật.
 
+### D1 · Bản dùng thử công khai · `feat/V3-public-demo`
+Tron muốn đưa bản V3 trên `main` ra một trang công khai để người khác dùng thử, chỉ dùng gói miễn phí (host lẫn AI).
+- [x] F79 (server): `server/demo/siteGuard.ts` ngân sách AI chung của cả trang trong 24 giờ (`AI_DAILY_BUDGET`), kiểm ở cổng `admit` và `/api/turn`, `/api/hint`, trả lại khi AI lỗi; nhà cung cấp trả 429 thì cả trang nghỉ 1 phút với câu dễ hiểu. `server/demo/webStatic.ts`: một server phát cả `dist/` và `/api` (mọi GET không phải `/api` trả `index.html`). `/api/me` trả `publicDemo`. `GET /api/debug/ip` khi `DEBUG_CLIENT_IP=true` để kiểm `TRUST_PROXY`.
+- [x] F79 (giao diện): `src/components/DemoNotice.tsx` báo một lần trước khi dùng: chữ và ảnh đi tới Gemini/Groq gói miễn phí, Google có thể dùng và người duyệt có thể đọc, không có tài khoản, từ 18 tuổi, không dùng ở EU/Anh/Thuỵ Sĩ. `PUBLIC_DEMO=true` luôn tắt tài khoản và SQLite.
+- [x] F79 (deploy): `render.yaml` (Render, gói Free, Singapore), `npm start`, `docs/deploy.md` (từng bước cho Tron, giới hạn của gói free, cách kiểm `TRUST_PROXY`).
+- [ ] Tron mở tài khoản Render, tạo Blueprint từ repo, dán `GEMINI_API_KEY`, bật trang. Chưa chạy trên Render lần nào.
+
+**Test D1:** `server/demo/siteGuard.test.ts` (ngân sách 24 giờ, trả lại lượt, không giới hạn, 429 làm nghỉ rồi mở lại, lỗi khác không làm nghỉ, đọc `AI_DAILY_BUDGET`), `server/demo/publicDemo.test.ts` (đổi IP không lách được ngân sách, route qua `admit` trừ cùng ngân sách, hết quota thật ra câu dễ hiểu, `publicDemo` ở `/api/me`, debug IP chỉ khi bật, phát `index.html` cho địa chỉ màn, assets cache lâu, `/api` lạ vẫn 404), `src/components/DemoNotice.test.tsx` và hai ca ở `src/App.test.tsx`. Chạy thật ở máy: `npm run build` rồi `NODE_ENV=production PUBLIC_DEMO=true LLM_MODE=mock npm start`, trang và `/api` cùng cổng, lượt thứ 4 với `AI_DAILY_BUDGET=3` trả 429 dù đổi IP.
+
 ---
 
 # v2: Tài khoản, hồ sơ, cài đặt

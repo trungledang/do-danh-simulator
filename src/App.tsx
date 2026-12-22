@@ -5,6 +5,7 @@ import AuthScreen from './components/auth/AuthScreen'
 import WelcomeScreen from './components/auth/WelcomeScreen'
 import ChatScreen, { type GameResult } from './components/ChatScreen'
 import ConfirmDialog from './components/ConfirmDialog'
+import DemoNotice from './components/DemoNotice'
 import PeopleScreen from './components/dossier/PeopleScreen'
 import NotebookScreen from './components/lab/NotebookScreen'
 import PlaybookSheet from './components/lab/PlaybookSheet'
@@ -36,6 +37,8 @@ import { getRehearsalTree, startRehearsal } from './lib/rehearsalApi'
 import { turnsFromTree } from './lib/rehearsalTree'
 
 const TUTORIAL_SEEN_KEY = 'do-danh:tutorial-seen'
+/** F79: đã đọc lời báo của bản dùng thử công khai. Tiền tố do-danh: nên Xoá sạch cũng xoá, lần sau hiện lại. */
+const DEMO_NOTICE_SEEN_KEY = 'do-danh:demo-notice-seen'
 const NOTICE_MS = 5000
 
 // Màn đang mở nằm trong useState; địa chỉ trang chạy theo nó (src/lib/routes.ts), không dùng thư viện router.
@@ -74,6 +77,7 @@ function App() {
   const [user, setUser] = useState<Me | null>(null)
   const [hasAccounts, setHasAccounts] = useState(false)
   const [googleClientId, setGoogleClientId] = useState<string>()
+  const [isDemoNoticeOpen, setIsDemoNoticeOpen] = useState(false)
   const [currentGame, setCurrentGame] = useState<SavedGame | null>(null)
   const [scenarioToConfirm, setScenarioToConfirm] = useState<Scenario | null>(null)
   const [alert, setAlert] = useState('')
@@ -159,6 +163,7 @@ function App() {
         setUser(me.user)
         setHasAccounts(me.accountsEnabled)
         setGoogleClientId(me.googleClientId)
+        if (me.publicDemo && readLocal(DEMO_NOTICE_SEEN_KEY) === null) setIsDemoNoticeOpen(true)
         start(me.user, me.accountsEnabled)
       })
       .catch(() => start(null, false)) // phần tài khoản hỏng thì vẫn chơi được như khách
@@ -578,6 +583,15 @@ function App() {
           onReplayTutorial={replayTutorial}
           hasSaveError={hasSaveError}
           onPanicClear={() => setIsConfirmingPanic(true)}
+        />
+      )}
+      {isDemoNoticeOpen && (
+        <DemoNotice
+          onAccept={() => {
+            writeLocal(DEMO_NOTICE_SEEN_KEY, '1')
+            setIsDemoNoticeOpen(false)
+          }}
+          onClose={() => setIsDemoNoticeOpen(false)}
         />
       )}
       {isConfirmingPanic && (

@@ -108,6 +108,26 @@ describe('vào game', () => {
     expect(screen.queryByRole('button', { name: 'Đăng nhập' })).not.toBeInTheDocument()
   })
 
+  it('bản dùng thử công khai (F79): báo riêng tư một lần, bấm hiểu rồi thì lần sau không hiện', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: false, publicDemo: true })
+    const { unmount } = render(<App />)
+    expect(await screen.findByRole('dialog', { name: 'Trước khi dùng thử' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mình hiểu, vào dùng thử' }))
+    expect(screen.queryByRole('dialog', { name: 'Trước khi dùng thử' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
+    unmount()
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Trước khi dùng thử' })).not.toBeInTheDocument()
+  })
+
+  it('chạy bình thường (không publicDemo): không có lời báo dùng thử', async () => {
+    vi.mocked(getMe).mockResolvedValue({ user: null, accountsEnabled: false })
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Chọn người để dỗ' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Trước khi dùng thử' })).not.toBeInTheDocument()
+  })
+
   it('đăng nhập từ góc người chơi, rồi đăng xuất về màn chào', async () => {
     rememberGuest()
     vi.mocked(login).mockResolvedValue({ status: 'ok', user: me })

@@ -1,0 +1,44 @@
+# Bản dùng thử công khai trên Render, gói Free (F79). Hướng dẫn từng bước: docs/deploy.md.
+# Gói Free: ngủ sau 15 phút không ai vào (lần mở sau chờ khoảng 1 phút), ổ đĩa mất khi deploy lại hay khi ngủ.
+# Vì vậy bản này chỉ chơi khách (PUBLIC_DEMO=true tự tắt tài khoản và SQLite).
+services:
+  - type: web
+    name: do-danh-simulator
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # NODE_ENV=production làm npm ci bỏ devDependencies, mà build (tsc, vite) và lệnh chạy (tsx) cần chúng.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_DEMO
+        value: "true"
+      # Khoá AI chỉ nhập trên trang Render (sync: false), không bao giờ ghi vào file này.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # Khoá ký phiên tập của khách: Render tự sinh, giữ nguyên qua các lần deploy.
+      - key: REHEARSAL_SECRET
+        generateValue: true
+      # Ngân sách AI chung của cả trang trong 24 giờ, để không ai tiêu hết quota miễn phí.
+      - key: AI_DAILY_BUDGET
+        value: "300"
+      # Mỗi IP: tối đa 10 lần gọi AI mỗi phút, 30 lượt tập và 3 lần đọc ảnh mỗi ngày.
+      - key: AI_LIMIT_GUEST_IP
+        value: "10"
+      - key: QUOTA_GUEST_TURNS
+        value: "30"
+      - key: QUOTA_GUEST_VISION
+        value: "3"
+      # Số proxy của Render đứng trước app. CHƯA kiểm: bật DEBUG_CLIENT_IP để kiểm (docs/deploy.md, bước 4).
+      - key: TRUST_PROXY
+        value: "2"
+      - key: DEBUG_CLIENT_IP
+        value: "false"

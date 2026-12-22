@@ -119,8 +119,11 @@ npm run dev              # web http://localhost:5173 · api http://localhost:300
 - Đặt `NODE_ENV=production` và chạy qua HTTPS. Thiếu bước này thì cookie đăng nhập đi qua kết nối không mã hoá, và mã xác nhận bị in ra log.
 - Ở production mà thiếu SMTP thì phần tài khoản tự tắt, kể cả nút Google.
 - Có proxy đứng trước thì đặt `TRUST_PROXY`, để giới hạn số lần thử theo đúng IP.
-- Server web phải trả `index.html` cho mọi địa chỉ không phải `/api`.
+- Server web phải trả `index.html` cho mọi địa chỉ không phải `/api`. `npm start` ở production tự phát `dist/` như vậy.
 - Dữ liệu người chơi nằm ở `data/app.db`. Mỗi lần nâng cấp cấu trúc, server để lại một bản sao `.bak` cạnh đó: bản sao vẫn còn tài khoản đã xoá sau này, nên xoá nó khi bản mới đã chạy ổn.
+
+### Bản dùng thử công khai
+Một server phát cả giao diện và `/api`, chỉ chơi khách, có ngân sách AI chung cho cả trang và lời báo riêng tư trước khi dùng (F79). Cấu hình cho Render gói Free ở `render.yaml`, từng bước ở [docs/deploy.md](docs/deploy.md).
 
 ## V3: Phòng tập trước khi nhắn thật
 

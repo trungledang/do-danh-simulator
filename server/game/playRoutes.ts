@@ -5,7 +5,7 @@ import { findScenario, SCENARIOS } from '../../shared/scenarios'
 import { getEarnedBadges } from '../../shared/stats'
 import { requireUser, type AccountContext } from '../account/context'
 import type { Llm } from '../llm'
-import type { RateLimiter } from '../rateLimiter'
+import type { AiLimiters } from '../billing/admit'
 import type { StoredGame } from '../store'
 import { countTurnsUsed, parseHintRequest, parseMessage, parseTurnRequest } from '../validate'
 import { askAdvisor, playTurn } from './gameMaster'
@@ -20,7 +20,7 @@ export interface PlayDeps {
   llm: Llm
   /** null = tắt tài khoản, chỉ chơi khách */
   account: AccountContext | null
-  limits: { aiByUser: RateLimiter; aiByGuestIp: RateLimiter }
+  limits: AiLimiters
 }
 
 const sendError = (res: Response, status: number, error: string) => {
@@ -38,12 +38,15 @@ export function createPlayRoutes({ llm, account, limits }: PlayDeps): Router {
   function checkAiLimit(req: Request, res: Response): boolean {
     const user = account?.sessions.findUser(req)
     const result = user ? limits.aiByUser.hit(user.id) : limits.aiByGuestIp.hit(req.ip ?? '')
-    if (result.isAllowed) return true
+    // F79: ngân sách chung của cả trang (bản dùng thử), sau giới hạn theo phút
+    const site = result.isAllowed ? limits.site?.admit() : undefined
+    if (result.isAllowed && (!site || site.isAllowed)) return true
+    const retryAfterSeconds = site ? site.retryAfterSeconds : result.retryAfterSeconds
     const body: ApiError = {
-      error: `Bạn nhắn nhanh quá, chờ ${result.retryAfterSeconds} giây nhé`,
-      retryAfterSeconds: result.retryAfterSeconds,
+      error: site ? site.error : `Bạn nhắn nhanh quá, chờ ${result.retryAfterSeconds} giây nhé`,
+      retryAfterSeconds,
     }
-    res.status(429).set('Retry-After', String(result.retryAfterSeconds)).json(body)
+    res.status(429).set('Retry-After', String(retryAfterSeconds)).json(body)
     return false
   }
 

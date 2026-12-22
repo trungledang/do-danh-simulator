@@ -13,6 +13,8 @@ import { createRegisterRoutes } from './account/registerRoutes'
 import { toMe } from './account/session'
 import { createVisionFromEnv, type VisionLlm } from './ai/vision'
 import { createDossierRoutes } from './contacts/dossierRoutes'
+import { createSiteGuard, type SiteGuard } from './demo/siteGuard'
+import { createWebRoutes } from './demo/webStatic'
 import { createImportRoutes, SCREENSHOT_PATH } from './contacts/importRoutes'
 import { createGameRoutes } from './game/gameRoutes'
 import { createPlayRoutes } from './game/playRoutes'
@@ -59,6 +61,12 @@ export interface AppDeps {
   rehearsalSecret?: Buffer
   /** đọc ảnh chụp đoạn chat (v3.0 W2); undefined = theo biến môi trường, null = tắt (luôn mời dán chữ) */
   vision?: VisionLlm | null
+  /** bản dùng thử công khai (F79, PUBLIC_DEMO=true): FE hiện lời báo riêng tư trước khi dùng */
+  isPublicDemo?: boolean
+  /** ngân sách AI chung của cả trang (F79); thiếu = không giới hạn */
+  siteGuard?: SiteGuard
+  /** thư mục bản build của FE để phát cùng /api (F79); thiếu = chỉ API */
+  webDir?: string | null
 }
 
 // Lỗi ngoài dự kiến: trả JSON gọn, không lộ stack. Không log body vì có thể chứa mật khẩu.
@@ -70,7 +78,10 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
   res.status(500).json({ error: 'Có lỗi xảy ra, thử lại nhé' })
 }
 
-export function createApp(deps: AppDeps) {
+export function createApp(appDeps: AppDeps) {
+  const siteGuard = appDeps.siteGuard ?? createSiteGuard({ dailyBudget: null })
+  // F79: mọi lời gọi AI đi qua siteGuard để nhận ra lúc nhà cung cấp hết quota (429)
+  const deps: AppDeps = { ...appDeps, llm: siteGuard.wrap(appDeps.llm) }
   const app = express()
   if (deps.trustProxy) app.set('trust proxy', deps.trustProxy)
   // Route nhập ảnh có bộ đọc body riêng tới 7MB (importRoutes.ts). Lượt phiên tập 300KB: phiên không lưu gửi lại
@@ -107,6 +118,7 @@ export function createApp(deps: AppDeps) {
     const user = account?.sessions.findUser(req)
     const body: MeResponse = { user: user ? toMe(user) : null, accountsEnabled: account !== null }
     if (account && deps.google) body.googleClientId = deps.google.clientId
+    if (deps.isPublicDemo) body.publicDemo = true
     res.json(body)
   })
   if (account) {
@@ -122,7 +134,7 @@ export function createApp(deps: AppDeps) {
   const aiLimits = deps.aiLimitsPerMinute ?? DEFAULT_AI_LIMITS
   const createAiLimiter = (max: number) => createRateLimiter({ max, windowMs: 60_000, now })
   // Một bộ đếm theo phút dùng chung cho /api/turn và /api/rehearsal: đổi đường không lách được giới hạn.
-  const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp) }
+  const limits = { aiByUser: createAiLimiter(aiLimits.user), aiByGuestIp: createAiLimiter(aiLimits.guestIp), site: siteGuard }
   const entitlements = deps.entitlements ?? createEntitlementServiceFromEnv(deps.store ?? null, process.env, now)
   // /api/rehearsal, /api/dossiers, /api/import, /api/presend phải đứng trước bộ route /api chung để không bị nuốt.
   // Phân tích sau trận (v3.0 W4, F61): /api/rehearsal/autopsy, cùng cổng chống spam và hạn mức ngày.
@@ -148,6 +160,7 @@ export function createApp(deps: AppDeps) {
   // Sổ tay (v3.0 W4, F62): chỉ người đã đăng nhập, không gọi AI.
   app.use('/api/notes', createNoteRoutes({ account, now }))
   app.use('/api', createPlayRoutes({ llm: deps.llm, account, limits }))
+  if (deps.webDir) app.use(createWebRoutes(deps.webDir))
 
   app.use(handleError)
 

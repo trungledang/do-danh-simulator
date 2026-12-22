@@ -132,6 +132,8 @@ export interface MeResponse {
   accountsEnabled: boolean // false = server tắt phần tài khoản, FE ẩn nút đăng nhập
   // Mã công khai để hiện nút Google. Không có = chưa cấu hình, FE ẩn nút. Thêm 2026-12-13.
   googleClientId?: string
+  // true = bản dùng thử công khai (PUBLIC_DEMO): FE hiện lời báo riêng tư một lần trước khi dùng. Thêm 2026-12-22 (F79).
+  publicDemo?: boolean
 }
 
 // POST /api/auth/register, /resend, /forgot: đã gửi mã. Nội dung giống nhau dù email có tài khoản hay chưa.

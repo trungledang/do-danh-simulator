@@ -82,6 +82,7 @@ Nơi duy nhất theo dõi tình trạng chức năng. Mỗi PR đổi tình tr�
 | F76 | Màn đầu cho người mới: nhân vật trước, tuỳ chọn gập, "Chơi ngay" là nút chính | ✅ | R3 |
 | F77 | Tin đầu quá đáng chỉ bị cảnh cáo cuối (`LAST_WARNING`), chưa thua ngay | ✅ | R3 |
 | F78 | Phòng tập hiện bối cảnh của kịch bản có sẵn | ✅ | R3 |
+| F79 | Bản dùng thử công khai: một server phát cả giao diện, ngân sách AI chung của cả trang, lời báo riêng tư trước khi dùng | ✅ | Deploy |
 
 ### V3 · Tập theo mục tiêu
 
